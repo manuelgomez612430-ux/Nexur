@@ -1375,8 +1375,8 @@ class SyncManager(private val context: Context) {
 
                             if (isSystemMsg) {
                                 if (currentChatId != "SYSTEM_ANNOUNCEMENTS_CHAT") {
-                                    val title = msg.title.ifBlank { "📢 Aviso de GoMezMart" }
-                                    val body = msg.content.ifBlank { "Tienes una nueva notificación oficial." }
+                                    val title = msg.title.ifBlank { tr(R.string.c_aviso_de_gomezmart) }
+                                    val body = msg.content.ifBlank { tr(R.string.c_tienes_una_nueva_notificacion_oficial) }
                                     NotificationHelper.showSystemAnnouncementNotification(
                                         context = context.applicationContext,
                                         title = title,
@@ -1394,7 +1394,7 @@ class SyncManager(private val context: Context) {
 
                             if (currentChatId != deterministicChatId && currentChatId != senderId) {
                                 val title = msg.title.ifBlank { "Nuevo mensaje 💬" }
-                                val body = msg.content.ifBlank { "Tienes un mensaje nuevo" }
+                                val body = msg.content.ifBlank { tr(R.string.c_tienes_un_mensaje_nuevo) }
                                 val senderPhoto = doc.getString("senderPhoto")
                                 NotificationHelper.showMessageNotification(
                                     context, title, body,

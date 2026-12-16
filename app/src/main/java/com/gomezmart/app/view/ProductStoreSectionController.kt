@@ -465,7 +465,7 @@ class ProductStoreSectionController(
         // Pill 2b: Envíos a nivel nacional
         if (config.offersNationalShipping) {
             tvPillNational.visibility = View.VISIBLE
-            tvPillNational.text = if (config.offersGlobalShipping) "🌎 Envíos nacionales e internacionales" else tr(R.string.c_envios_nacionales)
+            tvPillNational.text = if (config.offersGlobalShipping) tr(R.string.c_envios_nacionales_e_internacionales) else tr(R.string.c_envios_nacionales)
         } else {
             tvPillNational.visibility = View.GONE
         }
@@ -594,7 +594,7 @@ class ProductStoreSectionController(
 
         if (config.offersStorePickup) {
             tvPickupValue.text = "Retiro en local"
-            tvPickupSub.text = config.pickupNote.ifBlank { "Retiro en mostrador" }
+            tvPickupSub.text = config.pickupNote.ifBlank { tr(R.string.c_retiro_en_mostrador) }
             tvPickupSub.visibility = View.VISIBLE
         } else {
             tvPickupValue.text = tr(R.string.c_solo_envios)
@@ -604,8 +604,8 @@ class ProductStoreSectionController(
 
         if (config.offersNationalShipping) {
             cardNationalShipping.visibility = View.VISIBLE
-            tvNationalValue.text = if (config.offersGlobalShipping) "A todo el país y al extranjero" else tr(R.string.c_disponible_a_todo_el_pais)
-            tvNationalSub.text = config.nationalShippingNote.ifBlank { "Envíos por agencia / courier a coordinar" }
+            tvNationalValue.text = if (config.offersGlobalShipping) tr(R.string.c_a_todo_el_pais_y_al) else tr(R.string.c_disponible_a_todo_el_pais)
+            tvNationalSub.text = config.nationalShippingNote.ifBlank { tr(R.string.c_envios_por_agencia_courier_a_coordinar) }
             tvNationalSub.visibility = View.VISIBLE
         } else {
             cardNationalShipping.visibility = View.GONE

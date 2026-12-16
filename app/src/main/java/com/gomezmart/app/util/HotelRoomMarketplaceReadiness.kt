@@ -97,7 +97,7 @@ object HotelRoomMarketplaceReadiness {
     /** Texto para mostrar al dueño, p. ej. "Para el Mercado falta: 1 foto más · características". */
     fun summary(room: HotelRoomEntity): String {
         val miss = missing(room)
-        return if (miss.isEmpty()) "✓ Lista para el Mercado" else tr(com.gomezmart.app.R.string.c_para_el_mercado_falta, miss.joinToString(" · "))
+        return if (miss.isEmpty()) tr(com.gomezmart.app.R.string.c_lista_para_el_mercado) else tr(com.gomezmart.app.R.string.c_para_el_mercado_falta, miss.joinToString(" · "))
     }
 
     data class TypeSummary(val type: HotelRoomTypeEntity, val roomCount: Int, val readyCount: Int) {

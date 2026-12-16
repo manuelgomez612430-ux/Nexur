@@ -576,7 +576,7 @@ class AddProductActivity : BaseActivity() {
             }
             tv.setTextColor(ContextCompat.getColor(this@AddProductActivity, fg))
         }
-        binding.tvStep2.text = if (hasDetails) "2 · Detalles del tipo" else "2 · Sin detalles"
+        binding.tvStep2.text = if (hasDetails) tr(R.string.c_2_detalles_del_tipo) else "2 · Sin detalles"
     }
 
     /** Resumen de la entrega de la tienda (users/{uid}/settings/PRODUCTS → product_store_config). */
@@ -605,14 +605,14 @@ class AddProductActivity : BaseActivity() {
     private fun renderShippingSummary() {
         val c = storeConfig ?: return
         val lines = mutableListOf<String>()
-        if (c.offersStorePickup) lines += "🏪 Retiro en tienda"
+        if (c.offersStorePickup) lines += tr(R.string.c_retiro_en_tienda)
         if (c.offersDelivery) {
             val fee = if (c.deliveryFee > 0) CurrencyManager.format(c.deliveryFee, this) else "gratis"
             val zone = c.deliveryZoneLabel.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
             lines += "🛵 Delivery local ($fee)$zone"
         }
-        if (c.offersNationalShipping) lines += "📦 Envío nacional"
-        if (c.offersGlobalShipping) lines += "🌎 Envío internacional"
+        if (c.offersNationalShipping) lines += tr(R.string.c_envio_nacional)
+        if (c.offersGlobalShipping) lines += tr(R.string.c_envio_internacional)
         binding.tvShippingSummary.text = if (lines.isEmpty()) {
             tr(R.string.c_aun_no_configuraste_como_entregas_sin)
         } else lines.joinToString("\n")
@@ -627,7 +627,7 @@ class AddProductActivity : BaseActivity() {
             renderShippingSummary()
             val fields = mutableMapOf<String, Any>("product_store_config" to updated.toFirestoreMap())
             if (updated.isOnlineOnly) {
-                val zone = updated.deliveryZoneLabel.ifBlank { "Envíos a domicilio" }
+                val zone = updated.deliveryZoneLabel.ifBlank { tr(R.string.c_envios_a_domicilio) }
                 fields["business_address"] = "Tienda online · $zone"
                 fields["latitude"] = 0.0
                 fields["longitude"] = 0.0

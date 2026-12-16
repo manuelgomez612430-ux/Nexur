@@ -1,23 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generado por tools/i18n/extract-kotlin.js: textos que el código muestra. -->
 <resources>
+    <string name="c_0_no_se_presento">0 no se presentó</string>
     <string name="c_0_reservas_registradas">0 reservas registradas</string>
     <string name="c_1_5_gb_nube_5_colaboradores">1.5 GB nube · 5 colaboradores · 100 créditos IA/mes</string>
+    <string name="c_1_5_gb_nube_50_nexi" formatted="false">1.5 GB Nube · 50 Nexi/día · +20% IA</string>
     <string name="c_1_abrir_escribe_el_sencillo_con">"1. ABRIR: escribe el sencillo con el que empiezas (base).\n\n"</string>
+    <string name="c_1_codigo_de_invitacion_activo">1 código de invitación activo</string>
     <string name="c_1_credito_ia">✨ 1 CRÉDITO IA</string>
     <string name="c_1_dia">📅 +1 Día</string>
+    <string name="c_1_dia_restante">1 día restante</string>
     <string name="c_1_foto_de_referencia">1 foto de referencia</string>
     <string name="c_1_foto_mas">1 foto más</string>
+    <string name="c_1_foto_no_se_publico">1 foto no se publicó</string>
+    <string name="c_1_foto_que_aun_no_se">1 foto que aún no se sube</string>
+    <string name="c_1_foto_sin_subir">1 foto sin subir</string>
     <string name="c_1_habitacion_aun_no_sale_en">📸 1 habitación aún no sale en el Mercado</string>
     <string name="c_1_identidad_y_condiciones_reales_toda">1. Identidad y condiciones reales: Toda la información, tasas referenciales y plazos publicados son veraces y verificables.</string>
     <string name="c_1_nuevo_fiado_escribe_a_quien">"1. NUEVO FIADO: escribe a quién le fías, cuánto y cuándo te paga. Si el cliente ya existe, se suma a su cuenta.\n\n"</string>
+    <string name="c_1_pedido_espera_envio">1 pedido espera envío</string>
+    <string name="c_1_por_agotarse">1 por agotarse</string>
+    <string name="c_1_producto_vence_en_7_dias">1 producto vence en 7 días o menos.</string>
     <string name="c_1_producto_vendido_sin_inventario">1 producto vendido sin inventario</string>
+    <string name="c_1_reserva_nueva_por_confirmar">1 reserva nueva por confirmar</string>
+    <string name="c_1_salida_hoy">1 salida hoy</string>
     <string name="c_1_solo_publicare_productos_licitos_reale">1. Solo publicaré productos lícitos, reales y permitidos por la ley y las políticas de Google Play (sin bienes prohibidos ni falsificaciones).</string>
+    <string name="c_1_tipo_mas">+1 tipo más</string>
+    <string name="c_1_visita_esta_semana_edita_vitrina">👀 1 visita esta semana · Edita vitrina y ofertas</string>
     <string name="c_12_00_pm">%1$s, 12:00 PM</string>
     <string name="c_150_mb_nube_logo_propio_en">150 MB nube · Logo propio en Mi ticketera · 15 créditos IA/mes</string>
     <string name="c_2_asigna_un_codigo_fisico_ej">"2. Asigna un código físico (ej: \'S-101\') y su vida útil.\n"</string>
     <string name="c_2_cero_cobros_por_adelantado_nunca">2. Cero cobros por adelantado: Nunca pediré transferencias, depósitos ni pagos previos para \'aprobar\', \'asegurar\' o \'liberar\' un préstamo.</string>
     <string name="c_2_cobrar_registra_cada_abono_nunca">"2. COBRAR: registra cada abono. Nunca se acepta un pago mayor a lo que debe. Si te pagan en efectivo con la caja abierta, puedes sumarlo a la caja.\n\n"</string>
+    <string name="c_2_detalles_del_tipo">2 · Detalles del tipo</string>
     <string name="c_2_durante_el_dia_las_ventas">"2. DURANTE EL DÍA: las ventas y gastos se suman solos. Usa Ingreso, Egreso o Retiro para el efectivo que entra o sale por otros motivos.\n\n"</string>
     <string name="c_2_estado_en_vivo_y_horario">2. ESTADO EN VIVO Y HORARIO DE ATENCIÓN</string>
     <string name="c_2_informare_precios_totales_claros_y">2. Informaré precios totales claros y costos de envío reales, sin cobros ocultos ni publicidad engañosa.</string>
@@ -27,6 +42,7 @@
     <string name="c_3_envios_delivery_y_retiro_en">3. ENVÍOS, DELIVERY Y RETIRO EN LOCAL</string>
     <string name="c_3_ficha_toca_un_cliente_para">"3. FICHA: toca un cliente para ver su historial, cambiar la fecha de pago o mandarle su estado de cuenta. Mantén presionado un movimiento para anularlo.\n\n"</string>
     <string name="c_3_trato_etico_y_legal_no">3. Trato ético y legal: No ejerceré amenazas, hostigamiento, extorsión ni acceso indebido a contactos o datos privados del cliente.</string>
+    <string name="c_30_dias">30 días</string>
     <string name="c_4_nunca_solicitare_claves_bancarias_codi">4. Nunca solicitaré claves bancarias, códigos SMS ni datos confidenciales de tarjetas a mis clientes.</string>
     <string name="c_4_tasa_de_interes_referencial_y">4. TASA DE INTERÉS REFERENCIAL Y COMISIONES</string>
     <string name="c_4_transparencia_previa_al_acuerdo_inform">4. Transparencia previa al acuerdo: Informaré claramente el monto total a pagar, tasa, plazo y condiciones antes de formalizar cualquier préstamo.</string>
@@ -37,6 +53,7 @@
     <string name="c_5_privacidad_de_ubicacion">5. PRIVACIDAD DE UBICACIÓN</string>
     <string name="c_500_mb_nube_2_colaboradores_sync">500 MB nube · 2 colaboradores · Sync tiempo real · 40 créditos IA/mes</string>
     <string name="c_58_mm_termico_b_n">58 mm · Térmico B/N</string>
+    <string name="c_7_dias">7 días</string>
     <string name="c_80_mm_termico_b_n">80 mm · Térmico B/N</string>
     <string name="c_a_cobrar_hoy_primeros_10">A cobrar hoy (primeros 10):</string>
     <string name="c_a_este_ritmo_cierras_el_mes">A este ritmo cierras el mes en %1$s</string>
@@ -47,6 +64,7 @@
     <string name="c_a_quien_le_fias">¿A quién le fías?</string>
     <string name="c_a_quien_le_pagas">¿A quién le pagas?</string>
     <string name="c_a_quienes_debo_cobrar_hoy_y">¿A quiénes debo cobrar hoy y cuál es el monto total?</string>
+    <string name="c_a_todo_el_pais_y_al">A todo el país y al extranjero</string>
     <string name="c_a4_documento_pdf">A4 · Documento PDF</string>
     <string name="c_abierta">● Abierta</string>
     <string name="c_abierta_desde_las_del">Abierta desde las %1$s del %2$s%3$s</string>
@@ -87,6 +105,7 @@
     <string name="c_abrir_menu">Abrir menú</string>
     <string name="c_abrir_pdf_simulado">Abrir PDF simulado</string>
     <string name="c_abrir_producto">Abrir producto</string>
+    <string name="c_abrir_whatsapp_para">¿Abrir WhatsApp para %1$s (%2$s)?</string>
     <string name="c_acabado_metalico_ejecutivo">Acabado metálico ejecutivo</string>
     <string name="c_acceder_a_tu_carrito">acceder a tu carrito</string>
     <string name="c_acceso_a_sistema_en_modo_invitado">Acceso a Sistema en Modo Invitado ⚡</string>
@@ -125,6 +144,7 @@
     <string name="c_activo_2">✓ Activo</string>
     <string name="c_activo_3">ACTIVO ✔</string>
     <string name="c_activo_avisar_el_dia_de_pago">Activo (avisar el día de pago)</string>
+    <string name="c_activo_en_simulador">✓ Activo en simulador</string>
     <string name="c_activo_hasta_el">Activo hasta el %1$s</string>
     <string name="c_activo_hasta_el_2">%1$s · Activo hasta el %2$s</string>
     <string name="c_activo_hasta_el_en_revision">Activo hasta el %1$s · en revisión</string>
@@ -199,6 +219,7 @@
     <string name="c_al_menos_1_producto_publicado_en">Al menos 1 producto publicado (%1$s en catálogo)</string>
     <string name="c_al_parecer_tienes_sistemas_descargados">¡Al parecer tienes sistemas descargados! 🚀</string>
     <string name="c_al_renovar_tu_plan_pro_o">Al renovar tu Plan Pro o Premium, tu verificación oficial se reactivará automáticamente.</string>
+    <string name="c_al_ritmo_actual_se_agota_en">Al ritmo actual se agota en ~%1$s</string>
     <string name="c_al_tocar_interfaz_se_abre_este">Al tocar Interfaz 🌐 se abre este selector: elige Mercado en Línea para explorar o Gestión para entrar directo a %1$s.</string>
     <string name="c_al_tocar_la_oferta_filtrar_categoria">Al tocar la oferta, filtrar categoría (opcional):</string>
     <string name="c_alcanzaste_el_limite_de_almacenamiento_d">%1$s: alcanzaste el límite de almacenamiento de tu plan. Los compradores solo ven las fotos ya publicadas. Libera espacio o mejora tu plan.</string>
@@ -290,11 +311,13 @@
     <string name="c_aun_no_hay_cierres_de_caja">Aún no hay cierres de caja. Cuando cierres tu primer turno aparecerá aquí.</string>
     <string name="c_aun_no_hay_clientes_registrados">Aún no hay clientes registrados</string>
     <string name="c_aun_no_hay_cobros_ni_gastos">Aún no hay cobros ni gastos vinculados a \'%1$s\'.\n\nCuando registres un préstamo, cobro o gasto eligiendo esta cuenta, aparecerán aquí.</string>
+    <string name="c_aun_no_hay_cobros_ni_prestamos">Aún no hay cobros ni préstamos en este periodo.</string>
     <string name="c_aun_no_hay_conversaciones_terminadas">Aún no hay conversaciones terminadas.</string>
     <string name="c_aun_no_hay_deudas_para_exportar">Aún no hay deudas para exportar</string>
     <string name="c_aun_no_hay_historial_suficiente">Aún no hay historial suficiente.</string>
     <string name="c_aun_no_hay_mensajes">Aún no hay mensajes</string>
     <string name="c_aun_no_hay_movimientos">Aún no hay movimientos.</string>
+    <string name="c_aun_no_hay_movimientos_en_este">Aún no hay movimientos en este periodo.</string>
     <string name="c_aun_no_hay_noches_ocupadas_en">Aún no hay noches ocupadas en este periodo.</string>
     <string name="c_aun_no_hay_pagados">Aún no hay pagados</string>
     <string name="c_aun_no_hay_personas_en_el">Aún no hay personas en el equipo de este negocio.</string>
@@ -304,6 +327,8 @@
     <string name="c_aun_no_tienes_amigos">Aún no tienes amigos</string>
     <string name="c_aun_no_tienes_amigos_en_gomezmart">Aún no tienes amigos en GoMezMart 👥</string>
     <string name="c_aun_no_tienes_chats">Aún no tienes chats</string>
+    <string name="c_aun_no_tienes_habitaciones_destacadas_de">Aún no tienes habitaciones destacadas. Destaca un tipo de habitación y sal en la primera fila de todo el Mercado.</string>
+    <string name="c_aun_no_tienes_habitaciones_publicadas_en">Aún no tienes habitaciones publicadas en el Mercado. Publica un tipo de habitación con foto y precio, y vuelve aquí.</string>
     <string name="c_aun_no_tienes_habitaciones_registradas_e">Aún no tienes habitaciones registradas en el hotel. Puedes agregarlas desde la pestaña Hotel o configurarlas en el mapa interactivo 🏨.</string>
     <string name="c_aun_no_tienes_habitaciones_registradas_p">Aún no tienes habitaciones registradas para consultar tarifas.</string>
     <string name="c_aun_no_tienes_la_app_descargala">"\n\n📲 ¿Aún no tienes la app? Descárgala gratis en Google Play:\n"</string>
@@ -325,6 +350,8 @@
     <string name="c_averia_pendiente">AVERÍA PENDIENTE</string>
     <string name="c_averia_reportada">Avería reportada</string>
     <string name="c_averias_pendientes">Averías pendientes (%1$s):</string>
+    <string name="c_aviso_de_gomezmart">📢 Aviso de GoMezMart</string>
+    <string name="c_aviso_de_gomezmart_2">Aviso de GoMezMart</string>
     <string name="c_aviso_de_poco_stock_o_menos">Aviso de poco stock: %1$s o menos · %2$s</string>
     <string name="c_aviso_de_vencimiento_tu_cuota_tenia">⚠️ *Aviso de Vencimiento:* Tu cuota tenía como fecha de pago el *%1$s* (vencido hace %2$s días). %3$s regularizar tu abono a la brevedad.</string>
     <string name="c_aviso_de_vencimiento_tu_saldo_tenia">⚠️ *Aviso de Vencimiento:* Tu saldo tenía como fecha límite el *%1$s* (vencido hace %2$s días). %3$s regularizar tu abono a la brevedad.</string>
@@ -464,6 +491,7 @@
     <string name="c_cancelar_reserva">Cancelar reserva</string>
     <string name="c_cancelar_solicitud">Cancelar solicitud</string>
     <string name="c_cancelar_solicitud_de_amistad">Cancelar solicitud de amistad</string>
+    <string name="c_cancelaste_este_pedido">🚫 Cancelaste este pedido</string>
     <string name="c_cant_x">Cant: x%1$s · %2$s</string>
     <string name="c_cantidad">Cantidad</string>
     <string name="c_cantidad_a_comprar_de">Cantidad a comprar de %1$s</string>
@@ -471,6 +499,7 @@
     <string name="c_cantidad_de_noches_extra">Cantidad de noches extra</string>
     <string name="c_cantidad_del_ajuste">Cantidad del ajuste</string>
     <string name="c_cantidad_invalida">Cantidad inválida</string>
+    <string name="c_capital_actual_en_marcha">Capital actual en marcha: %1$s</string>
     <string name="c_capital_en_la_calle">Capital en la calle</string>
     <string name="c_capital_en_stock">Capital en stock</string>
     <string name="c_capital_personal">👤 Capital Personal</string>
@@ -579,6 +608,7 @@
     <string name="c_cobros_hoy">📋 Cobros hoy</string>
     <string name="c_cobros_proximas_4_semanas">Cobros próximas 4 semanas</string>
     <string name="c_codigo">CÓDIGO: #%1$s%2$s</string>
+    <string name="c_codigo_anulado">Código anulado</string>
     <string name="c_codigo_copiado">Código copiado</string>
     <string name="c_codigo_de_color_no_valido">Código de color no válido</string>
     <string name="c_codigo_duplicado">Código duplicado</string>
@@ -638,6 +668,7 @@
     <string name="c_completa_los_datos_basicos">Completa los datos básicos ✨</string>
     <string name="c_completa_los_datos_del_cliente_y">Completa los datos del cliente y confirma:</string>
     <string name="c_completa_los_datos_marcados_en_rojo">Completa los datos marcados en rojo</string>
+    <string name="c_completa_tu_nombre">Completa tu nombre</string>
     <string name="c_completa_tus_nombres_y_apellidos">Completa tus nombres y apellidos ⚠️</string>
     <string name="c_completar">Completar</string>
     <string name="c_completar_ahora">Completar ahora</string>
@@ -667,6 +698,7 @@
     <string name="c_compromiso_pagado">✅ **Compromiso pagado:** %1$s (**%2$s**).</string>
     <string name="c_comunicados_oficiales_respuestas_de_sopo">Comunicados oficiales, respuestas de soporte, regalos y avisos de moderación</string>
     <string name="c_con_al_menos_una_cuota_vencida">Con al menos una cuota vencida</string>
+    <string name="c_con_este_abono_queda_al_dia">🎉 Con este abono %1$s queda al día.</string>
     <string name="c_con_garantia">🔐 Con Garantía</string>
     <string name="c_con_google_entras_en_un_segundo">Con Google entras en un segundo ⚡</string>
     <string name="c_con_mora">¡CON MORA! ⚡</string>
@@ -788,6 +820,7 @@
     <string name="c_coordinar_envio_con_la_tienda">Coordinar envío con la tienda</string>
     <string name="c_copia_creada_revisa_nombre_codigo_y">Copia creada: revisa nombre, código y stock</string>
     <string name="c_copia_de_seguridad_encontrada">☁️ Copia de seguridad encontrada</string>
+    <string name="c_copia_eliminada_y_espacio_liberado">Copia eliminada y espacio liberado ✅</string>
     <string name="c_copia_guardada">Copia guardada (%1$s) ✅</string>
     <string name="c_copiado">%1$s copiado</string>
     <string name="c_corea_del_sur">Corea del Sur</string>
@@ -799,6 +832,7 @@
     <string name="c_cortesia_2">👑 Cortesía · %1$s</string>
     <string name="c_cortesia_activa">👑 CORTESÍA ACTIVA</string>
     <string name="c_cortesia_activa_2">🎁 CORTESÍA ACTIVA</string>
+    <string name="c_cortesia_empresarial">👑 Cortesía Empresarial</string>
     <string name="c_cortesia_profesional">🎁 Cortesía Profesional</string>
     <string name="c_costa_rica_colon">Costa Rica • Colón (₡)</string>
     <string name="c_costo_credito">Costo: %1$s crédito%2$s</string>
@@ -879,6 +913,7 @@
     <string name="c_cuentanos_que_irregularidad_detectaste_e">Cuéntanos qué irregularidad detectaste en \"%1$s\". Tu denuncia es 100%% confidencial y tiene prioridad.</string>
     <string name="c_cuentanos_que_sucede_con_revisaremos_est">Cuéntanos qué sucede con \"%1$s\". Revisaremos este caso de forma confidencial.</string>
     <string name="c_cuentanos_que_sucede_con_tu_denuncia">Cuéntanos qué sucede con \"%1$s\". Tu denuncia es confidencial.</string>
+    <string name="c_cuentas_del_bolsillo_personal_selecciona">Cuentas del Bolsillo Personal (selecciona para debitar):</string>
     <string name="c_cuentas_del_presupuesto_del_negocio_sele">Cuentas del Presupuesto del Negocio (selecciona para debitar):</string>
     <string name="c_cuentas_guardadas">Cuentas guardadas</string>
     <string name="c_cuidando_que_marca_y_textos_queden">Cuidando que marca y textos queden iguales…</string>
@@ -890,6 +925,7 @@
     <string name="c_cuota_diaria_agotada_subir_a_empresarial">👑 Cuota diaria agotada · Subir a Empresarial</string>
     <string name="c_cuota_diaria_de_nexi_completada">Cuota Diaria de Nexi Completada</string>
     <string name="c_cuota_estimada">Cuota estimada · %1$s</string>
+    <string name="c_cuota_fija_amortizada_sistema_frances_fi">Cuota fija amortizada (sistema francés / financieras)</string>
     <string name="c_cuota_prestamo_bancario">Cuota Préstamo Bancario</string>
     <string name="c_cuota_x">Cuota (%1$sx): %2$s</string>
     <string name="c_cuotas_de">%1$s cuotas %2$s de %3$s</string>
@@ -919,6 +955,7 @@
     <string name="c_datos_leidos_desde_documento">✓ Datos leídos desde documento</string>
     <string name="c_datos_obtenidos_de_reniec">✓ Datos obtenidos de RENIEC</string>
     <string name="c_datos_para_boleta">Datos para Boleta</string>
+    <string name="c_datos_para_factura">Datos para Factura</string>
     <string name="c_datos_protegidos_en_la_red_global">🔒 Datos protegidos: En la red global lo único que se mostrará será tu foto de perfil y tu nombre. Tu celular, DNI y correo se mantienen ocultos y solo para ti.</string>
     <string name="c_datos_que_usamos_tu_cuenta_y">"• Datos que usamos: tu cuenta y perfil, pedidos y direcciones de entrega, mensajes, ubicación (con tu permiso), fotos y voz que eliges enviar, y datos técnicos y de anuncios.\n"</string>
     <string name="c_datos_ya_registrados">Datos ya registrados</string>
@@ -926,6 +963,7 @@
     <string name="c_de_almacenamiento_en_la_nube">%1$s de Almacenamiento en la Nube</string>
     <string name="c_de_anuncios_faltan_para_tu_proxima">%1$s de %2$s anuncios · faltan %3$s para tu próxima foto</string>
     <string name="c_de_baja">DE BAJA</string>
+    <string name="c_de_clics">" · %1$s%% de clics"</string>
     <string name="c_de_dias">%1$s de %2$s días</string>
     <string name="c_de_habitaciones_disponibles">%1$s de %2$s habitaciones disponibles</string>
     <string name="c_de_pedidos_uno_por_tienda">%1$s de %2$s pedidos (uno por tienda)</string>
@@ -936,6 +974,7 @@
     <string name="c_debe">DEBE %1$s</string>
     <string name="c_debe_2">Debe %1$s</string>
     <string name="c_debe_en_total">Debe %1$s en total.</string>
+    <string name="c_debe_tener_9_digitos_y_empezar">Debe tener 9 dígitos y empezar con 9</string>
     <string name="c_deberia_haber_en_efectivo_cuenta_y">Debería haber **%1$s** en efectivo. Cuenta y confirma:</string>
     <string name="c_debes_aceptar_el_compromiso_etico_y">Debes aceptar el Compromiso Ético y Legal antes de publicar.</string>
     <string name="c_debes_escribir_eliminar_para_confirmar">Debes escribir ELIMINAR para confirmar.</string>
@@ -960,6 +999,7 @@
     <string name="c_degradado_plan_empresarial">👑 Degradado · Plan Empresarial</string>
     <string name="c_degradado_rubi_oscuro_a_naranja_vivo">Degradado rubí oscuro a naranja vivo</string>
     <string name="c_degradado_synthwave_con_pulso_ritmico">Degradado synthwave con pulso rítmico</string>
+    <string name="c_deja_de_tener_acceso_a_tu">Deja de tener acceso a tu %1$s al instante. Sigue en tus otros negocios.</string>
     <string name="c_deja_de_tener_acceso_al_instante">Deja de tener acceso al instante. Para volver necesitará un código nuevo.</string>
     <string name="c_dejado_para_el_siguiente_turno">Dejado para el siguiente turno</string>
     <string name="c_dejaras_de_ver_los_datos_de">Dejarás de ver los datos de %1$s (%2$s). Para volver necesitarás un código nuevo del dueño.</string>
@@ -990,6 +1030,7 @@
     <string name="c_describe_el_producto_min_letras_si">Describe el producto (mín. %1$s letras). Si es solo para tu inventario, usa ⚡ Rápido.</string>
     <string name="c_descripcion_breve_para_quien_es_ideal">Descripción breve (para quién es ideal)</string>
     <string name="c_descripcion_del_negocio">Descripción del Negocio</string>
+    <string name="c_descripcion_limpia_sin_fondo">Descripción limpia sin fondo</string>
     <string name="c_descripcion_o_detalles_de_esta_seccion">Descripción o detalles de esta sección...</string>
     <string name="c_descripcion_redactada_con_nexi">✨ Descripción redactada con Nexi</string>
     <string name="c_descripcion_redactada_prueba_gratis_rest">✨ Descripción redactada (%1$s prueba%2$s gratis restante%3$s)</string>
@@ -1031,6 +1072,7 @@
     <string name="c_desmarcar">✕ Desmarcar</string>
     <string name="c_despues">Después</string>
     <string name="c_destaca_tus_productos_para_aparecer_prim">Destaca tus productos para aparecer primero en el Mercado.</string>
+    <string name="c_destaca_un_producto_y_sal_primero">⭐ Destaca un producto y sal primero en el Mercado</string>
     <string name="c_destacada_hasta_el">✅ Destacada hasta el %1$s</string>
     <string name="c_destacado">⭐ Destacado</string>
     <string name="c_destacado_destacar_mas">⭐ %1$s destacado%2$s · Destacar más</string>
@@ -1134,6 +1176,7 @@
     <string name="c_editar_datos">Editar datos</string>
     <string name="c_editar_datos_de">Editar datos de %1$s</string>
     <string name="c_editar_habitacion">Editar Habitación</string>
+    <string name="c_editar_habitacion_2">✏️ Editar habitación</string>
     <string name="c_editar_producto">Editar producto</string>
     <string name="c_editar_producto_2">✏️ Editar producto</string>
     <string name="c_editar_producto_adicional">Editar Producto Adicional</string>
@@ -1148,6 +1191,7 @@
     <string name="c_efectivo_que_entra_al_cajon_y">Efectivo que entra al cajón y no es una venta (ej. sencillo que trajiste).</string>
     <string name="c_efectivo_sin_descontar_cuenta">💵 Efectivo (sin descontar cuenta)</string>
     <string name="c_egreso_de_anotado">Egreso de %1$s anotado 📝</string>
+    <string name="c_egreso_de_caja">Egreso de caja</string>
     <string name="c_egresos_y_retiros">Egresos y retiros</string>
     <string name="c_egresos_y_retiros_2">Egresos y retiros: − %1$s</string>
     <string name="c_ej_01_al_09">Ej: %1$s01 al %2$s09</string>
@@ -1170,6 +1214,7 @@
     <string name="c_el_anuncio_se_cerro_antes_de">El anuncio se cerró antes de terminar: no suma punto.</string>
     <string name="c_el_cambio_de_cuenta_aun_no">El cambio de cuenta aún no está activado. Inicia sesión de la forma normal por ahora.</string>
     <string name="c_el_carrito_esta_vacio">El carrito está vacío</string>
+    <string name="c_el_cliente_cancelo_este_pedido">🚫 El cliente canceló este pedido</string>
     <string name="c_el_cliente_no_se_presento">El cliente no se presentó</string>
     <string name="c_el_cliente_no_se_presento_quedo">🚷 El cliente no se presentó · Quedó en su reputación</string>
     <string name="c_el_cliente_no_tiene_un_numero">El cliente %1$s no tiene un número de teléfono registrado. ¿Deseas ir a su ficha para agregarlo?</string>
@@ -1177,6 +1222,7 @@
     <string name="c_el_codigo_no_esta_en_tu_2">El código %1$s no está en tu inventario</string>
     <string name="c_el_codigo_tiene_8_letras_y">El código tiene 8 letras y números.</string>
     <string name="c_el_codigo_vence_el_y_sirve">El código vence el %1$s y sirve una sola vez.</string>
+    <string name="c_el_correo_telefono_o_usuario_ya">El correo, teléfono o usuario ya pertenece a otra cuenta registrada.</string>
     <string name="c_el_correo_ya_pertenece_a_una">El correo %1$s ya pertenece a una cuenta existente (con correo o con Google). Inicia sesión para acceder a tu cuenta sin crear duplicados.</string>
     <string name="c_el_costo_del_envio_lo_coordinas">📦 El costo del envío lo coordinas con la tienda.</string>
     <string name="c_el_costo_es_mayor_que_el">El costo es mayor que el precio</string>
@@ -1256,7 +1302,9 @@
     <string name="c_elige_la_fecha_del_proximo_pago">Elige la fecha del próximo pago</string>
     <string name="c_elige_los_productos_estrella_que_aparece">Elige los productos estrella que aparecerán primero en la vitrina de tu tienda.</string>
     <string name="c_elige_o_escribe_la_procedencia">Elige o escribe la procedencia</string>
+    <string name="c_elige_que_habitaciones_destacar">Elige qué habitaciones destacar</string>
     <string name="c_elige_que_productos_destacar">Elige qué productos destacar</string>
+    <string name="c_elige_tu_pais">Elige tu país</string>
     <string name="c_elige_tu_ubicacion_alterna_entre_local">Elige tu ubicación 📍, alterna entre Local, Nacional o Global y filtra por Productos, Hoteles o Préstamos al instante.</string>
     <string name="c_elige_una_categoria">Elige una categoría</string>
     <string name="c_elige_una_habitacion_para_registrar_al">Elige una habitación para registrar al cliente</string>
@@ -1304,6 +1352,7 @@
     <string name="c_eliminar_producto">Eliminar producto</string>
     <string name="c_eliminar_proveedor">Eliminar Proveedor</string>
     <string name="c_eliminar_registro">Eliminar registro</string>
+    <string name="c_eliminar_registro_de_estadia">¿Eliminar registro de estadía?</string>
     <string name="c_eliminar_seleccionados">¿Eliminar seleccionados?</string>
     <string name="c_eliminar_todas_las_habitaciones_del_piso">¿Eliminar TODAS las habitaciones del Piso %1$s?</string>
     <string name="c_eliminar_ubicacion">¿Eliminar ubicación?</string>
@@ -1323,6 +1372,7 @@
     <string name="c_empieza">Empieza: %1$s</string>
     <string name="c_emprendimiento_tienda_independiente">Emprendimiento / Tienda independiente</string>
     <string name="c_empresa_casa_de_prestamos">EMPRESA / CASA DE PRÉSTAMOS</string>
+    <string name="c_empresa_casa_de_prestamos_con_ruc">Empresa / Casa de préstamos (con RUC / RFC)</string>
     <string name="c_empresa_de_agua">Empresa de Agua</string>
     <string name="c_empresa_electrica">Empresa Eléctrica</string>
     <string name="c_empresarial">👑 Empresarial</string>
@@ -1336,6 +1386,7 @@
     <string name="c_en_el_sistema_y_acceder_a">en el sistema y acceder a mejores beneficios.</string>
     <string name="c_en_filtros_eliges_la_categoria_el">"• En Filtros eliges la categoría, el orden y desde cuántas unidades es \"poco stock\".\n\n"</string>
     <string name="c_en_firebase_console_app_check_apps">En Firebase Console (%1$s) → **App Check → Apps → Administrar tokens de depuración**, agrega este token:\n**%2$s**</string>
+    <string name="c_en_la_nube">☁️ En la nube</string>
     <string name="c_en_la_nube_1f_mb_al" formatted="false">En la nube · ~%.1f MB al instalar</string>
     <string name="c_en_la_nube_ia_mes">%1$s en la Nube + %2$s IA/mes</string>
     <string name="c_en_la_nube_logo_propio_en">%1$s en la Nube + Logo propio en tickets</string>
@@ -1348,6 +1399,7 @@
     <string name="c_en_prestamos_activos">En préstamos activos</string>
     <string name="c_en_productos_sin_vender_hace_30">%1$s en %2$s productos sin vender hace 30 días. Haz una promo o destácalos.</string>
     <string name="c_en_que_area_se_especializa_tu">¿En qué área se especializa tu negocio?</string>
+    <string name="c_en_revision">" · en revisión"</string>
     <string name="c_en_ruta_hacia_el_cliente">En ruta hacia el cliente</string>
     <string name="c_en_se_cambio">En %1$s se cambió: %2$s</string>
     <string name="c_en_se_cambio_por_nexi">En %1$s se cambió (por Nexi): %2$s</string>
@@ -1368,6 +1420,7 @@
     <string name="c_enlace_enviado_a_abrelo_y_vuelve">Enlace enviado a %1$s. Ábrelo y vuelve a esta pantalla.</string>
     <string name="c_entendido">Entendido</string>
     <string name="c_entendido_2">Entendido 👍</string>
+    <string name="c_entendido_3">¡Entendido!</string>
     <string name="c_entiendo_que_se_borraran_los_datos">Entiendo que se borrarán los datos de esta página y quedará como nueva</string>
     <string name="c_entorno_compartido">ENTORNO COMPARTIDO ✨</string>
     <string name="c_entrada_entrega">Entrada: %1$s • Entrega: %2$s</string>
@@ -1375,6 +1428,7 @@
     <string name="c_entrar">Entrar</string>
     <string name="c_entrar_de_todas_maneras">Entrar de todas maneras</string>
     <string name="c_entras_gratis_sin_cuenta_pero_los">Entras gratis sin cuenta, pero los datos se guardan solo en este teléfono.</string>
+    <string name="c_entrega_en_el_mismo_dia">Entrega en el mismo día</string>
     <string name="c_entrega_en_tienda_sin_direccion">📍 Entrega en tienda / Sin dirección</string>
     <string name="c_enviado">ENVIADO 📦</string>
     <string name="c_enviado_revisa_tu_bandeja_en">¡Enviado! Revisa tu bandeja en %1$s 📩</string>
@@ -1404,16 +1458,21 @@
     <string name="c_enviar_ticket_por">Enviar ticket por:</string>
     <string name="c_enviar_un_pedido">enviar un pedido</string>
     <string name="c_enviar_whatsapp_a_cliente">📲 Enviar WhatsApp a Cliente</string>
+    <string name="c_envio_a_coordinar">" + envío a coordinar"</string>
     <string name="c_envio_a_costo_a_coordinar">📦 Envío a %1$s (costo a coordinar)</string>
     <string name="c_envio_gratis">Envío gratis ▾</string>
     <string name="c_envio_gratis_2">🛵 Envío gratis</string>
     <string name="c_envio_gratis_en_pedidos_desde">🛵 Envío gratis en pedidos desde %1$s</string>
+    <string name="c_envio_internacional">🌎 Envío internacional</string>
     <string name="c_envio_nacional">📦 Envío nacional</string>
     <string name="c_envio_te_faltan_para_envio_gratis">Envío %1$s · Te faltan %2$s para envío gratis</string>
+    <string name="c_envios_a_domicilio">Envíos a domicilio</string>
     <string name="c_envios_a_nivel_nacional">📦 Envíos a nivel nacional</string>
     <string name="c_envios_horarios_y_tienda">⚙️ Envíos, Horarios y Tienda</string>
     <string name="c_envios_nac">Envíos nac. ▾</string>
     <string name="c_envios_nacionales">📦 Envíos nacionales</string>
+    <string name="c_envios_nacionales_e_internacionales">🌎 Envíos nacionales e internacionales</string>
+    <string name="c_envios_por_agencia_courier_a_coordinar">Envíos por agencia / courier a coordinar</string>
     <string name="c_envios_retiro_y_horarios">Envíos, retiro y horarios</string>
     <string name="c_equipo">Equipo · %1$s</string>
     <string name="c_error">Error: %1$s</string>
@@ -1466,6 +1525,7 @@
     <string name="c_error_al_guardar_en_la_nube">Error al guardar en la nube</string>
     <string name="c_error_al_guardar_perfil">Error al guardar perfil: %1$s</string>
     <string name="c_error_al_iniciar_historial">Error al iniciar historial: %1$s</string>
+    <string name="c_error_al_iniciar_instalacion_desde_googl">Error al iniciar instalación desde Google Play</string>
     <string name="c_error_al_instalar">Error al instalar: %1$s</string>
     <string name="c_error_al_obtener_ciudad">Error al obtener ciudad</string>
     <string name="c_error_al_procesar_la_imagen_seleccionada">Error al procesar la imagen seleccionada</string>
@@ -1530,11 +1590,14 @@
     <string name="c_escribe_el_pin">Escribe el PIN</string>
     <string name="c_escribe_el_precio">Escribe el precio</string>
     <string name="c_escribe_eliminar">Escribe ELIMINAR</string>
+    <string name="c_escribe_la_calle_y_el_numero">Escribe la calle y el número</string>
     <string name="c_escribe_lo_que_contaste">Escribe lo que contaste</string>
     <string name="c_escribe_los_6_digitos_del_sms">Escribe los 6 dígitos del SMS</string>
     <string name="c_escribe_los_detalles_del_reporte">Escribe los detalles del reporte ⚠️</string>
     <string name="c_escribe_o_di_confirmar_salida_para">Escribe o di: *\"confirmar salida %1$s\"* para registrar la salida y liberar la habitación a limpieza.</string>
     <string name="c_escribe_o_dicta_tu_consulta">Escribe o dicta tu consulta.</string>
+    <string name="c_escribe_tu_ciudad">Escribe tu ciudad</string>
+    <string name="c_escribe_tu_distrito">Escribe tu distrito</string>
     <string name="c_escribe_tu_mensaje_de_presentacion">Escribe tu mensaje de presentación...</string>
     <string name="c_escribe_tu_nombre">Escribe tu nombre</string>
     <string name="c_escribe_tu_nombre_real_sin_apodos">Escribe tu nombre real (sin apodos, números ni emojis)</string>
@@ -1601,6 +1664,7 @@
     <string name="c_esta_habitacion_ya_tiene_una_estancia">Esta habitación ya tiene una estancia activa</string>
     <string name="c_esta_oculta_del_mercado_por_revision">Está oculta del Mercado por revisión de moderación. Toca el botón rojo para contactar a soporte.</string>
     <string name="c_esta_pagina_no_esta_disponible_temporalm">Esta página no está disponible temporalmente</string>
+    <string name="c_esta_pagina_todavia_no_esta_publicada">Esta página todavía no está publicada.</string>
     <string name="c_esta_pared_ahora_es_independiente">Esta pared ahora es independiente</string>
     <string name="c_esta_pared_ahora_se_sincronizara_en">Esta pared ahora se sincronizará en todos los pisos</string>
     <string name="c_esta_publicacion_fue_retirada_por_modera">Esta publicación fue retirada por moderación 🛡️</string>
@@ -1686,6 +1750,7 @@
     <string name="c_estudio_fotografico_ia">Estudio fotográfico IA</string>
     <string name="c_estudio_fotografico_ia_2">Estudio Fotográfico IA</string>
     <string name="c_etiquetas_de_urgencia">🔥 Etiquetas de urgencia</string>
+    <string name="c_evaluacion_transparente_sin_pagos_por_ad">Evaluación transparente sin pagos por adelantado</string>
     <string name="c_excedido_por">Excedido por %1$s</string>
     <string name="c_excelente">Excelente</string>
     <string name="c_excelente_2">¡Excelente!</string>
@@ -1735,6 +1800,7 @@
     <string name="c_fecha_2">📅 Fecha: %1$s</string>
     <string name="c_fecha_actualizada">Fecha actualizada</string>
     <string name="c_fecha_de_cobro_1_cuota">🗓️ Fecha de Cobro 1ª Cuota</string>
+    <string name="c_fecha_de_cobro_pago_unico">🗓️ Fecha de Cobro (Pago Único)</string>
     <string name="c_fecha_de_emision">Fecha de emisión: %1$s</string>
     <string name="c_fecha_de_emision_2">Fecha de Emisión: %1$s</string>
     <string name="c_fecha_de_pago">🗓️ *Fecha de pago:* %1$s (%2$s).</string>
@@ -1749,6 +1815,7 @@
     <string name="c_fecha_limite_de_pago">Fecha Límite de Pago: %1$s</string>
     <string name="c_fecha_vencida_tu_pago_era_para">⚠️ *Fecha vencida:* tu pago era para el *%1$s* (hace %2$s %3$s). %4$s ponerte al día lo antes posible.</string>
     <string name="c_fecha_y_hora_actual">Fecha y hora actual: %1$s</string>
+    <string name="c_felicidades">¡Felicidades, %1$s!</string>
     <string name="c_fiado">📝 Fiado · %1$s</string>
     <string name="c_fiado_anulado_la_venta_se_anulo">↩️ Fiado anulado: la venta se anuló y **%1$s** vuelve a deber **%2$s**.</string>
     <string name="c_fiado_de_confirma">Fiado de **%1$s × %2$s** (%3$s). Confirma:</string>
@@ -1773,6 +1840,7 @@
     <string name="c_fondo_de_cabecera_aplicado_localmente">Fondo de cabecera aplicado localmente ✨</string>
     <string name="c_fondo_de_cabecera_guardado">Fondo de cabecera guardado ✨</string>
     <string name="c_fondo_de_descripcion">Fondo de descripción</string>
+    <string name="c_fondo_de_descripcion_2">🎨 Fondo de Descripción</string>
     <string name="c_fondo_de_descripcion_aplicado_localmente">Fondo de descripción aplicado localmente ✨</string>
     <string name="c_fondo_de_descripcion_guardado">Fondo de descripción guardado ✨</string>
     <string name="c_fondo_transparente_predeterminado">Fondo Transparente / Predeterminado 🔄</string>
@@ -1799,6 +1867,7 @@
     <string name="c_foto_guardada_para_habitacion">✓ Foto guardada para Habitación %1$s</string>
     <string name="c_foto_lista">Foto lista ✓</string>
     <string name="c_foto_principal_lista">Foto principal lista ✓</string>
+    <string name="c_foto_principal_para_este_lote">Foto principal para este lote</string>
     <string name="c_foto_s_agregadas_a_la_seccion">🎉 ¡%1$s foto(s) agregadas a la sección!</string>
     <string name="c_foto_s_ia_agregadas">✨ %1$s foto(s) IA agregadas</string>
     <string name="c_foto_s_sin_publicar_sin_espacio">%1$s foto(s) sin publicar: sin espacio en la nube</string>
@@ -1885,12 +1954,14 @@
     <string name="c_google_play_services_no_pudo_completar">Google Play Services no pudo completar el acceso (código 12500). Verifica tu cuenta de Google o actualiza Google Play Services.</string>
     <string name="c_gps_preciso">GPS preciso</string>
     <string name="c_gracias_nexi_empezar_a_usarlo">¡Gracias, Nexi! Empezar a usarlo</string>
+    <string name="c_gracias_por_confiar_en_nuestra_gestion">Gracias por confiar en nuestra gestión profesional.</string>
     <string name="c_gracias_por_su_compra">¡Gracias por su compra!</string>
     <string name="c_gracias_por_su_compra_2">"\n¡Gracias por su compra!\n\n\n"</string>
     <string name="c_gracias_por_su_estancia">----------------------------\n¡Gracias por su estancia!</string>
     <string name="c_gracias_por_su_preferencia">----------------------------\n¡Gracias por su preferencia!</string>
     <string name="c_gracias_por_tu_confianza_y_constancia">Gracias por tu confianza y constancia. Disfruta estos días de %1$s como premio especial.</string>
     <string name="c_gracias_por_tu_puntualidad_y_preferencia">Gracias por tu puntualidad y preferencia.</string>
+    <string name="c_gracias_tu_anuncio_se_suma_en">✅ ¡Gracias! Tu anuncio se suma en unos segundos.</string>
     <string name="c_gran_capacidad_para_fotos_respaldos_y">Gran capacidad para fotos, respaldos y Mi ticketera personalizada.</string>
     <string name="c_gratis">GRATIS</string>
     <string name="c_guardado_agregados">✓ Guardado (%1$s agregados)</string>
@@ -1900,6 +1971,7 @@
     <string name="c_guardando_imagen_recortada">Guardando imagen recortada... ⏳</string>
     <string name="c_guardando_perfil">Guardando perfil...</string>
     <string name="c_guardando_tu_cuenta_en_este_telefono">Guardando tu cuenta en este teléfono…</string>
+    <string name="c_guardando_y_publicando_en_el_mercado">Guardando y publicando en el mercado... 🚀✨</string>
     <string name="c_guardar">Guardar</string>
     <string name="c_guardar_cambios">Guardar cambios</string>
     <string name="c_guardar_cambios_2">Guardar Cambios</string>
@@ -1946,6 +2018,7 @@
     <string name="c_habitacion_lista_tarifa_noche_cual_es">🏨 Habitación **%1$s** lista (Tarifa: %2$s / noche).\n\n¿Cuál es el nombre completo del huésped?</string>
     <string name="c_habitacion_marcada_como_limpia">Habitación marcada como limpia ✨</string>
     <string name="c_habitacion_marcada_como_limpia_2">Habitación marcada como LIMPIA ✨</string>
+    <string name="c_habitacion_noche">• Habitación %1$s (%2$s) · %3$s / noche%4$s</string>
     <string name="c_habitacion_noche_lista_para_el_ingreso">Habitación **%1$s** (%2$s/noche) lista para el ingreso. Completa los datos del huésped y confirma:</string>
     <string name="c_habitacion_por_asignar">Habitación por asignar</string>
     <string name="c_habitacion_sin_huesped_activo">Habitación sin Huésped Activo</string>
@@ -1976,6 +2049,7 @@
     <string name="c_he_aceptado_tu_pedido_lo_estamos">✅ ¡He aceptado tu pedido! Lo estamos preparando para el envío.</string>
     <string name="c_he_aceptado_tu_pedido_te_avisare">✅ ¡He aceptado tu pedido! Te avisaré cuando esté listo para recoger en el local.</string>
     <string name="c_he_cancelado_mi_pedido">🚫 He cancelado mi pedido.</string>
+    <string name="c_he_cancelado_mi_pedido_motivo">🚫 He cancelado mi pedido. Motivo: %1$s</string>
     <string name="c_he_leido_y_acepto_el_compromiso">He leído y acepto el Compromiso Ético y Legal de Préstamos en GoMezMart.</string>
     <string name="c_hecho_con_gomezmart">Hecho con GoMezMart</string>
     <string name="c_hemos_autocompletado_tus_datos_de_google">Hemos autocompletado tus datos de Google ✨\nSi deseas, ingresa tu número de celular (opcional).</string>
@@ -2065,6 +2139,7 @@
     <string name="c_informacion_del_cliente">INFORMACIÓN DEL CLIENTE</string>
     <string name="c_informacion_falsa_o_enganosa">⚠️ Información falsa o engañosa</string>
     <string name="c_ingresa_al_menos_el_nombre_del">Ingresa al menos el nombre del negocio para guardar</string>
+    <string name="c_ingresa_el_celular">Ingresa el celular</string>
     <string name="c_ingresa_el_documento_antes_de_firmar">Ingresa el documento antes de firmar</string>
     <string name="c_ingresa_el_monto_del_nuevo_presupuesto">Ingresa el monto del nuevo presupuesto de trabajo (%1$s):</string>
     <string name="c_ingresa_el_nombre">Ingresa el nombre</string>
@@ -2161,6 +2236,7 @@
     <string name="c_intento_de_estafa_o_fraude">🚨 Intento de estafa o fraude</string>
     <string name="c_interes_invalido">Interés inválido</string>
     <string name="c_interes_por_cobrar">Interés por cobrar</string>
+    <string name="c_interes_simple_por_periodo_recomendado_m">Interés simple por periodo (recomendado microcréditos)</string>
     <string name="c_interesados_carrito_pedido_o_chat">%1$s interesados (carrito, pedido o chat)</string>
     <string name="c_intereses_mes_a_mes_cuanto_prestaste">Intereses mes a mes, cuánto prestaste y cuánto recuperaste, y un PDF de tu cartera para socios o el banco.</string>
     <string name="c_intereses_pendientes_de_cobrar">Intereses pendientes de cobrar</string>
@@ -2170,14 +2246,17 @@
     <string name="c_interpretacion_de_estadisticas">Interpretación de Estadísticas</string>
     <string name="c_inventario_ventas_rapidas_y_fiados">Inventario, ventas rápidas y fiados</string>
     <string name="c_inversion_total">Inversión Total</string>
+    <string name="c_invertido_al_costo">Invertido (al costo)</string>
     <string name="c_investigacion_ia">🔎 INVESTIGACIÓN IA</string>
     <string name="c_investigando_el_producto_en_linea">Investigando el producto en línea…</string>
     <string name="c_invitacion_enviada">Invitación enviada ✨</string>
     <string name="c_invitado">INVITADO</string>
     <string name="c_invitado_2">👀 INVITADO</string>
     <string name="c_invitar_colaboradores_a_tu_equipo">invitar colaboradores a tu equipo</string>
+    <string name="c_inyeccion_al_presupuesto_de_prestamos">Inyección al presupuesto de préstamos</string>
     <string name="c_inyeccion_de_capital_operativo_ingresa_e">Inyección de Capital Operativo: Ingresa el monto adicional que deseas sumar al capital actual en marcha.</string>
     <string name="c_inyeccion_extra">Inyección Extra</string>
+    <string name="c_inyeccion_manual_de_saldo">Inyección manual de saldo</string>
     <string name="c_ir_a_google_play">Ir a Google Play</string>
     <string name="c_ir_a_iniciar_sesion">Ir a Iniciar Sesión</string>
     <string name="c_ir_a_otro_sistema_instalado">Ir a otro sistema instalado</string>
@@ -2232,6 +2311,7 @@
     <string name="c_la_lista_de_pedidos_se_esta">La lista de pedidos se está preparando en el servidor. Vuelve a abrirla en unos minutos.</string>
     <string name="c_la_noche">%1$s la noche</string>
     <string name="c_la_sena_no_puede_ser_mayor">La seña no puede ser mayor al total de la reserva (%1$s)</string>
+    <string name="c_la_sena_no_puede_ser_negativa">La seña no puede ser negativa</string>
     <string name="c_la_solicitud_de_verificacion_oficial_est">"La solicitud de Verificación Oficial (✓) está disponible únicamente para cuentas con Plan Pro o Plan Premium activo.\n\n"</string>
     <string name="c_la_tarjeta_de_arriba_muestra_cuanto">"• La tarjeta de arriba muestra cuánto vale tu mercadería: lo invertido, lo que cobrarías si vendes todo y lo que ganarías.\n\n"</string>
     <string name="c_la_ultima_de">" (la última de %1$s)"</string>
@@ -2250,6 +2330,7 @@
     <string name="c_libre">LIBRE</string>
     <string name="c_libreria_y_utiles">Librería y Útiles</string>
     <string name="c_libres_en_cual_lo_hospedo">Libres: **%1$s**. ¿En cuál lo hospedo?</string>
+    <string name="c_libro_de_estadias">LIBRO DE ESTADÍAS</string>
     <string name="c_limite_alcanzado_maximo_5_herramientas">Límite alcanzado: Máximo 5 herramientas</string>
     <string name="c_limite_diario_alcanzado">Límite diario alcanzado</string>
     <string name="c_limpia">Limpia</string>
@@ -2269,6 +2350,7 @@
     <string name="c_liquidar_total">Liquidar Total</string>
     <string name="c_lista_de_clientes_excel_csv">Lista de clientes (Excel / CSV)</string>
     <string name="c_lista_de_seguidores">Lista de seguidores</string>
+    <string name="c_lista_para_el_mercado">✓ Lista para el Mercado</string>
     <string name="c_lista_para_reponer">Lista para reponer%1$s</string>
     <string name="c_lista_para_reponer_2">Lista para reponer</string>
     <string name="c_listo">Listo</string>
@@ -2277,9 +2359,11 @@
     <string name="c_listo_en_este_equipo">📦 Listo en este equipo</string>
     <string name="c_listo_la_habitacion_ahora_figura_como">¡Listo! La **Habitación %1$s** ahora figura como **%2$s**.</string>
     <string name="c_listo_ojos_cerrados">¡Listo, ojos cerrados! 🙈</string>
+    <string name="c_listo_paga_el">Listo: %1$s paga el %2$s 📅</string>
     <string name="c_listo_para_aplicar">✅ Listo para aplicar</string>
     <string name="c_listo_para_recoger">¡LISTO PARA RECOGER! 📦</string>
     <string name="c_listo_para_recoger_2">Listo para recoger 📦</string>
+    <string name="c_listo_para_recoger_3">Listo para recoger</string>
     <string name="c_listo_recordaste_a_tus_clientes_vencidos">¡Listo! Recordaste a tus %1$s clientes vencidos 📲</string>
     <string name="c_listo_recupere_mensajes_en_orden_exacto">¡Listo! Recuperé %1$s mensajes en orden exacto en %2$s chats y unifiqué %3$s duplicados. Todo queda guardado en tu teléfono.</string>
     <string name="c_listo_se_subieron_foto_s_a">✅ Listo: se subieron %1$s foto(s) a la nube.</string>
@@ -2293,11 +2377,13 @@
     <string name="c_llevas_en_la_nube_y_consultas">Llevas %1$s en la nube y %2$s consultas con Nexi. Activa tu suscripción cuando quieras para no perder tus beneficios.</string>
     <string name="c_lo_nuevo_se_suma_a_ese">Lo nuevo se suma a ese mismo préstamo. Revisa y confirma:</string>
     <string name="c_lo_que_debes_saber">Lo que debes saber</string>
+    <string name="c_lo_siento_el_pedido_fue_rechazado">🚫 Lo siento, el pedido fue rechazado. Motivo: %1$s</string>
     <string name="c_lo_siento_la_ia_tardo_demasiado">Lo siento, la IA tardó demasiado en responder en este momento. Por favor, inténtalo de nuevo.</string>
     <string name="c_lo_siento_no_pudimos_procesar_este">🚫 Lo siento, no pudimos procesar este pedido y fue rechazado.</string>
     <string name="c_local_20_mb_nube_mejora_desde">Local · 20 MB nube · Mejora desde S/ 19.90/mes para ampliar tu negocio</string>
     <string name="c_logo_de_la_tienda">Logo de la tienda</string>
     <string name="c_logo_del_negocio">Logo del negocio</string>
+    <string name="c_logo_en_documento_a4">Logo en documento A4</string>
     <string name="c_logo_propio_en_tickets">Logo propio en tickets</string>
     <string name="c_logo_termico_b_n">Logo térmico B/N</string>
     <string name="c_logo_termico_b_n_gomezmart_no">Logo térmico B/N: GoMezMart (no se pudo cargar tu logo)</string>
@@ -2308,6 +2394,7 @@
     <string name="c_los_clientes_se_guardan_automaticamente">Los clientes se guardan automáticamente al alquilar una habitación, o toca \"Nuevo cliente\" para agregarlo manualmente.</string>
     <string name="c_los_codigos_vencen_automaticamente_o_pue">Los códigos vencen automáticamente o puedes anularlos antes de que se usen.</string>
     <string name="c_los_colores_de_cada_producto_rojo">"• Los colores de cada producto: rojo agotado, ámbar poco stock (o se acaba en 7 días al ritmo de tus ventas), naranja por vencer y gris sin ventas en 30 días.\n\n"</string>
+    <string name="c_los_datos_ingresados_no_son_validos">Los datos ingresados no son válidos.</string>
     <string name="c_los_datos_ya_estan_firmados_borra">Los datos ya están firmados. Borra la firma para cambiarlos.</string>
     <string name="c_los_fiados_y_abonos_apareceran_aqui">Los fiados y abonos aparecerán aquí</string>
     <string name="c_los_huespedes_que_reserven_desde_el">Los huéspedes que reserven desde el mercado o tu enlace público aparecerán aquí para ser confirmados.</string>
@@ -2324,6 +2411,7 @@
     <string name="c_marca_los_requisitos_reales_que_solicita">Marca los requisitos reales que solicitas durante la evaluación (recuerda: nunca pidas pagos por adelantado ni claves bancarias).</string>
     <string name="c_marcado_como_no_se_presento">Marcado como «No se presentó» 🚷</string>
     <string name="c_marcar_como_leido">Marcar como leído</string>
+    <string name="c_marcar_como_leido_2">"✓  Marcar como leído"</string>
     <string name="c_marcar_como_no_leido">"●  Marcar como no leído"</string>
     <string name="c_marcar_no_se_presento">Marcar «No se presentó»</string>
     <string name="c_marco_actual">Marco actual: %1$s</string>
@@ -2353,6 +2441,7 @@
     <string name="c_maximo">Máximo %1$s</string>
     <string name="c_maximo_60_habitaciones_por_lote">Máximo 60 habitaciones por lote</string>
     <string name="c_maximo_60_habitaciones_por_lote_o">Máximo 60 habitaciones por lote (o usa Configurar por Pisos)</string>
+    <string name="c_maximo_cuentas_en_este_telefono">Máximo %1$s cuentas en este teléfono</string>
     <string name="c_maximo_foto_s_se_usaran_las">Máximo %1$s foto(s); se usarán las primeras %2$s</string>
     <string name="c_maximo_fotos_de_referencia_se_usaran">Máximo %1$s fotos de referencia; se usarán las primeras %2$s</string>
     <string name="c_media_de_la_ultima_semana">Media de la última semana</string>
@@ -2362,6 +2451,7 @@
     <string name="c_mejora_fotos_de_productos_y_redacta">Mejora fotos de productos y redacta descripciones con Estudio IA y Nexi.</string>
     <string name="c_mensaje">Mensaje</string>
     <string name="c_mensaje_breve_ej_horario_disponible_o">Mensaje breve (ej. horario disponible o consulta)</string>
+    <string name="c_mensaje_de_un_cliente">Mensaje de un cliente</string>
     <string name="c_mensaje_enviado">Mensaje enviado ✓</string>
     <string name="c_mensaje_leido">Mensaje leído</string>
     <string name="c_mensaje_local_no_encontrado">Mensaje local no encontrado</string>
@@ -2381,6 +2471,7 @@
     <string name="c_mercado_ubicacion_y_rubros">Mercado, ubicación y rubros</string>
     <string name="c_mes">%1$s / mes</string>
     <string name="c_mes_2">%1$s · %2$s/mes</string>
+    <string name="c_meta_alcanzada">¡Meta alcanzada!</string>
     <string name="c_meta_de_ingresos_del_mes">Meta de ingresos del mes</string>
     <string name="c_meta_del_mes">Meta del mes %1$s</string>
     <string name="c_meta_gastado_este_mes">Meta: %1$s · Gastado este mes: %2$s (%3$s%%)</string>
@@ -2403,6 +2494,7 @@
     <string name="c_mira_anuncios_completos_cada_anuncios_re">Mira anuncios completos: cada %1$s anuncios recibes 1 crédito = 1 foto IA.%2$s</string>
     <string name="c_mira_este_producto_en_gomezmart">"¡Mira este producto en GoMezMart! 🛍️✨\n\n"</string>
     <string name="c_mis_colaboraciones">Mis Colaboraciones 🤝</string>
+    <string name="c_mis_tareas_y_pagos">Mis tareas y pagos</string>
     <string name="c_mis_tiendas_online">Mis Tiendas Online</string>
     <string name="c_misma_foto_lista_toca_para_cambiar">Misma foto lista · Toca para cambiar o × quitar</string>
     <string name="c_mismo_tipo_precio_y_caracteristicas_solo">Mismo tipo, precio y características. Solo agrega su número y sus fotos.</string>
@@ -2453,6 +2545,7 @@
     <string name="c_motivo">Motivo</string>
     <string name="c_motivo_de_cancelacion_opcional">Motivo de cancelación (opcional)</string>
     <string name="c_motivo_de_la_consulta_opcional">Motivo de la consulta (opcional)</string>
+    <string name="c_motivo_ej_aporte_de_capital">Motivo (Ej: Aporte de capital)</string>
     <string name="c_motivo_para_anular_este_pago">Motivo para anular este pago</string>
     <string name="c_motivo_toca_el_boton_rojo_para">Motivo: %1$s. Toca el botón rojo para contactar a soporte.</string>
     <string name="c_movimiento_s">%1$s movimiento(s)</string>
@@ -2586,6 +2679,7 @@
     <string name="c_no_hay_reservas_confirmadas">No hay reservas confirmadas</string>
     <string name="c_no_hay_salida_a_los_servidores">No hay salida a los servidores de Google (código %1$s). Verifica tu Wi-Fi o datos móviles.</string>
     <string name="c_no_hay_suficiente_stock_disponible">No hay suficiente stock disponible</string>
+    <string name="c_no_hay_tareas_abiertas_crea_una">No hay tareas abiertas. Crea una con «Nueva tarea».</string>
     <string name="c_no_hay_un_numero_de_telefono">No hay un número de teléfono registrado para este cliente.</string>
     <string name="c_no_hay_una_app_de_contactos">No hay una app de contactos disponible</string>
     <string name="c_no_hay_una_app_para_abrir">No hay una app para abrir el archivo</string>
@@ -2594,6 +2688,7 @@
     <string name="c_no_hay_una_ticketera_bluetooth_vinculada">No hay una ticketera Bluetooth vinculada.</string>
     <string name="c_no_instalado">📥 %1$s no instalado</string>
     <string name="c_no_leidos">No leídos</string>
+    <string name="c_no_leidos_2">No leídos (%1$s)</string>
     <string name="c_no_mantener">No, mantener</string>
     <string name="c_no_pude_cargar_tu_cuenta_de">No pude cargar tu cuenta de Google. Intenta de nuevo.</string>
     <string name="c_no_pude_completar_el_acceso_intenta">No pude completar el acceso. Intenta de nuevo.</string>
@@ -2601,11 +2696,13 @@
     <string name="c_no_pude_conectar_con_google_codigo">No pude conectar con Google (código %1$s). Intenta nuevamente.</string>
     <string name="c_no_pude_enviar_el_enlace">No pude enviar el enlace: %1$s</string>
     <string name="c_no_pude_generar_el_pdf_intentalo">No pude generar el PDF. Inténtalo otra vez.</string>
+    <string name="c_no_pude_preparar_una_de_las">No pude preparar una de las acciones; dime el nombre exacto y el monto o la cantidad.</string>
     <string name="c_no_pude_reconocer_el_producto_esta">No pude reconocer el producto esta vez; igual puedo crear las fotos comerciales usando tus fotos reales.</string>
     <string name="c_no_pude_validar_esos_datos_revisa">No pude validar esos datos. Revisa tu correo y clave.</string>
     <string name="c_no_pude_verificar_tu_cuenta">No pude verificar tu cuenta</string>
     <string name="c_no_pudimos_calcular_el_rendimiento_desli">No pudimos calcular el rendimiento. Desliza o vuelve a abrir la pantalla.</string>
     <string name="c_no_pudimos_reconocer_el_producto_esta">No pudimos reconocer el producto esta vez.</string>
+    <string name="c_no_pudimos_ver_como_entrega_esta">No pudimos ver cómo entrega esta tienda.</string>
     <string name="c_no_pudimos_verificar_tus_creditos_intent">No pudimos verificar tus créditos. Inténtalo en un momento.</string>
     <string name="c_no_puede_cobrar_mas_de_la">⚠️ No puede cobrar más de la deuda total (Máx: %1$s)</string>
     <string name="c_no_puede_cobrar_mas_del_saldo">⚠️ No puede cobrar más del saldo (Máx: %1$s)</string>
@@ -2639,6 +2736,7 @@
     <string name="c_no_se_presento_3">NO SE PRESENTÓ</string>
     <string name="c_no_se_pudieron_abrir_los_ajustes">No se pudieron abrir los ajustes de Android</string>
     <string name="c_no_se_pudieron_abrir_los_planes">No se pudieron abrir los planes</string>
+    <string name="c_no_se_pudieron_cargar_las_formas">No se pudieron cargar las formas de entrega.</string>
     <string name="c_no_se_pudieron_cargar_los_pedidos">No se pudieron cargar los pedidos. Inténtalo de nuevo.</string>
     <string name="c_no_se_pudieron_generar_las_fotos">No se pudieron generar las fotos IA (código %1$s).</string>
     <string name="c_no_se_pudieron_guardar_las_imagenes">No se pudieron guardar las imágenes generadas.</string>
@@ -2668,6 +2766,7 @@
     <string name="c_no_se_pudo_abrir_play_store">No se pudo abrir Play Store</string>
     <string name="c_no_se_pudo_abrir_tus_contactos">No se pudo abrir tus contactos</string>
     <string name="c_no_se_pudo_abrir_whatsapp">No se pudo abrir WhatsApp</string>
+    <string name="c_no_se_pudo_activar_el_destacado">No se pudo activar el destacado.</string>
     <string name="c_no_se_pudo_actualizar">No se pudo actualizar</string>
     <string name="c_no_se_pudo_actualizar_el_comprobante">No se pudo actualizar el comprobante</string>
     <string name="c_no_se_pudo_actualizar_el_negocio">No se pudo actualizar el negocio principal</string>
@@ -2676,36 +2775,46 @@
     <string name="c_no_se_pudo_actualizar_la_reaccion">No se pudo actualizar la reacción</string>
     <string name="c_no_se_pudo_agregar_otra_cuenta">No se pudo agregar otra cuenta</string>
     <string name="c_no_se_pudo_bloquear_al_usuario">No se pudo bloquear al usuario</string>
+    <string name="c_no_se_pudo_borrar_intenta_de">No se pudo borrar. Intenta de nuevo.</string>
     <string name="c_no_se_pudo_cambiar_de_cuenta">No se pudo cambiar de cuenta</string>
     <string name="c_no_se_pudo_cambiar_de_cuenta_2">No se pudo cambiar de cuenta.</string>
     <string name="c_no_se_pudo_cancelar">No se pudo cancelar</string>
     <string name="c_no_se_pudo_cancelar_ahora_revisa">No se pudo cancelar ahora. Revisa tu conexión.</string>
     <string name="c_no_se_pudo_cancelar_la_solicitud">No se pudo cancelar la solicitud</string>
+    <string name="c_no_se_pudo_cargar">No se pudo cargar.</string>
+    <string name="c_no_se_pudo_cargar_el_rendimiento">No se pudo cargar el rendimiento.</string>
     <string name="c_no_se_pudo_cargar_esta_tienda">No se pudo cargar esta tienda. Revisa tu conexión a internet.</string>
     <string name="c_no_se_pudo_cargar_la_entrega">No se pudo cargar la entrega de tu tienda. Revisa tu conexión.</string>
     <string name="c_no_se_pudo_cargar_la_foto">No se pudo cargar la foto</string>
     <string name="c_no_se_pudo_cargar_la_imagen">No se pudo cargar la imagen</string>
     <string name="c_no_se_pudo_cargar_la_tienda">No se pudo cargar la tienda</string>
     <string name="c_no_se_pudo_cargar_revisa_tu">No se pudo cargar. Revisa tu conexión o tus permisos.</string>
+    <string name="c_no_se_pudo_cargar_tu_perfil">No se pudo cargar tu perfil.</string>
     <string name="c_no_se_pudo_cargar_tus_amigos">No se pudo cargar tus amigos</string>
+    <string name="c_no_se_pudo_completar">No se pudo completar.</string>
     <string name="c_no_se_pudo_completar_el_inicio">No se pudo completar el inicio de sesión con Google. Intenta nuevamente.</string>
     <string name="c_no_se_pudo_completar_la_sincronizacion">No se pudo completar la sincronización</string>
     <string name="c_no_se_pudo_conectar_con">No se pudo conectar con %1$s</string>
     <string name="c_no_se_pudo_conectar_con_el">No se pudo conectar con el servidor. Revisa tu conexión a internet.</string>
+    <string name="c_no_se_pudo_conectar_con_el_2">No se pudo conectar con el servidor (código %1$s).</string>
     <string name="c_no_se_pudo_conectar_con_google">No se pudo conectar con Google. Revisa tu conexión a internet e intenta de nuevo.</string>
     <string name="c_no_se_pudo_conectar_con_la">No se pudo conectar con la ticketera Bluetooth</string>
     <string name="c_no_se_pudo_conectar_con_los">No se pudo conectar con los servidores de Google. Revisa tu conexión a internet.</string>
+    <string name="c_no_se_pudo_confirmar_tu_celular">No se pudo confirmar tu celular.</string>
     <string name="c_no_se_pudo_continuar">No se pudo continuar</string>
     <string name="c_no_se_pudo_crear_el_archivo">No se pudo crear el archivo</string>
+    <string name="c_no_se_pudo_crear_el_codigo">No se pudo crear el código.</string>
     <string name="c_no_se_pudo_crear_el_reporte">No se pudo crear el reporte</string>
     <string name="c_no_se_pudo_crear_la_ficha">No se pudo crear la ficha</string>
     <string name="c_no_se_pudo_deshacer_el_cobro">No se pudo deshacer el cobro</string>
     <string name="c_no_se_pudo_editar_el_mensaje">No se pudo editar el mensaje</string>
     <string name="c_no_se_pudo_eliminar">No se pudo eliminar</string>
     <string name="c_no_se_pudo_eliminar_la_copia">No se pudo eliminar la copia</string>
+    <string name="c_no_se_pudo_eliminar_la_cuenta">No se pudo eliminar la cuenta en el servidor (%1$s).</string>
     <string name="c_no_se_pudo_entrar_a_inicia">No se pudo entrar a %1$s. Inicia sesión de nuevo.</string>
     <string name="c_no_se_pudo_entregar_esta_persona">No se pudo entregar: esta persona no puede recibir tus mensajes ahora (bloqueo o cuenta no disponible).</string>
     <string name="c_no_se_pudo_enviar">No se pudo enviar: %1$s</string>
+    <string name="c_no_se_pudo_enviar_2">No se pudo enviar</string>
     <string name="c_no_se_pudo_enviar_ahora_intenta">No se pudo enviar ahora. Intenta en unos minutos.</string>
     <string name="c_no_se_pudo_enviar_el_mensaje">No se pudo enviar el mensaje. Toca el ! rojo para reintentar.</string>
     <string name="c_no_se_pudo_enviar_el_mensaje_2">No se pudo enviar el mensaje</string>
@@ -2723,10 +2832,13 @@
     <string name="c_no_se_pudo_guardar_el_envio">No se pudo guardar el envío</string>
     <string name="c_no_se_pudo_guardar_el_producto">No se pudo guardar el producto</string>
     <string name="c_no_se_pudo_guardar_el_token">No se pudo guardar el token de forma segura. Inténtalo de nuevo.</string>
+    <string name="c_no_se_pudo_guardar_intentalo_de">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="c_no_se_pudo_guardar_la_direccion">No se pudo guardar la dirección.</string>
     <string name="c_no_se_pudo_guardar_la_firma">No se pudo guardar la firma, intenta de nuevo</string>
     <string name="c_no_se_pudo_guardar_la_foto">No se pudo guardar la foto</string>
     <string name="c_no_se_pudo_guardar_la_foto_2">No se pudo guardar la foto recortada</string>
     <string name="c_no_se_pudo_guardar_privacidad_en">No se pudo guardar privacidad en la nube</string>
+    <string name="c_no_se_pudo_guardar_tu_nombre">No se pudo guardar tu nombre.</string>
     <string name="c_no_se_pudo_identificar_el_destino">No se pudo identificar el destino del reporte</string>
     <string name="c_no_se_pudo_iniciar_el_modulo">No se pudo iniciar el módulo: %1$s</string>
     <string name="c_no_se_pudo_iniciar_el_modulo_2">No se pudo iniciar el módulo %1$s</string>
@@ -2741,6 +2853,7 @@
     <string name="c_no_se_pudo_obtener_senal_gps">No se pudo obtener señal GPS. Puedes mover el pin manualmente en el mapa.</string>
     <string name="c_no_se_pudo_obtener_ubicacion_gps">No se pudo obtener ubicación GPS</string>
     <string name="c_no_se_pudo_preparar_el_cifrado">No se pudo preparar el cifrado de la copia. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="c_no_se_pudo_preparar_la_compra">No se pudo preparar la compra.</string>
     <string name="c_no_se_pudo_preparar_la_foto">No se pudo preparar la foto. Revisa tu conexión.</string>
     <string name="c_no_se_pudo_preparar_la_foto_2">No se pudo preparar la foto base. Revisa tu conexión.</string>
     <string name="c_no_se_pudo_procesar_la_foto">No se pudo procesar la foto.</string>
@@ -2752,6 +2865,7 @@
     <string name="c_no_se_pudo_reenviar_verifica_tu">No se pudo reenviar. Verifica tu conexión.</string>
     <string name="c_no_se_pudo_reiniciar_la_pagina">No se pudo reiniciar la página. Revisa tu conexión.</string>
     <string name="c_no_se_pudo_restaurar_la_copia">No se pudo restaurar la copia de seguridad</string>
+    <string name="c_no_se_pudo_salir_del_equipo">No se pudo salir del equipo.</string>
     <string name="c_no_se_pudo_seguir_la_tienda">No se pudo seguir la tienda</string>
     <string name="c_no_se_pudo_sincronizar">No se pudo sincronizar</string>
     <string name="c_no_se_pudo_subir_el_respaldo">No se pudo subir el respaldo de texto a la nube</string>
@@ -2759,10 +2873,12 @@
     <string name="c_no_se_pudo_subir_la_imagen">No se pudo subir la imagen</string>
     <string name="c_no_se_pudo_subir_la_imagen_2">No se pudo subir la imagen temporal</string>
     <string name="c_no_se_pudo_unificar">No se pudo unificar</string>
+    <string name="c_no_se_pudo_unir_intentalo_de">No se pudo unir. Inténtalo de nuevo.</string>
     <string name="c_no_se_pudo_usar_esta_foto">No se pudo usar esta foto. Prueba con otra o recórtala de nuevo.</string>
     <string name="c_no_se_pudo_verificar">No se pudo verificar: %1$s</string>
     <string name="c_no_se_pudo_verificar_el_telefono">No se pudo verificar el teléfono con Google Play (conexión lenta). Inténtalo de nuevo.</string>
     <string name="c_no_se_pudo_verificar_en_este">No se pudo verificar en este momento. Intenta con mejor señal.</string>
+    <string name="c_no_se_pudo_verificar_la_identidad">No se pudo verificar la identidad con el servidor.</string>
     <string name="c_no_se_pudo_verificar_tu_sesion">No se pudo verificar tu sesión.</string>
     <string name="c_no_se_pudo_verificar_tu_sesion_2">No se pudo verificar tu sesión. Vuelve a iniciar sesión.</string>
     <string name="c_no_se_puede_anular">No se puede anular</string>
@@ -2848,7 +2964,10 @@
     <string name="c_nucleo_magma_pulsante_y_corona_solar">Núcleo magma pulsante y corona solar</string>
     <string name="c_nueva_actualizacion_disponible">¡Nueva actualización disponible! 🚀</string>
     <string name="c_nueva_conversacion">Nueva conversación</string>
+    <string name="c_nueva_modalidad_de_prestamo">➕ Nueva Modalidad de Préstamo</string>
     <string name="c_nueva_notificacion_recibida">Nueva notificación recibida</string>
+    <string name="c_nueva_oferta_o_promocion">🔥 Nueva oferta o promoción</string>
+    <string name="c_nueva_seccion">Nueva Sección</string>
     <string name="c_nueva_solicitud">Nueva Solicitud 🤝</string>
     <string name="c_nueva_solicitud_de_reserva">Nueva Solicitud de Reserva</string>
     <string name="c_nueva_tarea">Nueva tarea</string>
@@ -2867,7 +2986,9 @@
     <string name="c_nuevo_producto">🆕 Nuevo producto</string>
     <string name="c_nuevo_producto_adicional">Nuevo Producto Adicional</string>
     <string name="c_nuevo_proveedor">Nuevo Proveedor</string>
+    <string name="c_nuevo_seguidor_en_tu_pagina">⭐ Nuevo seguidor en tu página</string>
     <string name="c_nuevo_tipo">＋ Nuevo tipo</string>
+    <string name="c_nuevo_tipo_de_habitacion">Nuevo tipo de habitación</string>
     <string name="c_numero_de_cuotas">Número de cuotas</string>
     <string name="c_numero_guardado_correctamente">Número guardado correctamente ✅</string>
     <string name="c_numero_no_valido">Número no válido</string>
@@ -2884,6 +3005,7 @@
     <string name="c_ocupacion_por_dia">Ocupación por día</string>
     <string name="c_ocupada">OCUPADA</string>
     <string name="c_ocupado">%1$s%% Ocupado</string>
+    <string name="c_ocurrio_un_problema_al_descargar_el">Ocurrió un problema al descargar el módulo. Verifica tu conexión e inténtalo nuevamente.</string>
     <string name="c_oferta">🏷️ Oferta</string>
     <string name="c_oficina_lun_sab">Oficina Lun–Sáb</string>
     <string name="c_ofrecer_tu_servicio_en_el_mercado">ofrecer tu servicio en el Mercado en Línea</string>
@@ -2918,6 +3040,8 @@
     <string name="c_paga_el">📅 Paga el %1$s (%2$s)</string>
     <string name="c_paga_hoy">⏰ Paga hoy, %1$s</string>
     <string name="c_pagado">✅ Pagado%1$s</string>
+    <string name="c_pagar_con_creditos">Pagar con %1$s créditos</string>
+    <string name="c_pagar_con_google_play">Pagar %1$s con Google Play</string>
     <string name="c_pagar_con_google_play_c_u">Pagar con Google Play (%1$s c/u · %2$s pagos)</string>
     <string name="c_pagar_el">📅 Pagar el: %1$s</string>
     <string name="c_pagar_el_2">Pagar el: %1$s</string>
@@ -2932,6 +3056,7 @@
     <string name="c_pago_de_prestamo">Pago de préstamo</string>
     <string name="c_pago_de_registrado">Pago de %1$s registrado ✅</string>
     <string name="c_pago_de_registrado_en_hab_cuenta">💰 **Pago de %1$s registrado (%2$s)** en **Hab. %3$s**.\n¡Cuenta **100%% saldada**!</string>
+    <string name="c_pago_de_servicio">Pago de Servicio</string>
     <string name="c_pago_de_sueldos_personal">Pago de Sueldos / Personal</string>
     <string name="c_pago_exacto">Pago exacto</string>
     <string name="c_pago_hecho_con_efectivo_del_cajon">Pago hecho con efectivo del cajón (proveedor, pasaje, compra menor).</string>
@@ -2963,6 +3088,7 @@
     <string name="c_para_publicar_en_el_mercado_completa">⚠️ Para publicar en el mercado, completa: %1$s</string>
     <string name="c_para_que_aparezca_en_el_mercado">"Para que aparezca en el Mercado le falta:\n\n• "</string>
     <string name="c_para_que_fecha_es_la_reserva">¿Para qué fecha es la reserva? (por ejemplo 24/12)</string>
+    <string name="c_para_que_los_compradores_lo_vean">"Para que los compradores lo vean le falta: %1$s.\n\n"</string>
     <string name="c_para_recordarte_tu_prestamo_activo_por">"%1$s para recordarte tu préstamo activo por un saldo pendiente de *%2$s*.\n\n"</string>
     <string name="c_para_recordarte_tu_saldo_pendiente_de">"%1$s para recordarte tu saldo pendiente de *%2$s*.\n\n"</string>
     <string name="c_para_usar_el_dinero_del_negocio">Para usar el dinero del negocio, primero debes configurar un presupuesto de capital activo.</string>
@@ -2979,7 +3105,9 @@
     <string name="c_paso_de">Paso %1$s de %2$s</string>
     <string name="c_paso_de_3">Paso %1$s de 3</string>
     <string name="c_pausa_su_acceso_al_instante_sin">Pausa su acceso al instante sin borrar sus permisos</string>
+    <string name="c_pauso_tu_acceso_a_su_negocio">%1$s pausó tu acceso a su negocio. Pídele que lo reactive.</string>
     <string name="c_pedi_por_error">Pedí por error</string>
+    <string name="c_pedida_por">Pedida por %1$s</string>
     <string name="c_pedido_actualizado_con_exito">Pedido actualizado con éxito ✅</string>
     <string name="c_pedido_cancelado">PEDIDO CANCELADO 🚫</string>
     <string name="c_pedido_completado_y_entregado">✅ Pedido completado y entregado</string>
@@ -2993,6 +3121,7 @@
     <string name="c_pedido_rechazado_por_el_negocio">🚫 Pedido rechazado por el negocio</string>
     <string name="c_pedido_sospechoso_o_de_broma">Pedido sospechoso o de broma</string>
     <string name="c_pedido_toca_el_boton_azul_para">"• PEDIDO: Toca el botón azul para enviar toda la lista de faltantes a un proveedor por WhatsApp.\n"</string>
+    <string name="c_pedidos_enviados_cada_tienda_te_confirma">¡%1$s pedidos enviados! 🎉 Cada tienda te confirmará pronto.</string>
     <string name="c_pedidos_esperan_envio">%1$s pedidos esperan envío</string>
     <string name="c_pedidos_toca_el_icono_de_whatsapp">"• PEDIDOS: Toca el icono de WhatsApp para enviarles un mensaje rápido de consulta.\n"</string>
     <string name="c_pedidos_y_envios">Pedidos y Envíos 🛵</string>
@@ -3010,6 +3139,7 @@
     <string name="c_pendientes_de_ahora_cobra_antes_del">%1$s pendientes de %2$s %3$s ahora. Cobra antes del check-out.</string>
     <string name="c_perfecto_ahora_tu_clave">Perfecto, ahora tu clave</string>
     <string name="c_perfil_de_comprador">Perfil de comprador</string>
+    <string name="c_perfil_de_comprador_borrado">Perfil de comprador borrado</string>
     <string name="c_perfil_de_negocio_actualizado_con_exito">¡Perfil de negocio actualizado con éxito! ✨</string>
     <string name="c_perfil_guardado_con_exito">¡Perfil guardado con éxito! ✨</string>
     <string name="c_periodo">"%1$s  •  Período: %2$s"</string>
@@ -3054,12 +3184,16 @@
     <string name="c_plan_aun_no_esta_disponible_en">Plan \'%1$s\' aún no está disponible en Google Play Console.</string>
     <string name="c_plan_basico">⭐ Plan Básico</string>
     <string name="c_plan_basico_activo">✨ Plan Básico Activo</string>
+    <string name="c_plan_basico_cortesia">✨ Plan Básico · Cortesía</string>
     <string name="c_plan_basico_mes_en_adelante_basico">"Plan Básico (%1$s/mes) en adelante (Básico, Profesional, Empresarial y VIP).\n\n"</string>
     <string name="c_plan_empresarial_activo_todos_los_45">Plan Empresarial activo · Todos los 45 marcos desbloqueados</string>
     <string name="c_plan_empresarial_consultas_dia_creditos">• Plan Empresarial (%1$s): %2$s consultas/día + %3$s créditos IA/mes</string>
     <string name="c_plan_empresarial_cortesia">👑 Plan Empresarial · Cortesía</string>
+    <string name="c_plan_empresarial_vip_activo">¡Plan Empresarial VIP Activo! 👑</string>
     <string name="c_plan_profesional_15_solidos_incluidos_vi">Plan Profesional · 15 sólidos incluidos + vista previa Empresarial</string>
     <string name="c_plan_profesional_cortesia">🎁 Plan Profesional · Cortesía</string>
+    <string name="c_plan_profesional_cortesia_2">🛡️ Plan Profesional · Cortesía</string>
+    <string name="c_plan_vip_cortesia">💎 Plan VIP · Cortesía</string>
     <string name="c_platino_facetado_con_reflejos_arcoiris">Platino facetado con reflejos arcoíris</string>
     <string name="c_play_integrity_sin_token">Play Integrity sin token: %1$s</string>
     <string name="c_plazo_max_ej_6">Plazo máx. (ej. 6)</string>
@@ -3070,6 +3204,7 @@
     <string name="c_politica_de_cambios_y_devoluciones_sin">🔄 Política de cambios y devoluciones sin configurar</string>
     <string name="c_politica_de_cambios_y_garantia">🔄 Política de Cambios y Garantía</string>
     <string name="c_politica_de_privacidad_y_datos">📄 Política de Privacidad y Datos</string>
+    <string name="c_politica_personalizada">Política personalizada</string>
     <string name="c_por">%1$s · Por %2$s</string>
     <string name="c_por_agotarse">%1$s por agotarse</string>
     <string name="c_por_cobrar">⚠️ POR COBRAR</string>
@@ -3093,6 +3228,7 @@
     <string name="c_por_que_anulas_el_pedido">¿Por qué anulas el pedido?</string>
     <string name="c_por_que_cambia_el_stock">¿Por qué cambia el stock?</string>
     <string name="c_por_que_cancelas_el_pedido">¿Por qué cancelas el pedido?</string>
+    <string name="c_por_que_rechazas_el_pedido">¿Por qué rechazas el pedido?</string>
     <string name="c_por_rango_de_numeros">🔢 Por Rango de Números</string>
     <string name="c_por_seguridad_presiona_confirmar_para_in">Por seguridad, presiona \'Confirmar\' para iniciar el borrado total e irrecuperable de tu cuenta.</string>
     <string name="c_por_subir">⏳ Por subir</string>
@@ -3127,8 +3263,10 @@
     <string name="c_prestamo_a">🆕 Préstamo a %1$s</string>
     <string name="c_prestamo_a_capital_total">Préstamo a %1$s • Capital: %2$s • Total: %3$s</string>
     <string name="c_prestamo_a_por_nexi_capital_total">Préstamo a %1$s (por Nexi) • Capital: %2$s • Total: %3$s</string>
+    <string name="c_prestamo_cancelado_totalmente">¡PRÉSTAMO CANCELADO TOTALMENTE! 🎯</string>
     <string name="c_prestamo_otorgado">Préstamo otorgado: %1$s</string>
     <string name="c_prestamo_para_listo_revisa_y_confirma">Préstamo para **%1$s** listo. Revisa y confirma:</string>
+    <string name="c_prestamo_refinanciado_en_gomezmart">Préstamo refinanciado en GoMezMart</string>
     <string name="c_prestamo_registrado_en_gomezmart">Préstamo registrado en GoMezMart ✅</string>
     <string name="c_prestamo_y_cuotas_actualizados">Préstamo y cuotas actualizados ✅</string>
     <string name="c_prestamos">💰 Préstamos</string>
@@ -3181,6 +3319,7 @@
     <string name="c_producto_o_servicio_prohibido">⛔ Producto o servicio prohibido</string>
     <string name="c_producto_s">🛒 %1$s producto(s) · %2$s</string>
     <string name="c_producto_s_mas_en_este_pedido">+ %1$s producto(s) más en este pedido</string>
+    <string name="c_producto_sin_nombre">Producto sin nombre</string>
     <string name="c_producto_unid">%1$s producto%2$s · %3$s unid.</string>
     <string name="c_productos_destacados_max">📌 Productos Destacados (máx. %1$s)</string>
     <string name="c_productos_mas">+%1$s productos más</string>
@@ -3193,6 +3332,7 @@
     <string name="c_productos_vencen_en_7_dias_o">%1$s productos vencen en 7 días o menos.</string>
     <string name="c_productos_vendidos_sin_inventario">%1$s productos vendidos sin inventario</string>
     <string name="c_productos_ventas_fiados_tienda_online_co">Productos, ventas, fiados, tienda online, configuración y colaboradores de este sistema.</string>
+    <string name="c_productos_verificados_con_garantia_de_ti">Productos verificados con garantía de tienda</string>
     <string name="c_programacion_y_recordatorio">Programación y recordatorio</string>
     <string name="c_programado_s">⏰ %1$s programado(s) · %2$s</string>
     <string name="c_programar_inicio">Programar inicio</string>
@@ -3295,8 +3435,10 @@
     <string name="c_rango">Rango: %1$s – %2$s</string>
     <string name="c_rango_eliminado_correctamente">Rango eliminado correctamente</string>
     <string name="c_rango_invalido">Rango inválido</string>
+    <string name="c_razon_social">Razón Social</string>
     <string name="c_razon_social_obtenida_de_sunat">✓ Razón Social obtenida de SUNAT</string>
     <string name="c_reaccionar_a_mensajes">reaccionar a mensajes</string>
+    <string name="c_reacciono_a_tu_mensaje">Reaccionó %1$s a tu mensaje</string>
     <string name="c_reactivar">Reactivar</string>
     <string name="c_realiza_ventas_usando_el_escaner_de">Realiza ventas usando el escáner de códigos de barras o búsqueda inteligente. ¡Emite comprobantes al instante!</string>
     <string name="c_realizar_pedidos">realizar pedidos</string>
@@ -3402,6 +3544,7 @@
     <string name="c_reportar_esta_resena">reportar esta reseña</string>
     <string name="c_reportar_publicacion">Reportar publicación 🚩</string>
     <string name="c_reportar_resena">Reportar reseña 🚩</string>
+    <string name="c_reportar_servicio_de_prestamos">Reportar servicio de préstamos 🚩</string>
     <string name="c_reportar_un_usuario">reportar un usuario</string>
     <string name="c_reportar_una_tienda">reportar una tienda</string>
     <string name="c_reportar_usuario">Reportar usuario 🚩</string>
@@ -3443,6 +3586,7 @@
     <string name="c_respaldo_en_la_nube">🔒 Respaldo en la Nube</string>
     <string name="c_respaldo_seguro_para_tu_catalogo_fotos">Respaldo seguro para tu catálogo, fotos y movimientos del negocio.</string>
     <string name="c_responder_a_este_pedido">responder a este pedido</string>
+    <string name="c_responder_como_el_negocio">Responder como el negocio</string>
     <string name="c_respondiendo_a">Respondiendo a %1$s</string>
     <string name="c_respuesta_incompleta_del_servidor">Respuesta incompleta del servidor.</string>
     <string name="c_restablecer_contrasena">Restablecer Contraseña 🔑</string>
@@ -3471,14 +3615,18 @@
     <string name="c_retiro_en_local">🏪 Retiro en local</string>
     <string name="c_retiro_en_local_2">Retiro en local ▾</string>
     <string name="c_retiro_en_local_y_envios_nacionales">Retiro en local y envíos nacionales</string>
+    <string name="c_retiro_en_mostrador">Retiro en mostrador</string>
+    <string name="c_retiro_en_tienda">🏪 Retiro en tienda</string>
     <string name="c_retiro_envios_nac">📦 Retiro · Envíos nac.</string>
     <string name="c_retiro_manual_de_saldo">Retiro manual de saldo</string>
+    <string name="c_retiro_sin_costo">Retiro sin costo</string>
     <string name="c_retiro_y_delivery">🛵 Retiro y delivery</string>
     <string name="c_revisa_el_interes_debe_estar_entre" formatted="false">Revisa el interés: debe estar entre 0 y 1000 %.</string>
     <string name="c_revisa_los_cambios_y_guarda">Revisa los cambios y guarda.</string>
     <string name="c_revisa_los_datos_de_tu_perfil">Revisa los datos de tu perfil o negocio e inténtalo nuevamente.</string>
     <string name="c_revisa_los_montos_minimo_y_maximo">Revisa los montos mínimo y máximo</string>
     <string name="c_revisa_o_completa_los_datos_despues">Revisa o completa los datos. Después puedes agregar la foto.</string>
+    <string name="c_revisa_tu_conexion">Revisa tu conexión</string>
     <string name="c_revisa_tu_foto_redisenada_puedes_compara">Revisa tu foto rediseñada (puedes comparar con la original o regenerar):</string>
     <string name="c_revisa_y_confirma">(%1$s). Revisa y confirma:</string>
     <string name="c_revisa_y_pulsa_listo">✨ %1$s: %2$s · %3$s. Revisa y pulsa Listo.</string>
@@ -3492,6 +3640,7 @@
     <string name="c_rol_de">Rol de %1$s</string>
     <string name="c_ruc">RUC: %1$s</string>
     <string name="c_ruc_2">RUC %1$s</string>
+    <string name="c_ruc_del_cliente">RUC del Cliente</string>
     <string name="c_ruc_no_encontrado_en_sunat">RUC no encontrado en SUNAT</string>
     <string name="c_ruc_no_encontrado_o_invalido">RUC no encontrado o inválido</string>
     <string name="c_sal_primero_en_todo_el_mercado">Sal primero en todo el Mercado: tus %1$s o tu página aparecen en la fila «Destacados», también en búsquedas y categorías.</string>
@@ -3508,10 +3657,12 @@
     <string name="c_saldo_pendiente_3">Saldo Pendiente</string>
     <string name="c_saldo_pendiente_de_cuotas">Saldo pendiente de cuotas</string>
     <string name="c_saldo_pendiente_de_esta_cuota">Saldo pendiente de esta cuota: %1$s</string>
+    <string name="c_saldo_pendiente_del_prestamo">Saldo pendiente del préstamo: %1$s</string>
     <string name="c_saldo_pendiente_gracias_por_tu_pago">Saldo pendiente: *%1$s*.\n¡Gracias por tu pago! 🙌</string>
     <string name="c_saldo_por_cobrar">"• 💸 Saldo por cobrar:\n"</string>
     <string name="c_saldo_restante_acumulado">SALDO RESTANTE ACUMULADO</string>
     <string name="c_saldos_actualizados">✅ Saldos actualizados</string>
+    <string name="c_saldra_en_la_fila_destacados_de">«%1$s» saldrá en la fila «Destacados» de todo el Mercado.</string>
     <string name="c_saldra_en_la_primera_fila_del">Saldrá en la primera fila del Mercado, de las búsquedas y de su categoría, con la etiqueta «Destacado».</string>
     <string name="c_salida_anulada_hab_vuelve_a_estar">↩️ Salida anulada: **Hab. %1$s** vuelve a estar ocupada por **%2$s**.</string>
     <string name="c_salida_estimada_12_00_pm">🚪 Salida estimada: %1$s (12:00 PM)</string>
@@ -3558,12 +3709,14 @@
     <string name="c_se_detectaron_terminos_prohibidos_cobros">⚠️ Se detectaron términos prohibidos (cobros por adelantado o claves)</string>
     <string name="c_se_detectaron_terminos_prohibidos_relaci">Se detectaron términos prohibidos relacionados con cobros por adelantado o claves bancarias.</string>
     <string name="c_se_devolvera_a">"\n\nSe devolverá %1$s a %2$s."</string>
+    <string name="c_se_devolvieron_los_de_fotos_no">" (se devolvieron los de fotos no logradas)."</string>
     <string name="c_se_el_primero_en_calificar">☆ Sé el primero en calificar</string>
     <string name="c_se_el_primero_en_calificar_este">Sé el primero en calificar este negocio ✨</string>
     <string name="c_se_eliminara_del_historial_de_movimiento">"Se eliminará %1$s del historial de movimientos.\n\n"</string>
     <string name="c_se_eliminaran_de_la_memoria_de">Se eliminarán de la memoria de tu dispositivo todos los datos guardados en Modo Invitado. Esta acción no se puede deshacer.</string>
     <string name="c_se_eliminaran_de_tu_telefono_y">Se eliminarán de tu teléfono y de la nube todos los productos, configuraciones, inventarios, registros, clientes y movimientos guardados.%1$s\n\nTu cuenta quedará como nueva, lista para empezar desde cero.</string>
     <string name="c_se_eliminaran_definitivamente">"• Se eliminarán definitivamente: %1$s.\n"</string>
+    <string name="c_se_eliminaran_permanentemente_todos_los">"Se eliminarán permanentemente todos los datos en la nube de \"%1$s\" (registros, inventario/habitaciones/préstamos, configuración y colaboradores de este sistema).\n\n"</string>
     <string name="c_se_encontro_este_cliente_en_tu">Se encontró este cliente en tu Registro de Clientes:\n\n%1$s\n\n¿Deseas autocompletar sus datos?</string>
     <string name="c_se_envia_como_texto_whatsapp_u">Se envía como texto (WhatsApp u otra app). \"Ya llegó\" suma todo al inventario de una vez.</string>
     <string name="c_se_enviara_un_pedido_a_cada">🧾 Se enviará un pedido a cada tienda. En el siguiente paso eliges cómo recibir cada uno.</string>
@@ -3576,11 +3729,15 @@
     <string name="c_se_muestran_en_el_mercado_llena">Se muestran en el Mercado. Llena solo lo que aplique.</string>
     <string name="c_se_necesita_el_permiso_de_dispositivos">Se necesita el permiso de dispositivos cercanos (Bluetooth) para buscar tu ticketera.</string>
     <string name="c_se_necesita_permiso_de_camara_para">Se necesita permiso de cámara para fotografiar el DNI</string>
+    <string name="c_se_propondra_como_base_al_abrir">Se propondrá como base al abrir la próxima caja.</string>
     <string name="c_se_publica_en_el_mercado_cuando">Se publica en el Mercado cuando cumple: foto, nombre, precio y categoría.</string>
     <string name="c_se_quedo_sin_existencias_0_unidades">**%1$s** se quedó sin existencias (**0 unidades**). ¿Quieres reponer unidades ahora?</string>
     <string name="c_se_quitara_esta_imagen_de_la">Se quitará esta imagen de la sección.</string>
     <string name="c_se_registro_el_numero_de">Se registró el número de %1$s</string>
     <string name="c_se_registro_una_venta_por_en">Se registró una venta por %1$s en %2$s</string>
+    <string name="c_se_repite_cada_dia">Se repite cada día</string>
+    <string name="c_se_repite_cada_semana">Se repite cada semana</string>
+    <string name="c_se_requiere_al_menos_1_imagen">Se requiere al menos 1 imagen codificada</string>
     <string name="c_se_requiere_permiso_de_bluetooth_para">Se requiere permiso de Bluetooth para imprimir.</string>
     <string name="c_se_requiere_permiso_de_camara_para">Se requiere permiso de cámara para tomar fotos</string>
     <string name="c_se_requiere_permiso_de_microfono_para">Se requiere permiso de micrófono para hablar con Nexi</string>
@@ -3637,6 +3794,7 @@
     <string name="c_semana_completa">Semana completa</string>
     <string name="c_semanal">Semanal</string>
     <string name="c_sencillo_para_cambio">Sencillo para cambio</string>
+    <string name="c_sera_el_precio_base_del_tipo">Será el precio base del tipo %1$s</string>
     <string name="c_servicio_de_agua_potable">Servicio de Agua Potable</string>
     <string name="c_servicio_de_luz_electricidad">Servicio de Luz / Electricidad</string>
     <string name="c_servicio_internet_luz_agua">Servicio (Internet, Luz, Agua...)</string>
@@ -3704,6 +3862,7 @@
     <string name="c_sin_calificaciones_aun">Sin calificaciones aún</string>
     <string name="c_sin_cambios_porque_este_negocio_estaba">Sin cambios, porque este negocio estaba en modo privado (sin publicar en el Mercado).</string>
     <string name="c_sin_celular">Sin celular</string>
+    <string name="c_sin_celular_agregalo_para_recordarle_por">Sin celular · agrégalo para recordarle por WhatsApp</string>
     <string name="c_sin_clientes_en">Sin clientes en \"%1$s\"</string>
     <string name="c_sin_conexion">Sin conexión</string>
     <string name="c_sin_conexion_a_internet">Sin conexión a internet.</string>
@@ -3719,6 +3878,7 @@
     <string name="c_sin_conexion_con_el_servidor_los">Sin conexión con el servidor. Los pedidos se cargarán al volver la conexión.</string>
     <string name="c_sin_conexion_el_cambio_no_se">Sin conexión. El cambio no se guardó; inténtalo de nuevo.</string>
     <string name="c_sin_conexion_estable_con_firebase_revisa">Sin conexión estable con Firebase. Revisa tu internet e intenta nuevamente.</string>
+    <string name="c_sin_conexion_intentalo_de_nuevo">Sin conexión. Inténtalo de nuevo.</string>
     <string name="c_sin_conexion_lo_intentaremos_de_nuevo">Sin conexión. Lo intentaremos de nuevo más tarde.</string>
     <string name="c_sin_conexion_modo_local">Sin conexión (modo local)</string>
     <string name="c_sin_conexion_pero_puedes_entrar_como">Sin conexión... pero puedes entrar como invitado 📶</string>
@@ -3728,9 +3888,11 @@
     <string name="c_sin_delivery">🛵 Sin delivery</string>
     <string name="c_sin_descripcion">Sin descripción</string>
     <string name="c_sin_descripcion_disponible">Sin descripción disponible.</string>
+    <string name="c_sin_descripcion_o_notas_adicionales">Sin descripción o notas adicionales</string>
     <string name="c_sin_emergencias_pendientes">"\n\n✨ **¡Sin emergencias pendientes!**"</string>
     <string name="c_sin_espacio_para_las_fotos_de">Sin espacio para las fotos de \"%1$s\"</string>
     <string name="c_sin_estadias_en">Sin estadías en %1$s</string>
+    <string name="c_sin_fecha_de_pago">📅 Sin fecha de pago</string>
     <string name="c_sin_fecha_limite">Sin fecha límite</string>
     <string name="c_sin_fecha_no_aparecera_como_vencido">Sin fecha: no aparecerá como vencido.</string>
     <string name="c_sin_foto_de_fondo">Sin foto de fondo 📷</string>
@@ -3769,6 +3931,7 @@
     <string name="c_sin_tiquetera_vinculada">Sin tiquetera vinculada</string>
     <string name="c_sin_titulo">Sin Título</string>
     <string name="c_sin_vender_30_dias">Sin vender +30 días</string>
+    <string name="c_sin_ventas_dias">Sin ventas %1$s días</string>
     <string name="c_sin_ventas_en_30_dias">Sin ventas en 30 días</string>
     <string name="c_sin_ventas_en_los_ultimos_30">Sin ventas en los últimos 30 días</string>
     <string name="c_sin_ventas_para_graficar_en_este">Sin ventas para graficar en este periodo.</string>
@@ -3856,6 +4019,7 @@
     <string name="c_solo_quedan_de_no_alcanza_para">Solo quedan **%1$s** de **%2$s**; no alcanza para fiar %3$s.</string>
     <string name="c_solo_quedan_de_pediste">Solo quedan **%1$s** de **%2$s** (pediste %3$s).</string>
     <string name="c_solo_retiro_en_local">Solo retiro en local</string>
+    <string name="c_solo_retiro_en_tienda_gratis">Solo retiro en tienda (gratis)</string>
     <string name="c_solucion">"• **Solución:** %1$s\n"</string>
     <string name="c_solucionado">SOLUCIONADO</string>
     <string name="c_spam_o_abuso">📢 Spam o abuso</string>
@@ -3891,6 +4055,7 @@
     <string name="c_subir_logo_del_negocio">Subir logo del negocio</string>
     <string name="c_sueldo_frecuencia_y_aviso_el_dia">Sueldo, frecuencia y aviso el día de pago</string>
     <string name="c_sugerida_por_nexi">Sugerida por Nexi</string>
+    <string name="c_sumado_a_la_caja">" Sumado a la caja."</string>
     <string name="c_sumando_tu_anuncio_de">⏳ Sumando tu anuncio… %1$s de %2$s</string>
     <string name="c_sumar">Sumar</string>
     <string name="c_sumar_a_su_cuenta">Sumar a su cuenta</string>
@@ -3924,6 +4089,7 @@
     <string name="c_te_deben_con_la_fecha_ya">Te deben %1$s con la fecha ya pasada</string>
     <string name="c_te_deje_el_prestamo_listo_completa">Te dejé el préstamo listo. Completa lo que falta y confirma:</string>
     <string name="c_te_deje_el_producto_listo_para">Te dejé el producto listo para registrar. Solo falta %1$s:</string>
+    <string name="c_te_enviamos_el_enlace_revisa_tu">Te enviamos el enlace. Revisa tu correo (también en spam).</string>
     <string name="c_te_enviamos_un_enlace_a_para">Te enviamos un enlace a %1$s para verificar tu correo.</string>
     <string name="c_te_enviamos_un_sms_a_escribe">Te enviamos un SMS a %1$s. Escribe el código.</string>
     <string name="c_te_envio_este_documento_para_recordarte">Te envío este documento para recordarte el saldo</string>
@@ -3934,9 +4100,11 @@
     <string name="c_te_faltan_creditos">Te faltan %1$s créditos</string>
     <string name="c_te_faltan_pasos_para_publicar_en">Te faltan %1$s pasos para publicar en el Mercado</string>
     <string name="c_te_leo">Te leo 👀</string>
+    <string name="c_te_pagara_el">Te pagará el %1$s · %2$s</string>
     <string name="c_te_prepare_revisa_los_datos_y">Te preparé **%1$s**. Revisa los datos y confírmalo:</string>
     <string name="c_te_quedan_vence_el_ver_uso">Te quedan %1$s%2$s · Vence el %3$s · Ver uso de beneficios</string>
     <string name="c_te_quedaran">Te quedarán %1$s</string>
+    <string name="c_te_recomendamos_anotar_el_motivo_en">"Te recomendamos anotar el motivo en la nota del cierre.\n\n"</string>
     <string name="c_te_regala_creditos_ia_cada_mes">%1$s te regala %2$s créditos IA cada mes. Si necesitas más, compra una recarga.</string>
     <string name="c_te_regalo">%1$s te regaló %2$s</string>
     <string name="c_te_regalo_de">%1$s te regaló %2$s de %3$s</string>
@@ -3985,8 +4153,11 @@
     <string name="c_tiendas_publicadas_de">Tiendas publicadas de %1$s</string>
     <string name="c_tiendas_publicadas_toca_para_elegir">%1$s tiendas publicadas · Toca para elegir</string>
     <string name="c_tiendas_un_pedido_por_tienda">%1$s tiendas · un pedido por tienda</string>
+    <string name="c_tiene_conectate_a_internet_para_que">"Tiene %1$s: conéctate a internet para que se suban.\n\n"</string>
     <string name="c_tiene_evita_renovarle_sin_garantia">%1$s tiene %2$s %3$s (%4$s). Evita renovarle sin garantía.</string>
+    <string name="c_tiene_los_compradores_no_pueden_ver">"Tiene %1$s: los compradores no pueden ver fotos que solo están en tu teléfono. Se suben solas cuando hay internet.\n\n"</string>
     <string name="c_tiene_un_cobro_vencido_o_programado">**%1$s** tiene un cobro vencido o programado para hoy por **%2$s**.</string>
+    <string name="c_tiene_una_nueva_novedad_disponible">Tiene una nueva novedad disponible</string>
     <string name="c_tiene_vencido_desde_el_por">**%1$s** tiene **%2$s** vencido desde el **%3$s** por **%4$s**.</string>
     <string name="c_tienes_1_habitacion_libre_que_tus">Tienes 1 habitación libre que tus clientes no ven porque le faltan fotos (mínimo %1$s) o características.</string>
     <string name="c_tienes_1_producto_solo_en_inventario">📦 Tienes 1 producto solo en inventario (el público no lo ve)</string>
@@ -4006,12 +4177,18 @@
     <string name="c_tienes_salida_s_de_huespedes_programada">📅 Tienes **%1$s salida(s) de huéspedes programada(s) para hoy**. ¿Deseas revisar el historial y reservas?</string>
     <string name="c_tienes_solicitudes_nuevas">Tienes %1$s solicitudes nuevas</string>
     <string name="c_tienes_un_compromiso_pendiente_para_hoy">Tienes un compromiso pendiente para hoy: **%1$s** por **%2$s**.</string>
+    <string name="c_tienes_un_mensaje_nuevo">Tienes un mensaje nuevo</string>
     <string name="c_tienes_un_negocio_descarga_sistemas_aqui">¿Tienes un negocio? Descarga sistemas aquí</string>
+    <string name="c_tienes_un_nuevo_comunicado_oficial">Tienes un nuevo comunicado oficial.</string>
     <string name="c_tienes_un_regalo">¡Tienes un regalo!</string>
+    <string name="c_tienes_un_regalo_pro_vip">🎁 ¡Tienes un Regalo Pro/VIP!</string>
     <string name="c_tienes_una_nueva_notificacion">Tienes una nueva notificación</string>
+    <string name="c_tienes_una_nueva_notificacion_oficial">Tienes una nueva notificación oficial.</string>
     <string name="c_tipo_actualizado_en_habitaciones">Tipo actualizado en %1$s habitaciones</string>
     <string name="c_tipo_de_gasto">Tipo de gasto</string>
+    <string name="c_tipo_de_negocio_invalido">Tipo de negocio inválido: %1$s</string>
     <string name="c_tipo_de_producto">Tipo de producto</string>
+    <string name="c_tipo_por_asignar">Tipo %1$s (por asignar)</string>
     <string name="c_tipos">⚙ Tipos</string>
     <string name="c_tipos_de_habitacion">Tipos de habitación</string>
     <string name="c_tipos_de_habitacion_2">"🏷️ **Tipos de Habitación:**\n\n"</string>
@@ -4033,6 +4210,7 @@
     <string name="c_toca_las_fotos_que_deseas_subir">Toca las fotos que deseas subir (puedes elegir 1, 2 o las 3):</string>
     <string name="c_toca_los_productos_que_quieres_eliminar">Toca los productos que quieres eliminar</string>
     <string name="c_toca_otra_foto_para_intercambiar_con">Toca otra foto para intercambiar con la #%1$s</string>
+    <string name="c_toca_para_abrir_tu_celebracion_con">Toca para abrir tu celebración con Nexi y descubrir tus beneficios.</string>
     <string name="c_toca_para_configurar_tope_mensual_o">Toca para configurar tope mensual o personalizar</string>
     <string name="c_toca_para_descargar_y_actualizar_ahora">Toca para descargar y actualizar ahora.</string>
     <string name="c_toca_para_destacar">%1$s %2$s · toca 📌 para destacar</string>
@@ -4041,8 +4219,10 @@
     <string name="c_toca_para_habilitar_y_detectar_tu">Toca para habilitar y detectar tu tiquetera</string>
     <string name="c_toca_para_marcar_como_limpia_y">Toca para marcar como limpia y disponible</string>
     <string name="c_toca_para_quitar_tu_reaccion">Toca para quitar tu reacción</string>
+    <string name="c_toca_para_revisar">Toca para revisar</string>
     <string name="c_toca_para_simular">Toca para simular →</string>
     <string name="c_toca_para_ver_tu_uso_de">%1$s · Toca para ver tu uso de beneficios</string>
+    <string name="c_toca_producto_para_agregar_el_primero">Toca \"Producto\" para agregar el primero.</string>
     <string name="c_toca_productos_para_sumar">Toca productos para sumar</string>
     <string name="c_toca_un_movimiento_para_editar_o">Toca un movimiento para editar o desliza para borrar</string>
     <string name="c_toca_un_producto_para_ver_su">"• Toca un producto para ver su ficha y ajustar el stock con un motivo. Mantén presionado para seleccionar varios.\n\n"</string>
@@ -4059,6 +4239,7 @@
     <string name="c_todas_las_habitaciones_indicadas_ya_exis">⚠️ Todas las habitaciones indicadas ya existen</string>
     <string name="c_todas_las_habitaciones_registradas_ya_es">Todas las habitaciones registradas ya están colocadas en el plano.</string>
     <string name="c_todas_las_habitaciones_ya_estan_en">Todas las habitaciones ya están en el mapa.</string>
+    <string name="c_todas_las_notificaciones_activadas">Todas las notificaciones activadas 🔔</string>
     <string name="c_todas_las_notificaciones_desactivadas">Todas las notificaciones desactivadas 🔕</string>
     <string name="c_todavia_no_hay_actividad_del_equipo">Todavía no hay actividad del equipo.</string>
     <string name="c_todavia_no_hay_pagos_registrados">Todavía no hay pagos registrados.</string>
@@ -4067,6 +4248,7 @@
     <string name="c_todo_al_dia_2">Todo al día</string>
     <string name="c_todo_el_catalogo">Todo el catálogo</string>
     <string name="c_todo_el_historial">Todo el historial</string>
+    <string name="c_todo_el_rol">Todo el rol: %1$s</string>
     <string name="c_todo_limpio_y_al_dia">¡Todo limpio y al día!</string>
     <string name="c_todo_listo_abriendo_el_registro_de">✅ ¡Todo listo! Abriendo el registro de hospedaje para **%1$s** en la **Habitación %2$s** con los datos completados 📋...</string>
     <string name="c_todo_listo_para_actualizar_tu_informacio">✅ Todo listo para actualizar tu información financiera.\n\nAl hacer clic en Guardar Reorganización, tus nuevos saldos y presupuestos quedarán guardados y sincronizados.</string>
@@ -4141,6 +4323,7 @@
     <string name="c_tu_ganancia_mes_a_mes_tu">Tu ganancia mes a mes, tu mejor temporada, el ranking completo de productos y un PDF para tu banco o socio.</string>
     <string name="c_tu_gestion_aqui_es_privada_prepara">💡 Tu gestión aquí es privada. Prepara tu página sin prisa; al publicarla en el Mercado activarás tu rol público de Dueño.</string>
     <string name="c_tu_gps_esta_activo_para_mostrar">Tu GPS está activo para mostrar tiendas locales, distancias exactas y acelerar entregas.</string>
+    <string name="c_tu_habitacion">Tu habitación</string>
     <string name="c_tu_hotel_esta_publicado_rol_dueno">🌐 Tu hotel está publicado · Rol Dueño activo</string>
     <string name="c_tu_hotel_se_publicara_en_el">Tu hotel \'%1$s\' se publicará en el Mercado en Línea de GoMezMart.\nLos huéspedes podrán encontrar tu hospedaje, consultar las habitaciones disponibles y comunicarse contigo para reservar.\n\n👑 Al publicar, tu perfil público activará oficialmente el rol de Dueño de %2$s.</string>
     <string name="c_tu_insignia_oficial_fue_retirada_por">Tu insignia oficial fue retirada por administración.</string>
@@ -4153,6 +4336,7 @@
     <string name="c_tu_nube_actual">☁️ Tu nube actual (%1$s)</string>
     <string name="c_tu_nube_gratuita_20_mb_esta">⚠️ Tu nube gratuita (20 MB) está casi llena. Amplía desde 150 MB hasta 5 GB.</string>
     <string name="c_tu_opinion_ayuda_a_otros_compradores">Tu opinión ayuda a otros compradores a elegir con confianza.</string>
+    <string name="c_tu_pagina">Tu página</string>
     <string name="c_tu_pagina_contiene_frases_prohibidas_cob">Tu página contiene frases prohibidas (cobros por adelantado o claves). Corrige el texto antes de publicar.</string>
     <string name="c_tu_pagina_esta_suspendida_temporalmente">Tu página está suspendida temporalmente del Mercado.\n\nMotivo: %1$s</string>
     <string name="c_tu_pagina_esta_suspendida_temporalmente_2">Tu página está suspendida temporalmente por revisión de moderación.</string>
@@ -4231,7 +4415,9 @@
     <string name="c_ultima_sesion">⚡ Última sesión</string>
     <string name="c_ultima_venta">Última venta</string>
     <string name="c_ultima_visita">Última Visita</string>
+    <string name="c_ultimo_1">Último 1</string>
     <string name="c_ultimo_abono">Último abono</string>
+    <string name="c_ultimo_abono_2">" · último abono %1$s"</string>
     <string name="c_ultimo_abono_el">"• Último abono: %1$s el %2$s\n"</string>
     <string name="c_ultimo_cierre_a_las">Último cierre: %1$s a las %2$s</string>
     <string name="c_ultimo_precio">Último precio: %1$s</string>
@@ -4244,6 +4430,7 @@
     <string name="c_ultimos_gastos_de_hoy">"\n📋 *Últimos gastos de hoy:*\n"</string>
     <string name="c_una_politica_transparente_protege_a_tus">Una política transparente protege a tus clientes y aumenta las ventas en tu tienda.</string>
     <string name="c_unica">Única</string>
+    <string name="c_unidades_en_stock">Unidades en stock</string>
     <string name="c_unirme_al_equipo">Unirme al equipo</string>
     <string name="c_unirte_a_un_equipo">unirte a un equipo</string>
     <string name="c_uno_de_los_productos_ya_no">Uno de los productos ya no existe.</string>
@@ -4271,6 +4458,7 @@
     <string name="c_vaciar_mensajes">¿Vaciar mensajes?</string>
     <string name="c_vaciar_todo">Vaciar Todo</string>
     <string name="c_validando_codigo">Validando código...</string>
+    <string name="c_valor_si_vendes_todo">Valor si vendes todo</string>
     <string name="c_vamos_a_crear_tu_cuenta_ingresa">¡Vamos a crear tu cuenta!\nIngresa tu correo, nombres y apellidos.</string>
     <string name="c_vamos_a_recuperar_tu_acceso">Vamos a recuperar tu acceso 🔑</string>
     <string name="c_vas_a_iniciar_sesion_con_otra">Vas a iniciar sesión con otra cuenta. %1$s queda guardada en este teléfono y podrás volver a ella con un toque, sin contraseña.</string>
@@ -4291,6 +4479,7 @@
     <string name="c_vencido_hace_dias">⚠️ VENCIDO (hace %1$s días)</string>
     <string name="c_vencio_el">Venció el %1$s</string>
     <string name="c_vende_bien_pero_solo_te_deja">%1$s vende bien pero solo te deja %2$s%% de margen. Revisa su precio.</string>
+    <string name="c_vende_por_semana">" · vende %1$s por semana"</string>
     <string name="c_vende_productos_prohibidos_o_ilegales">⛔ Vende productos prohibidos o ilegales</string>
     <string name="c_vender_producto_adicional">Vender Producto Adicional</string>
     <string name="c_vendido_por_el_mercado">Vendido por el Mercado</string>
@@ -4300,6 +4489,7 @@
     <string name="c_venta_de_varios_productos">🧾 Venta de varios productos</string>
     <string name="c_venta_rapida">🛒 Venta Rápida</string>
     <string name="c_venta_rapida_2">🛒 Venta rápida</string>
+    <string name="c_venta_rapida_3">Venta rápida</string>
     <string name="c_venta_realizada">¡Venta Realizada! 💰</string>
     <string name="c_venta_registrada_stock_restante">🛒 **Venta registrada:** %1$s × **%2$s** = **%3$s** (%4$s).\nStock restante: **%5$s**.</string>
     <string name="c_ventas_almacen_finanzas_o_administracion">Ventas, Almacén, Finanzas o Administración.</string>
@@ -4343,6 +4533,7 @@
     <string name="c_ver_planes_2">Ver planes</string>
     <string name="c_ver_planes_3">Ver Planes</string>
     <string name="c_ver_planes_gomezmart">⭐ Ver planes GoMezMart</string>
+    <string name="c_ver_planes_para_renovar">Ver planes para renovar</string>
     <string name="c_ver_planes_pro">Ver Planes Pro</string>
     <string name="c_ver_planes_pro_y_premium">Ver planes Pro y Premium</string>
     <string name="c_ver_planes_y_regalos">Ver Planes y Regalos ⭐</string>
@@ -4354,6 +4545,7 @@
     <string name="c_ver_todo_con_pro">Ver todo con PRO</string>
     <string name="c_ver_todo_el_catalogo">Ver todo el catálogo →</string>
     <string name="c_ver_todos">Ver todos (%1$s)</string>
+    <string name="c_ver_todos_2">Ver todos ›</string>
     <string name="c_ver_todos_los_resultados_para">Ver todos los resultados para \"%1$s\"</string>
     <string name="c_ver_tu_perfil_y_ajustes_de">ver tu perfil y ajustes de cuenta</string>
     <string name="c_ver_tus_pedidos">ver tus pedidos</string>
@@ -4441,6 +4633,7 @@
     <string name="c_whatsapp">🟢 WhatsApp</string>
     <string name="c_whatsapp_no_disponible">WhatsApp no disponible</string>
     <string name="c_whatsapp_no_esta_instalado">WhatsApp no está instalado</string>
+    <string name="c_y_se_programo_el_proximo_ciclo">" y se programó el próximo ciclo"</string>
     <string name="c_ya_abonaste_gracias">"• Ya abonaste: *%1$s* ¡gracias!\n"</string>
     <string name="c_ya_debe_esto_se_le_suma">**%1$s** ya debe **%2$s**; esto se le suma. Confirma:</string>
     <string name="c_ya_enviaste_un_reporte_sobre_esto">Ya enviaste un reporte sobre esto y nuestro equipo lo está revisando 🛡️</string>
@@ -4462,6 +4655,7 @@
     <string name="c_ya_no_tienes_acceso_a_ese">Ya no tienes acceso a ese negocio.</string>
     <string name="c_ya_pago_todo">%1$s ya pagó todo</string>
     <string name="c_ya_registrada_en_esta_sesion">Ya registrada en esta sesión</string>
+    <string name="c_ya_te_debe_este_fiado_se">Ya te debe %1$s. Este fiado se sumará a su cuenta.</string>
     <string name="c_ya_te_lo_enviamos_revisa_tu">Ya te lo enviamos. Revisa tu correo (también spam).</string>
     <string name="c_ya_tienes_credito_ganado_con_anuncios">"\nYa tienes %1$s crédito%2$s ganado%3$s con anuncios."</string>
     <string name="c_ya_tienes_creditos_genera_tus_fotos">✅ Ya tienes %1$s créditos. ¡Genera tus fotos!</string>
@@ -4473,5 +4667,6 @@
     <string name="c_ya_usaste_tus_pruebas_gratis_de_2">Ya usaste tus **%1$s pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando %2$s con IA.</string>
     <string name="c_yape_plin_y_tarjeta_se_muestran">Yape, Plin y tarjeta se muestran aparte porque no entran al cajón.</string>
     <string name="c_zona_de_cobertura_direccion_protegida">📍 Zona de cobertura: %1$s (dirección protegida)</string>
+    <string name="c_zona_de_cobertura_local">Zona de cobertura local</string>
     <string name="c_zona_de_peligro">ZONA DE PELIGRO</string>
 </resources>

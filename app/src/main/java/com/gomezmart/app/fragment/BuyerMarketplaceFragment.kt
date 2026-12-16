@@ -3636,7 +3636,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 // Badge de escasez (esquina superior izquierda de la foto)
                 if (p.stock in 1..2) {
                     tvProductHighlightBadge.visibility = View.VISIBLE
-                    tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else tr(com.gomezmart.app.R.string.c_ultimos, p.stock)
+                    tvProductHighlightBadge.text = if (p.stock == 1) tr(com.gomezmart.app.R.string.c_ultimo_1) else tr(com.gomezmart.app.R.string.c_ultimos, p.stock)
                 } else {
                     tvProductHighlightBadge.visibility = View.GONE
                 }

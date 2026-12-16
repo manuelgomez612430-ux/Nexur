@@ -77,7 +77,7 @@ class LoanPlansAdapter(
             }
 
             tvTitle.text = plan.title
-            tvSubtitle.text = plan.subtitle.ifBlank { "Evaluación transparente sin pagos por adelantado" }
+            tvSubtitle.text = plan.subtitle.ifBlank { tr(R.string.c_evaluacion_transparente_sin_pagos_por_ad) }
             tvAmountRange.text = String.format(
                 Locale.US,
                 "%s %s – %s %s",
@@ -112,7 +112,7 @@ class LoanPlansAdapter(
             } else {
                 layoutOwnerActions.visibility = View.GONE
                 tvBuyerAction.visibility = View.VISIBLE
-                tvBuyerAction.text = if (isSelected) "✓ Activo en simulador" else tr(R.string.c_toca_para_simular)
+                tvBuyerAction.text = if (isSelected) tr(R.string.c_activo_en_simulador) else tr(R.string.c_toca_para_simular)
                 card.setOnClickListener { onSelectPlan(plan) }
             }
         }

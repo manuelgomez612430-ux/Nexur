@@ -67,7 +67,7 @@ data class ProductStoreConfig(
             RETURN_EXCHANGE_7_DAYS -> tr(com.gomezmart.app.R.string.c_cambios_hasta_7_dias)
             RETURN_EXCHANGE_3_DAYS -> tr(com.gomezmart.app.R.string.c_cambios_hasta_3_dias)
             RETURN_WARRANTY_DEFECT -> tr(com.gomezmart.app.R.string.c_garantia_por_falla)
-            RETURN_CUSTOM -> returnPolicyDetail.ifBlank { "Política personalizada" }.take(34)
+            RETURN_CUSTOM -> returnPolicyDetail.ifBlank { tr(com.gomezmart.app.R.string.c_politica_personalizada) }.take(34)
             else -> tr(com.gomezmart.app.R.string.c_cambios_hasta_7_dias)
         }
     }

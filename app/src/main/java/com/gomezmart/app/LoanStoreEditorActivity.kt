@@ -595,7 +595,7 @@ class LoanStoreEditorActivity : BaseActivity() {
         syncPaymentMethodsFromLayout()
 
         val progress = ProgressDialog(this).apply {
-            setMessage(if (isOnline) "Guardando y publicando en el mercado... 🚀✨" else "Guardando cambios... 💾")
+            setMessage(if (isOnline) tr(R.string.c_guardando_y_publicando_en_el_mercado) else "Guardando cambios... 💾")
             setCancelable(false)
             show()
         }

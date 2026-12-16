@@ -387,7 +387,7 @@ object BusinessChatNotifications {
         val customer = data["customerUid"].orEmpty()
         if (owner.isBlank() || customer.isBlank()) return
         if (BusinessChatActivity.openCustomerUid == customer) return // ya lo está viendo
-        val title = data["title"].orEmpty().ifBlank { "Mensaje de un cliente" }
+        val title = data["title"].orEmpty().ifBlank { tr(com.gomezmart.app.R.string.c_mensaje_de_un_cliente) }
         val message = data["message"].orEmpty()
         val intent = BusinessChatActivity.intent(context, owner, customer)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)

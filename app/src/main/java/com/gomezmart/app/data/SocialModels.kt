@@ -347,7 +347,7 @@ object SocialRepository {
         FcmHelper.sendTopicPushNotification(
             topic = "store_$storeId",
             title = "🔔 ${updateObj.storeName}: ${updateObj.title}",
-            message = updateObj.message.ifBlank { "Tiene una nueva novedad disponible" },
+            message = updateObj.message.ifBlank { tr(com.gomezmart.app.R.string.c_tiene_una_nueva_novedad_disponible) },
             storeId = storeId,
             storeName = updateObj.storeName,
             storeType = updateObj.storeType

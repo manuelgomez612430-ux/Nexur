@@ -216,7 +216,7 @@ object InventoryInsights {
         Status.AGOTADO -> "Agotado"
         Status.POCO -> "Quedan ${ins.stock}" + (ins.daysLeft?.let { " · ~${daysLabel(it)}" } ?: "")
         Status.POR_VENCER -> expiryText(ins.daysToExpire ?: 0)
-        Status.SIN_MOVERSE -> ins.daysSinceLastSale?.let { "Sin ventas $it días" } ?: tr(com.gomezmart.app.R.string.c_sin_ventas_en_30_dias)
+        Status.SIN_MOVERSE -> ins.daysSinceLastSale?.let { tr(com.gomezmart.app.R.string.c_sin_ventas_dias, it) } ?: tr(com.gomezmart.app.R.string.c_sin_ventas_en_30_dias)
         Status.OK -> tr(com.gomezmart.app.R.string.c_en_stock, ins.stock)
     }
 

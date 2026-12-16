@@ -753,7 +753,7 @@ class GastosActivity : BaseActivity() {
         lifecycleScope.launch {
             repository.markScheduledAsPaid(item)
             refreshAllData()
-            val extra = if (item.recurrenceRule != "NONE") " y se programó el próximo ciclo" else ""
+            val extra = if (item.recurrenceRule != "NONE") tr(R.string.c_y_se_programo_el_proximo_ciclo) else ""
             Toast.makeText(this@GastosActivity, tr(R.string.c_pagado, extra), Toast.LENGTH_SHORT).show()
         }
     }

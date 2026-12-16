@@ -88,7 +88,7 @@ object InventoryQuickSheet {
         else { photo.setImageResource(android.R.drawable.ic_menu_camera); photo.scaleType = ImageView.ScaleType.CENTER_INSIDE; photo.alpha = 0.4f }
         head.addView(photo, LinearLayout.LayoutParams(ui.dp(72), ui.dp(72)))
         val headText = ui.column(3)
-        headText.addView(ui.text(p.nombre.ifBlank { "Producto sin nombre" }, 19f, InventoryLabels.C.INK, bold = true))
+        headText.addView(ui.text(p.nombre.ifBlank { tr(com.gomezmart.app.R.string.c_producto_sin_nombre) }, 19f, InventoryLabels.C.INK, bold = true))
         headText.addView(ui.text(InventoryLabels.subtitle(p, withCode = true), 12f, InventoryLabels.C.MUTED))
         val badges = ui.row(6)
         val elig = ProductMarketplacePolicy.evaluateEntity(p)
@@ -191,7 +191,7 @@ object InventoryQuickSheet {
             track.post {
                 fill.layoutParams = (fill.layoutParams as FrameLayout.LayoutParams).apply { width = (track.width * frac).toInt() }
             }
-            val runOut = insight?.salesPerDay?.takeIf { it > 0 }?.let { "Al ritmo actual se agota en ~${InventoryInsights.daysLabel(after / it)}" }
+            val runOut = insight?.salesPerDay?.takeIf { it > 0 }?.let { tr(com.gomezmart.app.R.string.c_al_ritmo_actual_se_agota_en, InventoryInsights.daysLabel(after / it)) }
                 ?: tr(com.gomezmart.app.R.string.c_sin_ventas_en_los_ultimos_30)
             tvRunOut.text = tr(com.gomezmart.app.R.string.c_aviso_de_poco_stock_o_menos, threshold, runOut)
             btnSave.isEnabled = d != 0
@@ -266,7 +266,7 @@ object InventoryQuickSheet {
                 }
                 movesList.removeAllViews()
                 tvMovesHint.text = if (full) "historial completo" else "últimos 7 días"
-                if (moves.isEmpty()) movesList.addView(ui.text(if (full) "Aún no hay movimientos." else tr(com.gomezmart.app.R.string.c_sin_movimientos_en_los_ultimos_7), 12.5f, InventoryLabels.C.MUTED))
+                if (moves.isEmpty()) movesList.addView(ui.text(if (full) tr(com.gomezmart.app.R.string.c_aun_no_hay_movimientos) else tr(com.gomezmart.app.R.string.c_sin_movimientos_en_los_ultimos_7), 12.5f, InventoryLabels.C.MUTED))
                 moves.forEach { m ->
                     val r = LinearLayout(activity).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

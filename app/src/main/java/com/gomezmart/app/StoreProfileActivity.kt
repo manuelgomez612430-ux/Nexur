@@ -2217,7 +2217,7 @@ class StoreProfileActivity : BaseActivity() {
         val tier = BillingManager.getActiveTier(this)
         val isVip = tier == BillingManager.TIER_VIP_30
         val builder = AlertDialog.Builder(this)
-            .setTitle(if (isVip) "¡Plan Empresarial VIP Activo! 👑" else tr(R.string.c_tu_tienda_es_oficial))
+            .setTitle(if (isVip) tr(R.string.c_plan_empresarial_vip_activo) else tr(R.string.c_tu_tienda_es_oficial))
             .setMessage(
                 if (isVip) {
                     tr(R.string.c_tu_negocio_cuenta_con_el_plan)
@@ -4454,7 +4454,7 @@ class StoreProfileActivity : BaseActivity() {
         scrollView.addView(container)
 
         val builder = AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Nueva Sección" else tr(R.string.c_editar_seccion))
+            .setTitle(if (existing == null) tr(R.string.c_nueva_seccion) else tr(R.string.c_editar_seccion))
             .setView(scrollView)
             .setNegativeButton(tr(R.string.c_cancelar), null)
             .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
@@ -5063,7 +5063,7 @@ class StoreProfileActivity : BaseActivity() {
                         val notPublished = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code ==
                             com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
                         showStoreUnavailableAndFinish(
-                            if (notPublished) "Esta página todavía no está publicada."
+                            if (notPublished) tr(R.string.c_esta_pagina_todavia_no_esta_publicada)
                             else tr(R.string.c_no_se_pudo_conectar_con_el)
                         )
                     } else {
@@ -5936,7 +5936,7 @@ class StoreProfileActivity : BaseActivity() {
                         "loan_requirements" to buildLegacyRequirementsString(updatedConfig)
                     )
                     if (updatedConfig.hideExactAddress) {
-                        val zone = updatedConfig.publicZoneLabel.ifBlank { storeAddress.ifBlank { "Zona de cobertura local" } }
+                        val zone = updatedConfig.publicZoneLabel.ifBlank { storeAddress.ifBlank { tr(R.string.c_zona_de_cobertura_local) } }
                         fields["business_address"] = "Zona de cobertura: $zone"
                         fields["latitude"] = 0.0
                         fields["longitude"] = 0.0
@@ -6076,7 +6076,7 @@ class StoreProfileActivity : BaseActivity() {
                         "product_store_config" to updatedConfig.toFirestoreMap()
                     )
                     if (updatedConfig.isOnlineOnly) {
-                        val zone = updatedConfig.deliveryZoneLabel.ifBlank { storeAddress.ifBlank { "Envíos a domicilio" } }
+                        val zone = updatedConfig.deliveryZoneLabel.ifBlank { storeAddress.ifBlank { tr(R.string.c_envios_a_domicilio) } }
                         fields["business_address"] = "Tienda online · $zone"
                         fields["latitude"] = 0.0
                         fields["longitude"] = 0.0

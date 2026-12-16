@@ -378,7 +378,7 @@ class MainActivity : BaseActivity() {
 
             AlertDialog.Builder(this@MainActivity)
                 .setTitle(tr(R.string.c_acceso_revocado))
-                .setMessage(if (suspended) "$ownerName pausó tu acceso a su negocio. Pídele que lo reactive." else tr(R.string.c_has_sido_retirado_del_sistema_por, ownerName))
+                .setMessage(if (suspended) tr(R.string.c_pauso_tu_acceso_a_su_negocio, ownerName) else tr(R.string.c_has_sido_retirado_del_sistema_por, ownerName))
                 .setCancelable(false)
                 .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                     val intent = Intent(this@MainActivity, WelcomeRoleActivity::class.java)
@@ -1571,7 +1571,7 @@ class MainActivity : BaseActivity() {
         val isCollab = com.gomezmart.app.team.TeamAccess.isCollaboratorMode(this)
         val ownerUid = com.gomezmart.app.team.TeamWork.currentOwnerUid(this)
         drawer.rowDrawerTeam.isVisible = !isCollab
-        drawer.tvDrawerTeamWork.text = if (isCollab) "Mis tareas y pagos" else tr(R.string.c_tareas_y_pagos_del_equipo)
+        drawer.tvDrawerTeamWork.text = if (isCollab) tr(R.string.c_mis_tareas_y_pagos) else tr(R.string.c_tareas_y_pagos_del_equipo)
 
         fun applyTeamWorkVisibility(serverEnabled: Boolean) {
             if (!this::binding.isInitialized) return

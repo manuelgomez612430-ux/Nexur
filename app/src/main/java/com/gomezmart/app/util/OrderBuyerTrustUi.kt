@@ -32,7 +32,7 @@ object OrderBuyerTrustUi {
             val delivered = statInt(order, "delivered")
             val noShow = statInt(order, "noShow")
             parts.add(if (delivered == 1) "1 pedido recibido" else "$delivered pedidos recibidos")
-            parts.add(if (noShow == 0) "0 no se presentó" else tr(com.gomezmart.app.R.string.c_no_se_presento_2, noShow))
+            parts.add(if (noShow == 0) tr(com.gomezmart.app.R.string.c_0_no_se_presento) else tr(com.gomezmart.app.R.string.c_no_se_presento_2, noShow))
             if (statBool(order, "phoneVerified")) parts.add("✔ celular verificado")
             if (statBool(order, "emailVerified")) parts.add("✔ correo verificado")
         }
@@ -77,7 +77,7 @@ object OrderBuyerTrustUi {
         if (canMarkNoShow(OrderChatFlowHelper.normalizeStatus(currentStatus))) options.add(NO_SHOW_OPTION)
         options.addAll(listOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", tr(com.gomezmart.app.R.string.c_pedido_sospechoso_o_de_broma), "Otro motivo…"))
         AlertDialog.Builder(activity)
-            .setTitle(if (pending) "¿Por qué rechazas el pedido?" else tr(com.gomezmart.app.R.string.c_por_que_anulas_el_pedido))
+            .setTitle(if (pending) tr(com.gomezmart.app.R.string.c_por_que_rechazas_el_pedido) else tr(com.gomezmart.app.R.string.c_por_que_anulas_el_pedido))
             .setItems(options.toTypedArray()) { _, which ->
                 val chosen = options[which]
                 when (chosen) {

@@ -193,7 +193,7 @@ object ProductStoreScheduleHelper {
                 fee = 0.0,
                 isFree = true,
                 amountRemainingForFree = 0.0,
-                summaryLabel = if (config.offersStorePickup) "Solo retiro en tienda (gratis)" else "Entrega a coordinar"
+                summaryLabel = if (config.offersStorePickup) tr(com.gomezmart.app.R.string.c_solo_retiro_en_tienda_gratis) else "Entrega a coordinar"
             )
         }
 

@@ -105,7 +105,7 @@ class StoreProductsAdapter(
             // Badge de escasez (solo productos con stock bajo positivo)
             if (p.storeType != "HOTEL" && p.stock in 1..2) {
                 tvProductHighlightBadge.visibility = View.VISIBLE
-                tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else tr(R.string.c_ultimos, p.stock)
+                tvProductHighlightBadge.text = if (p.stock == 1) tr(R.string.c_ultimo_1) else tr(R.string.c_ultimos, p.stock)
             } else {
                 tvProductHighlightBadge.visibility = View.GONE
             }

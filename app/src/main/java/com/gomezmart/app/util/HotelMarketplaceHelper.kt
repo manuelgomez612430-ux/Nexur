@@ -319,7 +319,7 @@ object HotelMarketplaceHelper {
     fun buildPreviewHintText(totalTypesCount: Int, remainingCount: Int): String {
         return when {
             remainingCount > 0 -> {
-                val moreLabel = if (remainingCount == 1) "+1 tipo más" else tr(com.gomezmart.app.R.string.c_tipos_mas, remainingCount)
+                val moreLabel = if (remainingCount == 1) tr(com.gomezmart.app.R.string.c_1_tipo_mas) else tr(com.gomezmart.app.R.string.c_tipos_mas, remainingCount)
                 tr(com.gomezmart.app.R.string.c_presiona_ver_pagina_para_ver_mas, moreLabel)
             }
             totalTypesCount > 0 -> {

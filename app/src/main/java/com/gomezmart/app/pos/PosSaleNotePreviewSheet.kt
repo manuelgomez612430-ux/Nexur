@@ -140,7 +140,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_58MM,
             ignoreCase = true
         )
-        binding.tvTicketFormatBadge.text = if (is58mm) "58 mm · Térmico B/N" else tr(R.string.c_80_mm_termico_b_n)
+        binding.tvTicketFormatBadge.text = if (is58mm) tr(R.string.c_58_mm_termico_b_n) else tr(R.string.c_80_mm_termico_b_n)
         binding.tvReceiptPreview.textSize = if (is58mm) 11f else 9.5f
 
         val payload = buildTicketPayload(items, cfg, logoBitmap = null)

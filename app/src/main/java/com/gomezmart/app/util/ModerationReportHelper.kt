@@ -317,7 +317,7 @@ object ModerationReportHelper {
         when (targetType) {
             TargetType.STORE -> {
                 val isLoan = businessType.equals("LOANS", ignoreCase = true)
-                tvTitle.text = if (isLoan) "Reportar servicio de préstamos 🚩" else "Reportar tienda 🚩"
+                tvTitle.text = if (isLoan) tr(R.string.c_reportar_servicio_de_prestamos) else "Reportar tienda 🚩"
                 tvSubtitle.text = if (isLoan) {
                     tr(R.string.c_cuentanos_que_irregularidad_detectaste_e, targetName)
                 } else {

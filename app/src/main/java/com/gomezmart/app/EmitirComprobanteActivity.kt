@@ -834,7 +834,7 @@ class EmitirComprobanteActivity : BaseActivity() {
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_58MM -> 220
             else -> 280
         }
-        val modeLabel = if (isA4) "Logo en documento A4" else tr(R.string.c_logo_termico_b_n)
+        val modeLabel = if (isA4) tr(R.string.c_logo_en_documento_a4) else tr(R.string.c_logo_termico_b_n)
         val planDisplayName = BillingManager.getDisplayName(activeDetailedTier)
 
         logoLoadJob?.cancel()

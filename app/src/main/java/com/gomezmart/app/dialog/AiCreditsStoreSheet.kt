@@ -288,7 +288,7 @@ object AiCreditsStoreSheet {
                 onClosed = { earned ->
                     if (dialog.isShowing) {
                         showStatus(
-                            if (earned) "✅ ¡Gracias! Tu anuncio se suma en unos segundos."
+                            if (earned) tr(R.string.c_gracias_tu_anuncio_se_suma_en)
                             else tr(R.string.c_el_anuncio_se_cerro_antes_de)
                         )
                         renderAd()

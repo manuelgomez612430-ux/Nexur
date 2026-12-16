@@ -4,6 +4,7 @@ import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.data.SaleEntity
 import java.util.UUID
 import kotlin.math.roundToLong
+import com.gomezmart.app.util.tr
 
 data class PosCartItem(
     val lineId: String,
@@ -107,7 +108,7 @@ class PosCartEngine {
         categoria: String = "Varios",
         localPhotoPath: String? = null
     ): PosCartItem? {
-        val cleanName = nombre.trim().ifEmpty { "Venta rápida" }
+        val cleanName = nombre.trim().ifEmpty { tr(com.gomezmart.app.R.string.c_venta_rapida_3) }
         val safeQty = cantidad.coerceAtLeast(1)
         if (precioVenta <= 0.0 || precioVenta.isNaN() || precioVenta.isInfinite()) {
             return null

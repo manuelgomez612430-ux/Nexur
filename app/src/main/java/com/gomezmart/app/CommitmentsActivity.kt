@@ -176,7 +176,7 @@ class CommitmentsActivity : BaseActivity() {
                 else -> "MONTHLY"
             }
             btnDate.visibility = if (selectedFreq == "DAILY") View.GONE else View.VISIBLE
-            btnDate.text = if (selectedFreq == "MONTHLY") "📅 Día del mes: $selectedDay" else "📅 Fecha: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate))}"
+            btnDate.text = if (selectedFreq == "MONTHLY") tr(R.string.c_dia_del_mes, selectedDay) else "📅 Fecha: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate))}"
         }
         
         btnDate.setOnClickListener {

@@ -484,7 +484,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     
                     val log = MovementLogEntity(
                         type = "EXPENSE",
-                        title = if (isService) "Pago de Servicio" else tr(R.string.c_pago_de_deuda),
+                        title = if (isService) tr(R.string.c_pago_de_servicio) else tr(R.string.c_pago_de_deuda),
                         description = "${debt.acreedor}: ${debt.concepto}",
                         value = "- ${com.gomezmart.app.util.CurrencyManager.format(pago, currency ?: "S/")}",
                         colorHex = "#F43F5E",

@@ -318,7 +318,7 @@ class AccountsActivity : BaseActivity() {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         val etNote = EditText(this).apply {
-            hint = if (isDeposit) "Motivo (Ej: Aporte de capital)" else "Motivo (Ej: Retiro a efectivo)"
+            hint = if (isDeposit) tr(R.string.c_motivo_ej_aporte_de_capital) else "Motivo (Ej: Retiro a efectivo)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
 
@@ -356,7 +356,7 @@ class AccountsActivity : BaseActivity() {
                     val log = MovementLogEntity(
                         type = if (isDeposit) "ACCOUNT_DEPOSIT" else "ACCOUNT_WITHDRAW",
                         title = if (isDeposit) "Ingreso a ${account.name}" else tr(R.string.c_retiro_de, account.name),
-                        description = note.ifEmpty { if (isDeposit) "Inyección manual de saldo" else tr(R.string.c_retiro_manual_de_saldo) },
+                        description = note.ifEmpty { if (isDeposit) tr(R.string.c_inyeccion_manual_de_saldo) else tr(R.string.c_retiro_manual_de_saldo) },
                         value = "${if (isDeposit) "+" else "-"} ${CurrencyManager.format(amount, this@AccountsActivity)}",
                         colorHex = if (isDeposit) "#059669" else "#DC2626",
                         iconRes = android.R.drawable.ic_menu_agenda

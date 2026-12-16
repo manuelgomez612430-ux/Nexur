@@ -566,7 +566,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         detailBinding.tvDetailInitials.text = initials
         detailBinding.tvDetailName.text = client.name.ifBlank { "Sin nombre" }
         detailBinding.tvDetailNationality.text = if (client.nationality == "FOREIGNER") "Extranjero" else "Nacional"
-        detailBinding.tvDetailSyncBadge.text = if (client.isSynced) "☁️ En la nube" else "⏳ Pendiente sync"
+        detailBinding.tvDetailSyncBadge.text = if (client.isSynced) tr(R.string.c_en_la_nube) else "⏳ Pendiente sync"
 
         // Etiqueta VIP / Alerta en la ficha
         when (client.clientTag.uppercase(Locale.ROOT)) {
@@ -650,7 +650,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         }
 
         detailBinding.tvDetailOrigin.text = client.origin.ifBlank { "No especificada" }
-        detailBinding.tvDetailNotes.text = client.notes.ifBlank { "Sin descripción o notas adicionales" }
+        detailBinding.tvDetailNotes.text = client.notes.ifBlank { tr(R.string.c_sin_descripcion_o_notas_adicionales) }
 
         // Renderizar historial de estadías del cliente
         detailBinding.tvDetailStaysHeader.text = tr(R.string.c_historial_de_estadias, stays.size)
@@ -982,7 +982,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
 
     private fun showDeleteConfirmation(row: ClientRegistryRow) {
         val isBooking = row.isStayBookRow && !row.bookingId.isNullOrBlank()
-        val title = if (isBooking) "¿Eliminar registro de estadía?" else tr(R.string.c_eliminar_cliente_del_registro)
+        val title = if (isBooking) tr(R.string.c_eliminar_registro_de_estadia) else tr(R.string.c_eliminar_cliente_del_registro)
         val msg = if (isBooking) {
             tr(R.string.c_seguro_que_deseas_eliminar_esta_estadia, row.client.name)
         } else {
@@ -1198,7 +1198,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
     private fun shareReportText() {
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         val sb = StringBuilder()
-        val title = if (isStayBookMode) "LIBRO DE ESTADÍAS" else "REGISTRO DE CLIENTES"
+        val title = if (isStayBookMode) tr(R.string.c_libro_de_estadias) else "REGISTRO DE CLIENTES"
         sb.append("🏨 *$title - ${getHotelName().uppercase()}*\n")
         sb.append("Filtro: ${getActiveExportLabel()}\n")
         sb.append("------------------------------------------\n")

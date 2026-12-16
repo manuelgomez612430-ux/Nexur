@@ -174,7 +174,7 @@ class TeamManageActivity : BaseActivity() {
         binding.cardOpenInvites.visibility = if (hasInvites) View.VISIBLE else View.GONE
         if (hasInvites) {
             binding.tvOpenInvitesTitle.text =
-                if (openInvites.size == 1) "1 código de invitación activo"
+                if (openInvites.size == 1) tr(R.string.c_1_codigo_de_invitacion_activo)
                 else tr(R.string.c_codigos_de_invitacion_activos_2, openInvites.size)
             val nextExpire = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
                 .format(Date(openInvites.first().expiresAt))
@@ -221,7 +221,7 @@ class TeamManageActivity : BaseActivity() {
             val out = TeamRepository.catalog()
             val c = out.value
             if (c == null) {
-                toast(out.message.ifBlank { "Sin conexión. Inténtalo de nuevo." })
+                toast(out.message.ifBlank { tr(R.string.c_sin_conexion_intentalo_de_nuevo) })
             } else {
                 catalog = c
                 block(c)
@@ -373,7 +373,7 @@ class TeamManageActivity : BaseActivity() {
                 sheetBinding.btnGenerateInviteCode.text = tr(R.string.c_generar_codigo_y_qr)
                 val created = out.value
                 if (created == null) {
-                    sheetBinding.tilInviteEmail.error = out.message.ifBlank { "No se pudo crear el código." }
+                    sheetBinding.tilInviteEmail.error = out.message.ifBlank { tr(R.string.c_no_se_pudo_crear_el_codigo) }
                 } else {
                     dialog.dismiss()
                     showCreatedCode(created, role.label, email)
@@ -517,7 +517,7 @@ class TeamManageActivity : BaseActivity() {
                         .setPositiveButton(tr(R.string.c_anular)) { _, _ ->
                             lifecycleScope.launch {
                                 val out = TeamRepository.revokeInvite(inv.id)
-                                toast(if (out.ok) "Código anulado" else out.message)
+                                toast(if (out.ok) tr(R.string.c_codigo_anulado) else out.message)
                                 if (out.ok) dialog.dismiss()
                             }
                         }
@@ -744,7 +744,7 @@ class TeamManageActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_quitar_a, member.name))
             .setMessage(
-                if (onlyHere) "Deja de tener acceso a tu ${TeamPermissions.businessLabel(businessType)} al instante. Sigue en tus otros negocios."
+                if (onlyHere) tr(R.string.c_deja_de_tener_acceso_a_tu, TeamPermissions.businessLabel(businessType))
                 else tr(R.string.c_deja_de_tener_acceso_al_instante)
             )
             .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
@@ -759,7 +759,7 @@ class TeamManageActivity : BaseActivity() {
     private fun run(member: TeamMember, okMessage: String, action: suspend () -> TeamRepository.Outcome<Boolean>) {
         lifecycleScope.launch {
             val out = action()
-            toast(if (out.ok) okMessage else out.message.ifBlank { "No se pudo guardar. Inténtalo de nuevo." })
+            toast(if (out.ok) okMessage else out.message.ifBlank { tr(R.string.c_no_se_pudo_guardar_intentalo_de) })
         }
     }
 

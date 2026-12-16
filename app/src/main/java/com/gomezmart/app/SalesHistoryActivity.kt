@@ -224,8 +224,8 @@ class SalesHistoryActivity : BaseActivity() {
         val etAddress = view.findViewById<android.widget.EditText>(R.id.etCustomerAddress)
         val progress = view.findViewById<android.view.View>(R.id.progressDocSearch)
         
-        etDoc.hint = if (docType == "FACTURA") "RUC del Cliente" else tr(R.string.c_dni_del_cliente_opcional)
-        etName.hint = if (docType == "FACTURA") "Razón Social" else tr(R.string.c_nombre_del_cliente_opcional)
+        etDoc.hint = if (docType == "FACTURA") tr(R.string.c_ruc_del_cliente) else tr(R.string.c_dni_del_cliente_opcional)
+        etName.hint = if (docType == "FACTURA") tr(R.string.c_razon_social) else tr(R.string.c_nombre_del_cliente_opcional)
 
         val apiToken = com.gomezmart.app.util.ApiTokenStore.get(this)
 

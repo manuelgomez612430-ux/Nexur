@@ -75,7 +75,7 @@ object AiCreditsApi {
         val details = error?.optJSONObject("details")
         val code = details?.optString("code").orEmpty().ifEmpty { error?.optString("status").orEmpty() }
         val message = error?.optString("message").orEmpty()
-            .ifEmpty { "No se pudo conectar con el servidor (código $httpCode)." }
+            .ifEmpty { tr(com.gomezmart.app.R.string.c_no_se_pudo_conectar_con_el_2, httpCode) }
         return CallResult(ok = false, code = code, message = message)
     }
 

@@ -164,7 +164,7 @@ object ProductQuickViewSheet {
     // ---------------------------------------------------------------------
 
     private fun bindHeader(view: View, p: ProductEntity) {
-        view.findViewById<TextView>(R.id.tvQvName).text = p.nombre.ifBlank { "Producto sin nombre" }
+        view.findViewById<TextView>(R.id.tvQvName).text = p.nombre.ifBlank { tr(R.string.c_producto_sin_nombre) }
         view.findViewById<TextView>(R.id.tvQvCategory).text = p.categoria.ifBlank { "General" }
     }
 

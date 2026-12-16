@@ -1151,8 +1151,8 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             phoneDigits.length == 9 && phoneDigits.startsWith("9")
         } else phoneDigits.length in 6..15
         if (!phoneValid) {
-            binding.layoutGuestPhone.error = if (phoneDigits.isEmpty()) "Ingresa el celular"
-            else if (nationality == "NATIONAL") "Debe tener 9 dígitos y empezar con 9" else tr(R.string.c_numero_no_valido)
+            binding.layoutGuestPhone.error = if (phoneDigits.isEmpty()) tr(R.string.c_ingresa_el_celular)
+            else if (nationality == "NATIONAL") tr(R.string.c_debe_tener_9_digitos_y_empezar) else tr(R.string.c_numero_no_valido)
             firstError = firstError ?: binding.layoutGuestPhone
         } else binding.layoutGuestPhone.error = null
 

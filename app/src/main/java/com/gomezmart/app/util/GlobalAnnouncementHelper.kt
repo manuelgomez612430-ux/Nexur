@@ -174,11 +174,11 @@ object GlobalAnnouncementHelper {
         rawHighlights: Any? = null
     ): GlobalAnnouncementSpec {
         val theme = resolveTheme(rawTheme)
-        val title = rawTitle?.trim().orEmpty().ifBlank { "Aviso de GoMezMart" }
+        val title = rawTitle?.trim().orEmpty().ifBlank { tr(com.gomezmart.app.R.string.c_aviso_de_gomezmart_2) }
         val message = rawMessage?.trim().orEmpty()
         val badge = rawBadge?.trim().orEmpty().ifBlank { theme.defaultBadge }
         val mood = resolveNexiMood(rawNexiMood, theme)
-        val cta = rawCtaText?.trim().orEmpty().ifBlank { "¡Entendido!" }
+        val cta = rawCtaText?.trim().orEmpty().ifBlank { tr(com.gomezmart.app.R.string.c_entendido_3) }
         val destination = parseActionDestination(rawActionUrl)
         val actionLabel = if (destination != ActionDestination.None) {
             rawActionLabel?.trim().orEmpty().ifBlank {

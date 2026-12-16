@@ -119,7 +119,7 @@ object TeamJoinFlow {
 
                 val joined = out.value
                 if (joined == null) {
-                    sheetBinding.tilJoinCode.error = out.message.ifBlank { "No se pudo unir. Inténtalo de nuevo." }
+                    sheetBinding.tilJoinCode.error = out.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_unir_intentalo_de) }
                     return@launch
                 }
                 // Token nuevo: trae el claim `stores` para subir fotos al negocio (Supabase).

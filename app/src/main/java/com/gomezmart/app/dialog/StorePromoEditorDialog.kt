@@ -61,7 +61,7 @@ object StorePromoEditorDialog {
         }
 
         root.addView(TextView(context).apply {
-            text = if (existing == null) "🔥 Nueva oferta o promoción" else "✏️ Editar oferta"
+            text = if (existing == null) tr(com.gomezmart.app.R.string.c_nueva_oferta_o_promocion) else "✏️ Editar oferta"
             textSize = 18.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))

@@ -129,7 +129,7 @@ object StoreBackgroundStudioDialog {
         scrollToFocusCard()
 
         sheetView.findViewById<TextView>(R.id.tvHeaderBgStudioTitle)?.text =
-            if (isDesc) "🎨 Fondo de Descripción" else tr(R.string.c_fondo_de_cabecera)
+            if (isDesc) tr(R.string.c_fondo_de_descripcion_2) else tr(R.string.c_fondo_de_cabecera)
 
         var isSaved = false
 
@@ -255,7 +255,7 @@ object StoreBackgroundStudioDialog {
             if (currentSelectedCategory == "NONE") {
                 onApplyLive("NONE", "", 0.45, "DARK")
                 tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
-                tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else tr(R.string.c_vuelve_al_estilo_limpio_original_de)
+                tvCounter.text = if (isDesc) tr(R.string.c_descripcion_limpia_sin_fondo) else tr(R.string.c_vuelve_al_estilo_limpio_original_de)
                 return
             }
 
@@ -446,7 +446,7 @@ object StoreBackgroundStudioDialog {
                         applyCurrentSelectionLive()
                     } else {
                         tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
-                        tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else tr(R.string.c_estilo_limpio_original_de_la_tienda)
+                        tvCounter.text = if (isDesc) tr(R.string.c_descripcion_limpia_sin_fondo) else tr(R.string.c_estilo_limpio_original_de_la_tienda)
                     }
                 }
             }

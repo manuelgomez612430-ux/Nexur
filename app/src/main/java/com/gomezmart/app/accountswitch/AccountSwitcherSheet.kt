@@ -156,7 +156,7 @@ class AccountSwitcherSheet private constructor(
             val full = !AccountSwitcher.canAddMore(activity) && accounts.any { it.uid == activeUid }
             rowAdd.isEnabled = !full
             root.findViewById<TextView>(R.id.tvAddAccountLabel).text =
-                if (full) "Máximo ${SavedAccountList.MAX_ACCOUNTS} cuentas en este teléfono" else "Agregar otra cuenta"
+                if (full) tr(R.string.c_maximo_cuentas_en_este_telefono, SavedAccountList.MAX_ACCOUNTS) else "Agregar otra cuenta"
         }
     }
 

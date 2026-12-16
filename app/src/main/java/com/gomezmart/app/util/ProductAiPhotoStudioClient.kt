@@ -248,7 +248,7 @@ object ProductAiPhotoStudioClient {
         format: ProductMarketplacePolicy.CardFormat
     ): Map<String, Any> {
         val limited = normalizeEncodedReferenceImages(encodedImages)
-        require(limited.isNotEmpty()) { "Se requiere al menos 1 imagen codificada" }
+        require(limited.isNotEmpty()) { tr(com.gomezmart.app.R.string.c_se_requiere_al_menos_1_imagen) }
         return mapOf(
             "imageBase64" to limited.first(),
             "mimeType" to "image/jpeg",

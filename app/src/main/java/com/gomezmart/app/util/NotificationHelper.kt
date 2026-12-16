@@ -687,7 +687,7 @@ object NotificationHelper {
     ) {
         if (!isNotificationEnabled(context, "notify_system")) return
         val cleanTitle = title.trim().ifBlank { "📢 Comunicado GoMezMart" }
-        val cleanMessage = message.trim().ifBlank { "Tienes un nuevo comunicado oficial." }
+        val cleanMessage = message.trim().ifBlank { tr(R.string.c_tienes_un_nuevo_comunicado_oficial) }
 
         val now = System.currentTimeMillis()
         val key = dedupKey?.trim()?.takeIf { it.isNotBlank() } ?: "$cleanTitle|||$cleanMessage"
@@ -742,8 +742,8 @@ object NotificationHelper {
         dedupKey: String? = null
     ) {
         if (!isNotificationEnabled(context, "notify_system")) return
-        val cleanTitle = title.trim().ifBlank { "🎁 ¡Tienes un Regalo Pro/VIP!" }
-        val cleanMessage = message.trim().ifBlank { "Toca para abrir tu celebración con Nexi y descubrir tus beneficios." }
+        val cleanTitle = title.trim().ifBlank { tr(R.string.c_tienes_un_regalo_pro_vip) }
+        val cleanMessage = message.trim().ifBlank { tr(R.string.c_toca_para_abrir_tu_celebracion_con) }
 
         val now = System.currentTimeMillis()
         val key = "courtesy::" + (dedupKey?.trim()?.takeIf { it.isNotBlank() } ?: "$cleanTitle|||$cleanMessage")
@@ -918,7 +918,7 @@ object NotificationHelper {
         val builder = NotificationCompat.Builder(context, CHANNEL_SYSTEM_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setColor(Color.parseColor("#7C3AED"))
-            .setContentTitle(title.ifBlank { "⭐ Nuevo seguidor en tu página" })
+            .setContentTitle(title.ifBlank { tr(R.string.c_nuevo_seguidor_en_tu_pagina) })
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

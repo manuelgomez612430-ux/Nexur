@@ -407,7 +407,7 @@ class DeliveriesActivity : BaseActivity() {
                 
                 btnOrderAction.text = when (order.status) {
                     "PENDING" -> "Aceptar Pedido"
-                    "ACCEPTED" -> if (isPickup) "Listo para recoger 📦" else "En Camino 🛵"
+                    "ACCEPTED" -> if (isPickup) tr(R.string.c_listo_para_recoger_2) else "En Camino 🛵"
                     "READY_FOR_PICKUP", "EN_ROUTE" -> "Marcar Entregado"
                     else -> "Finalizado"
                 }

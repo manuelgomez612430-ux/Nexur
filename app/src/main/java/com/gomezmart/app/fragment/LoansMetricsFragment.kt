@@ -69,7 +69,7 @@ class LoansMetricsFragment : BasePerformanceFragment() {
             seriesNow = if (period.days > 1) r.dailyNow else emptyList(),
             seriesBefore = if (period.days > 1) r.dailyBefore else emptyList(),
             stats = listOf("Intereses" to money(cur.interest), "Cobrado" to money(cur.collected), "Prestado" to money(cur.lent)),
-            footnote = if (cur.isEmpty) "Aún no hay cobros ni préstamos en este periodo." else tr(com.gomezmart.app.R.string.c_ganancia_intereses_y_moras_cobrados_gast, money(cur.expenses)),
+            footnote = if (cur.isEmpty) tr(com.gomezmart.app.R.string.c_aun_no_hay_cobros_ni_prestamos) else tr(com.gomezmart.app.R.string.c_ganancia_intereses_y_moras_cobrados_gast, money(cur.expenses)),
             extra = goal,
             deltaSuffix = period.compareLabel()
         ))

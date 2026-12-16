@@ -109,7 +109,7 @@ object LoanConditionsEditorDialog {
         sectionHeader("1. IDENTIDAD LEGAL DEL OFERENTE")
         val rgEntity = RadioGroup(context).apply { orientation = RadioGroup.VERTICAL }
         val rbInd = RadioButton(context).apply { id = View.generateViewId(); text = "Persona natural / Prestamista independiente" }
-        val rbComp = RadioButton(context).apply { id = View.generateViewId(); text = "Empresa / Casa de préstamos (con RUC / RFC)" }
+        val rbComp = RadioButton(context).apply { id = View.generateViewId(); text = tr(R.string.c_empresa_casa_de_prestamos_con_ruc) }
         val rbSup = RadioButton(context).apply { id = View.generateViewId(); text = "Entidad supervisada (SBS / Cooperativa / Banco)" }
         rgEntity.addView(rbInd)
         rgEntity.addView(rbComp)
@@ -283,8 +283,8 @@ object LoanConditionsEditorDialog {
             setPadding(0, dp(8), 0, dp(2))
         })
         val rgMode = RadioGroup(context).apply { orientation = RadioGroup.VERTICAL }
-        val rbSimple = RadioButton(context).apply { id = View.generateViewId(); text = "Interés simple por periodo (recomendado microcréditos)" }
-        val rbFrench = RadioButton(context).apply { id = View.generateViewId(); text = "Cuota fija amortizada (sistema francés / financieras)" }
+        val rbSimple = RadioButton(context).apply { id = View.generateViewId(); text = tr(R.string.c_interes_simple_por_periodo_recomendado_m) }
+        val rbFrench = RadioButton(context).apply { id = View.generateViewId(); text = tr(R.string.c_cuota_fija_amortizada_sistema_frances_fi) }
         rgMode.addView(rbSimple)
         rgMode.addView(rbFrench)
         if (currentConfig.interestCalculationMode == LoanStoreConfig.MODE_AMORTIZED_FRENCH) {

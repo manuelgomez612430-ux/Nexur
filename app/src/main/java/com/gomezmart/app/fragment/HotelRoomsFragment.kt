@@ -742,7 +742,7 @@ class HotelRoomsFragment : Fragment() {
             val t = selectedType()
             val price = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0
             dialogBinding.layoutRoomPrice.helperText = when {
-                t == null || t.baseRate <= 0.0 -> if (price > 0.0) "Será el precio base del tipo ${selectedTypeName()}" else null
+                t == null || t.baseRate <= 0.0 -> if (price > 0.0) tr(R.string.c_sera_el_precio_base_del_tipo, selectedTypeName()) else null
                 price == t.baseRate -> tr(R.string.c_precio_del_tipo, t.name)
                 else -> tr(R.string.c_precio_propio_de_esta_habitacion_el, t.name, currencySymbol, formatRateText(t.baseRate))
             }
@@ -858,7 +858,7 @@ class HotelRoomsFragment : Fragment() {
                 dialogBinding.ivRoomPhoto.setPadding(pad, pad, pad, pad)
                 dialogBinding.ivRoomPhoto.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_600))
                 val isRangeMode = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange && roomToEdit == null
-                dialogBinding.tvPhotoTitle.text = if (isRangeMode) "Foto principal para este lote" else "Foto principal"
+                dialogBinding.tvPhotoTitle.text = if (isRangeMode) tr(R.string.c_foto_principal_para_este_lote) else "Foto principal"
                 dialogBinding.tvPhotoHint.text = tr(R.string.c_necesaria_para_mostrarla_en_el_mercado)
                 dialogBinding.tvPhotoActionBtn.text = tr(R.string.c_subir_2)
                 dialogBinding.btnClearRoomPhoto.visibility = View.GONE
@@ -1514,7 +1514,7 @@ class HotelRoomsFragment : Fragment() {
         container.addView(priceLayout)
 
         val builder = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
-            .setTitle(if (existing == null) "Nuevo tipo de habitación" else tr(R.string.c_editar_tipo_de_habitacion))
+            .setTitle(if (existing == null) tr(R.string.c_nuevo_tipo_de_habitacion) else tr(R.string.c_editar_tipo_de_habitacion))
             .setView(container)
             .setNegativeButton(tr(R.string.c_cancelar), null)
             .setPositiveButton(tr(R.string.c_guardar), null)

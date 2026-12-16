@@ -123,7 +123,7 @@ class ProductAdapter(
             }
 
             // 2. Nombre y detalle
-            tvProdItemNombre.text = item.nombre.ifBlank { "Producto sin nombre" }
+            tvProdItemNombre.text = item.nombre.ifBlank { tr(R.string.c_producto_sin_nombre) }
             tvProdItemSubtitle.text = InventoryLabels.subtitle(item)
 
             // 3. Estado del stock
@@ -193,7 +193,7 @@ class ProductAdapter(
         val pendingPhotos = runCatching {
             ProductMarketplacePolicy.countPendingLocalPhotos(ProductMarketplacePolicy.readSlots(item)) { path -> java.io.File(path).exists() }
         }.getOrDefault(0)
-        val pendingLabel = if (pendingPhotos == 1) "1 foto sin subir" else tr(R.string.c_fotos_sin_subir, pendingPhotos)
+        val pendingLabel = if (pendingPhotos == 1) tr(R.string.c_1_foto_sin_subir) else tr(R.string.c_fotos_sin_subir, pendingPhotos)
         val visibility = marketVisibility
         var explanation: Pair<String, String>? = null
         val (text, color) = when (eligibility.publishState) {
@@ -206,7 +206,7 @@ class ProductAdapter(
                 }
                 visibility != null && item.id !in visibility.indexedProductIds -> {
                     explanation = "Publicando en el Mercado" to
-                        (if (pendingPhotos > 0) "Tiene $pendingLabel: los compradores no pueden ver fotos que solo están en tu teléfono. Se suben solas cuando hay internet.\n\n" else
+                        (if (pendingPhotos > 0) tr(R.string.c_tiene_los_compradores_no_pueden_ver, pendingLabel) else
                             tr(R.string.c_el_producto_cumple_todo_y_se)) +
                         tr(R.string.c_si_sigue_asi_varios_minutos_conectate)
                     (if (pendingPhotos > 0) "⏳ Publicando · $pendingLabel" else "⏳ Publicando…") to amber
@@ -218,9 +218,9 @@ class ProductAdapter(
             ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE -> {
                 val missing = MarketplaceVisibilityChecker.missingRequirements(eligibility)
                 explanation = "No visible en el Mercado" to
-                    (if (missing.isNotEmpty()) "Para que los compradores lo vean le falta: ${missing.joinToString(", ")}.\n\n"
+                    (if (missing.isNotEmpty()) tr(R.string.c_para_que_los_compradores_lo_vean, missing.joinToString(", "))
                     else tr(R.string.c_le_faltan_datos_para_publicarse)) +
-                    (if (!eligibility.hasValidPhoto && pendingPhotos > 0) "Tiene $pendingLabel: conéctate a internet para que se suban.\n\n" else "") +
+                    (if (!eligibility.hasValidPhoto && pendingPhotos > 0) tr(R.string.c_tiene_conectate_a_internet_para_que, pendingLabel) else "") +
                     tr(R.string.c_como_arreglarlo_abrelo_completa_lo_que)
                 when {
                     !eligibility.hasValidPhoto && pendingPhotos > 0 -> "⏳ $pendingLabel"

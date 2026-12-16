@@ -456,17 +456,17 @@ class LoanPdfGenerator(private val context: Context) {
         val remaining = (installment.amount - installment.amountPaid).coerceAtLeast(0.0)
         if (remaining > 0.01) {
             val remainPaint = Paint().apply { textSize = 13f; color = Color.parseColor("#64748B"); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-            val balanceLabel = if (isSinglePayment) "Saldo pendiente del préstamo: ${CurrencyManager.format(remaining, context)}" else tr(com.gomezmart.app.R.string.c_saldo_pendiente_de_esta_cuota, CurrencyManager.format(remaining, context))
+            val balanceLabel = if (isSinglePayment) tr(com.gomezmart.app.R.string.c_saldo_pendiente_del_prestamo, CurrencyManager.format(remaining, context)) else tr(com.gomezmart.app.R.string.c_saldo_pendiente_de_esta_cuota, CurrencyManager.format(remaining, context))
             canvas.drawText(balanceLabel, center, y, remainPaint)
         } else {
             val successTextPaint = Paint().apply { isFakeBoldText = true; textSize = 15f; color = Color.parseColor("#059669"); textAlign = Paint.Align.CENTER }
-            val cancelLabel = if (isSinglePayment) "¡PRÉSTAMO CANCELADO TOTALMENTE! 🎯" else tr(com.gomezmart.app.R.string.c_cuota_cancelada_totalmente)
+            val cancelLabel = if (isSinglePayment) tr(com.gomezmart.app.R.string.c_prestamo_cancelado_totalmente) else tr(com.gomezmart.app.R.string.c_cuota_cancelada_totalmente)
             canvas.drawText(cancelLabel, center, y, successTextPaint)
         }
         
         // --- PIE DE PÁGINA (GRAMÁTICA SINGULAR VS PLURAL) ---
         y = h - 35f
-        val thankYouNote = if (isCollabMode) "Gracias por confiar en nuestra gestión profesional." else tr(com.gomezmart.app.R.string.c_gracias_por_tu_puntualidad_y_preferencia)
+        val thankYouNote = if (isCollabMode) tr(com.gomezmart.app.R.string.c_gracias_por_confiar_en_nuestra_gestion) else tr(com.gomezmart.app.R.string.c_gracias_por_tu_puntualidad_y_preferencia)
         val footerNotePaint = Paint().apply { 
             textSize = 11f; color = Color.parseColor("#94A3B8"); textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
         }

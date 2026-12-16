@@ -595,7 +595,7 @@ class SearchUsersActivity : BaseActivity() {
                 )
             }
             res.onSuccess {
-                val msg = if (wasFollowing) "Dejaste de seguir a $storeName" else "Siguiendo a $storeName ✨"
+                val msg = if (wasFollowing) tr(R.string.c_dejaste_de_seguir_a, storeName) else "Siguiendo a $storeName ✨"
                 Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
             }.onFailure {
                 // Revertir estado optimista si falló
@@ -999,7 +999,7 @@ class SearchUsersActivity : BaseActivity() {
                             CommunityItem.SectionHeader(
                                 id = "sec_featured_stores",
                                 title = "Negocios destacados",
-                                actionText = if (businesses.size > 1) "Ver todos ›" else null
+                                actionText = if (businesses.size > 1) tr(R.string.c_ver_todos_2) else null
                             )
                         )
                         val storeCards = businesses.take(12).map { biz ->

@@ -108,7 +108,7 @@ class OrderTrackingActivity : BaseActivity() {
             else -> order.status
         }
         binding.tvTrackingStatus.text = statusText
-        binding.textEnRoute.text = if (isPickup) "Listo para recoger" else "En camino"
+        binding.textEnRoute.text = if (isPickup) tr(R.string.c_listo_para_recoger_3) else "En camino"
         playStatusSound(order.status)
 
         // Update Timeline

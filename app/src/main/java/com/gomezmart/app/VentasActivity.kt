@@ -684,8 +684,8 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         val layoutName = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.layoutCustomerName)
         val layoutAddress = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.layoutCustomerAddress)
 
-        layoutDoc.hint = if (docType == "FACTURA") "RUC del Cliente" else "DNI (Opcional)"
-        layoutName.hint = if (docType == "FACTURA") "Razón Social" else "Nombre (Opcional)"
+        layoutDoc.hint = if (docType == "FACTURA") tr(R.string.c_ruc_del_cliente) else "DNI (Opcional)"
+        layoutName.hint = if (docType == "FACTURA") tr(R.string.c_razon_social) else "Nombre (Opcional)"
         layoutAddress.visibility = if (docType == "FACTURA") View.VISIBLE else View.GONE
 
         // Precargar datos previos si ya se había emitido
@@ -711,7 +711,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         layoutDoc.setEndIconOnClickListener { consultaAction() }
 
         AlertDialog.Builder(this)
-            .setTitle(if (docType == "FACTURA") "Datos para Factura" else tr(R.string.c_datos_para_boleta))
+            .setTitle(if (docType == "FACTURA") tr(R.string.c_datos_para_factura) else tr(R.string.c_datos_para_boleta))
             .setView(view)
             .setPositiveButton(tr(R.string.c_guardar_comprobante)) { _, _ ->
                 val phone = etPhone.text.toString().trim()

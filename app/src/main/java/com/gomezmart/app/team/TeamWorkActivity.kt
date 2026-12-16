@@ -387,7 +387,7 @@ class TeamWorkActivity : BaseActivity() {
         val list = all.filter { showClosed || it.isOpen || (!coordinator && it.completedAt > System.currentTimeMillis() - 86_400_000L) }
             .sortedWith(compareBy<TeamTask>({ order.indexOf(it.status) }, { if (it.priority == "URGENT") 0 else 1 }, { -it.createdAt }))
         if (list.isEmpty()) {
-            emptyText(if (coordinator) "No hay tareas abiertas. Crea una con «Nueva tarea»." else tr(com.gomezmart.app.R.string.c_no_tienes_tareas_pendientes))
+            emptyText(if (coordinator) tr(com.gomezmart.app.R.string.c_no_hay_tareas_abiertas_crea_una) else tr(com.gomezmart.app.R.string.c_no_tienes_tareas_pendientes))
             return
         }
         list.forEach { content.addView(taskCard(it, coordinator), marginParams(0, 0, 0, 8)) }
@@ -403,9 +403,9 @@ class TeamWorkActivity : BaseActivity() {
         val extra = mutableListOf<String>()
         if (t.status == "SCHEDULED" && t.scheduledFor > 0) extra += "Empieza ${dateFmt.format(Date(t.scheduledFor))}"
         if (t.dueAt > 0 && t.isOpen) extra += "Vence ${dateFmt.format(Date(t.dueAt))}"
-        if (t.repeat == "DAILY") extra += "Se repite cada día"
-        if (t.repeat == "WEEKLY") extra += "Se repite cada semana"
-        if (t.createdByName.isNotBlank()) extra += "Pedida por ${if (t.source == "NEXI") "Nexi" else t.createdByName}"
+        if (t.repeat == "DAILY") extra += tr(com.gomezmart.app.R.string.c_se_repite_cada_dia)
+        if (t.repeat == "WEEKLY") extra += tr(com.gomezmart.app.R.string.c_se_repite_cada_semana)
+        if (t.createdByName.isNotBlank()) extra += tr(com.gomezmart.app.R.string.c_pedida_por, if (t.source == "NEXI") "Nexi" else t.createdByName)
         if (t.status == "DONE") extra += "Hecha por ${t.completedByName} ${if (t.completedAt > 0) dateFmt.format(Date(t.completedAt)) else ""}"
         if (extra.isNotEmpty()) c.addView(line(extra.joinToString(" · "), 12f, color = "#64748B"))
         if (t.notes.isNotBlank()) c.addView(line(t.notes, 12f))
@@ -434,7 +434,7 @@ class TeamWorkActivity : BaseActivity() {
         lifecycleScope.launch {
             val r = TeamWork.updateTask(ownerUid, t.id, action, note, assigneeUid, assigneeRole)
             if (!r.ok) {
-                Toast.makeText(this@TeamWorkActivity, r.message.ifBlank { "No se pudo completar." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@TeamWorkActivity, r.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_completar) }, Toast.LENGTH_LONG).show()
                 return@launch
             }
             // Limpieza hecha: la habitación queda disponible también en este teléfono.
@@ -457,7 +457,7 @@ class TeamWorkActivity : BaseActivity() {
     /** Elegir a una persona o a todo un rol. */
     private fun pickAssignee(then: (String?, String?) -> Unit) {
         val roles = roleOptions()
-        val labels = people.map { "${it.name} (${TeamPermissions.roleLabel(businessType, it.role)})" } + roles.map { "Todo el rol: ${it.second}" }
+        val labels = people.map { "${it.name} (${TeamPermissions.roleLabel(businessType, it.role)})" } + roles.map { tr(com.gomezmart.app.R.string.c_todo_el_rol, it.second) }
         if (labels.isEmpty()) {
             Toast.makeText(this, tr(com.gomezmart.app.R.string.c_aun_no_hay_personas_en_el), Toast.LENGTH_LONG).show()
             return
@@ -718,7 +718,7 @@ class TeamWorkActivity : BaseActivity() {
             setSelection(freqs.indexOf(current?.frequency ?: "MONTHLY").coerceAtLeast(0))
         }
         var next = current?.nextPayDate ?: 0L
-        val nextLabel = TextView(this).apply { text = if (next > 0) "Próximo pago: ${dayFmt.format(Date(next))}" else tr(com.gomezmart.app.R.string.c_elige_la_fecha_del_proximo_pago) }
+        val nextLabel = TextView(this).apply { text = if (next > 0) tr(com.gomezmart.app.R.string.c_proximo_pago, dayFmt.format(Date(next))) else tr(com.gomezmart.app.R.string.c_elige_la_fecha_del_proximo_pago) }
         val nextBtn = Button(this).apply {
             text = tr(com.gomezmart.app.R.string.c_fecha_del_proximo_pago); isAllCaps = false
             setOnClickListener { pickDate { ms -> next = ms; nextLabel.text = tr(com.gomezmart.app.R.string.c_proximo_pago, dayFmt.format(Date(ms))) } }

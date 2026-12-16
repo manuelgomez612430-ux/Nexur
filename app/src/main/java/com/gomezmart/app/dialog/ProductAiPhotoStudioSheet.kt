@@ -593,7 +593,7 @@ object ProductAiPhotoStudioSheet {
                         }
                         if (result.creditsCharged > 0) {
                             lastChargeNote = "Se usaron ${result.creditsCharged} crédito${if (result.creditsCharged == 1) "" else "s"}" +
-                                if (result.creditsCharged < photoCount) " (se devolvieron los de fotos no logradas)." else "."
+                                if (result.creditsCharged < photoCount) tr(R.string.c_se_devolvieron_los_de_fotos_no) else "."
                         }
                         renderSubtitle()
                         android.widget.Toast.makeText(

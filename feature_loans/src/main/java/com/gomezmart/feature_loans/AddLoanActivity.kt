@@ -536,7 +536,7 @@ class AddLoanActivity : BaseActivity() {
                         binding.tvLinkedAccountsLabel.visibility = View.VISIBLE
                         binding.layoutAccountChipsContainer.visibility = View.VISIBLE
                         binding.tvAvailableFundsSummary.visibility = View.VISIBLE
-                        binding.tvLinkedAccountsLabel.text = if (origin == "PERSONAL") "Cuentas del Bolsillo Personal (selecciona para debitar):" else tr(R.string.c_cuentas_del_presupuesto_del_negocio_sele)
+                        binding.tvLinkedAccountsLabel.text = if (origin == "PERSONAL") tr(R.string.c_cuentas_del_bolsillo_personal_selecciona) else tr(R.string.c_cuentas_del_presupuesto_del_negocio_sele)
 
                         displayAccounts.forEach { acc ->
                             val checkBox = com.google.android.material.checkbox.MaterialCheckBox(this@AddLoanActivity).apply {
@@ -926,7 +926,7 @@ class AddLoanActivity : BaseActivity() {
             syncManager.scheduleOfflineSync()
 
             withContext(Dispatchers.Main) {
-                Toast.makeText(this@AddLoanActivity, if (oldLoanId != null) "Préstamo refinanciado en GoMezMart" else tr(R.string.c_prestamo_registrado_en_gomezmart), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddLoanActivity, if (oldLoanId != null) tr(R.string.c_prestamo_refinanciado_en_gomezmart) else tr(R.string.c_prestamo_registrado_en_gomezmart), Toast.LENGTH_SHORT).show()
                 finish()
             }
         }

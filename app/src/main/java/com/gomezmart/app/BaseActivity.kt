@@ -936,7 +936,7 @@ open class BaseActivity : AppCompatActivity() {
         } else {
             builder
                 .setTitle(tr(R.string.c_no_se_pudo_instalar, systemName))
-                .setMessage(errorMessage.ifBlank { "Ocurrió un problema al descargar el módulo. Verifica tu conexión e inténtalo nuevamente." })
+                .setMessage(errorMessage.ifBlank { tr(R.string.c_ocurrio_un_problema_al_descargar_el) })
                 .setPositiveButton(tr(R.string.c_entendido), null)
         }
         builder.show()

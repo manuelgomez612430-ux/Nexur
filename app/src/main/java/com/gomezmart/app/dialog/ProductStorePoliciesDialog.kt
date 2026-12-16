@@ -152,7 +152,7 @@ object ProductStorePoliciesDialog {
 
         btnSave.setOnClickListener {
             val detail = etDetail.text?.toString()?.trim().orEmpty()
-            val warranty = etWarranty.text?.toString()?.trim().orEmpty().ifBlank { "Productos verificados con garantía de tienda" }
+            val warranty = etWarranty.text?.toString()?.trim().orEmpty().ifBlank { tr(com.gomezmart.app.R.string.c_productos_verificados_con_garantia_de_ti) }
             if (detail.length < 10) {
                 Toast.makeText(context, tr(com.gomezmart.app.R.string.c_escribe_una_politica_clara_de_al), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener

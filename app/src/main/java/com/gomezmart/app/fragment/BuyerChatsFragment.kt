@@ -952,7 +952,7 @@ class BuyerChatsFragment : Fragment() {
             val unread = (row.chat.unreadCount[myUid] as? Number)?.toInt() ?: 0
             unread > 0
         }
-        binding.chipChatsUnread.text = if (unreadTotalChats > 0) "No leídos ($unreadTotalChats)" else tr(com.gomezmart.app.R.string.c_no_leidos)
+        binding.chipChatsUnread.text = if (unreadTotalChats > 0) tr(com.gomezmart.app.R.string.c_no_leidos_2, unreadTotalChats) else tr(com.gomezmart.app.R.string.c_no_leidos)
 
         applyCurrentChatsFilter()
     }
@@ -1441,7 +1441,7 @@ class BuyerChatsFragment : Fragment() {
             if (outgoingFriendsCount > 0) {
                 parts.add(if (outgoingFriendsCount == 1) "1 enviada" else "$outgoingFriendsCount enviadas")
             }
-            binding.tvPendingRequestsStripSubtitle.text = parts.joinToString(" · ").ifEmpty { "Toca para revisar" }
+            binding.tvPendingRequestsStripSubtitle.text = parts.joinToString(" · ").ifEmpty { tr(com.gomezmart.app.R.string.c_toca_para_revisar) }
         }
     }
 
@@ -2116,7 +2116,7 @@ class BuyerChatsFragment : Fragment() {
 
         btnPin.text = if (row.isPinned) "📌  Desfijar chat" else "📌  Fijar chat arriba"
         btnMute.text = if (row.isMuted) "🔔  Activar notificaciones" else "🔕  Silenciar notificaciones"
-        btnReadUnread.text = if (unread > 0) "✓  Marcar como leído" else tr(com.gomezmart.app.R.string.c_marcar_como_no_leido)
+        btnReadUnread.text = if (unread > 0) tr(com.gomezmart.app.R.string.c_marcar_como_leido_2) else tr(com.gomezmart.app.R.string.c_marcar_como_no_leido)
         if (accountStatus == "DELETED" || accountStatus == "MERGED") {
             btnDelete.text = tr(com.gomezmart.app.R.string.c_eliminar_conversacion_obsoleta)
         }

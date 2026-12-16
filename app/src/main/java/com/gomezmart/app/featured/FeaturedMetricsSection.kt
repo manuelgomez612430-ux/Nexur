@@ -187,7 +187,7 @@ class FeaturedMetricsSection private constructor(
             filled = true
         ) { FeaturedPromoteActivity.start(activity, businessType, open = FeaturedPromoteActivity.OPEN_PRODUCTS) })
         row.addView(button(
-            if (page == null) "Destacar página" else tr(R.string.c_extender_pagina),
+            if (page == null) tr(R.string.c_destacar_pagina) else tr(R.string.c_extender_pagina),
             filled = false
         ) { FeaturedPromoteActivity.start(activity, businessType, open = FeaturedPromoteActivity.OPEN_PAGE) })
         body.addView(row)

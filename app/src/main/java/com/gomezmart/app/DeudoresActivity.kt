@@ -408,7 +408,7 @@ class DeudoresActivity : BaseActivity() {
         sheet.tvDetailInitial.text = initialOf(d.nombre)
         tintAvatar(sheet.tvDetailInitial, d.nombre)
         sheet.tvDetailName.text = d.nombre.ifBlank { "Sin nombre" }
-        sheet.tvDetailPhone.text = d.telefono.ifBlank { "Sin celular · agrégalo para recordarle por WhatsApp" }
+        sheet.tvDetailPhone.text = d.telefono.ifBlank { tr(R.string.c_sin_celular_agregalo_para_recordarle_por) }
         applyBadge(sheet.tvDetailBadge, p, now, long = false)
 
         sheet.tvDetailBalance.text = money(p.balance)
@@ -424,7 +424,7 @@ class DeudoresActivity : BaseActivity() {
             p.status == Status.PAID -> "Pagó todo lo que le fiaste ✓"
             p.totalPaid <= 0.004 -> tr(R.string.c_aun_no_ha_hecho_abonos)
             else -> tr(R.string.c_ha_pagado_el_de_lo_que, Math.round(paidPct * 100)) +
-                (p.lastPayment?.let { " · último abono ${dayFmt.format(Date(it.time))}" } ?: "")
+                (p.lastPayment?.let { tr(R.string.c_ultimo_abono_2, dayFmt.format(Date(it.time))) } ?: "")
         }
 
         sheet.rowDetailDue.visibility = if (p.status == Status.PAID) View.GONE else View.VISIBLE
@@ -514,7 +514,7 @@ class DeudoresActivity : BaseActivity() {
                 SyncManager(this@DeudoresActivity).syncDebtorToCloud(updated)
             }
             SyncManager(this@DeudoresActivity).scheduleOfflineSync()
-            nexiSay(if (due > 0) "Listo: ${p.debtor.nombre} paga el ${dayYearFmt.format(Date(due))} 📅" else tr(R.string.c_quite_la_fecha_de_pago_de, p.debtor.nombre))
+            nexiSay(if (due > 0) tr(R.string.c_listo_paga_el, p.debtor.nombre, dayYearFmt.format(Date(due))) else tr(R.string.c_quite_la_fecha_de_pago_de, p.debtor.nombre))
             loadDebtors()
         }
     }
@@ -551,7 +551,7 @@ class DeudoresActivity : BaseActivity() {
             when (val check = DebtMath.checkPayment(amount, p.balance)) {
                 PaymentCheck.Ok -> {
                     val rest = DebtMath.roundMoney(p.balance - amount)
-                    sheet.tvPayPreview.text = if (DebtMath.isZero(rest)) "🎉 Con este abono ${p.debtor.nombre} queda al día."
+                    sheet.tvPayPreview.text = if (DebtMath.isZero(rest)) tr(R.string.c_con_este_abono_queda_al_dia, p.debtor.nombre)
                     else tr(R.string.c_quedara_debiendo, money(rest))
                     sheet.tvPayPreview.setTextColor(color(R.color.slate_700))
                     sheet.tilPayAmount.error = null
@@ -751,7 +751,7 @@ class DeudoresActivity : BaseActivity() {
             when (result) {
                 is PayResult.Rejected -> nexiWorried(result.message)
                 is PayResult.Done -> {
-                    val caja = if (result.addedToCaja) " Sumado a la caja." else ""
+                    val caja = if (result.addedToCaja) tr(R.string.c_sumado_a_la_caja) else ""
                     if (DebtMath.isZero(result.remaining)) {
                         nexiCelebrate(tr(R.string.c_pago_todo_abono_de, result.name, money(result.amount), caja))
                     } else {
@@ -833,7 +833,7 @@ class DeudoresActivity : BaseActivity() {
                 val e = existing
                 if (e != null) {
                     sheet.tvChargeExisting.visibility = View.VISIBLE
-                    sheet.tvChargeExisting.text = if (e.balance > 0.004) "Ya te debe ${money(e.balance)}. Este fiado se sumará a su cuenta."
+                    sheet.tvChargeExisting.text = if (e.balance > 0.004) tr(R.string.c_ya_te_debe_este_fiado_se, money(e.balance))
                     else tr(R.string.c_ya_esta_en_tu_lista_sin)
                     sheet.layoutChargePhone.visibility = if (e.debtor.telefono.isBlank()) View.VISIBLE else View.GONE
                     sheet.btnSaveCharge.text = tr(R.string.c_sumar_a_su_cuenta)
@@ -864,7 +864,7 @@ class DeudoresActivity : BaseActivity() {
 
         // --- Fecha de pago
         fun showDue() {
-            sheet.tvChargeDue.text = if (due > 0) "Te pagará el ${dayYearFmt.format(Date(due))} · ${relativeDays(due, now)}"
+            sheet.tvChargeDue.text = if (due > 0) tr(R.string.c_te_pagara_el, dayYearFmt.format(Date(due)), relativeDays(due, now))
             else tr(R.string.c_sin_fecha_no_aparecera_como_vencido)
         }
         data class DueOption(val label: String, val value: () -> Long?)
@@ -1208,7 +1208,7 @@ class DeudoresActivity : BaseActivity() {
         val done = reminderTotal - reminderQueue.size
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_siguiente_recordatorio_de_enviados, done, reminderTotal))
-            .setMessage(next?.let { "¿Abrir WhatsApp para ${it.debtor.nombre} (${money(it.balance)})?" } ?: tr(R.string.c_continuar_con_el_siguiente_cliente))
+            .setMessage(next?.let { tr(R.string.c_abrir_whatsapp_para, it.debtor.nombre, money(it.balance)) } ?: tr(R.string.c_continuar_con_el_siguiente_cliente))
             .setPositiveButton(tr(R.string.c_siguiente)) { _, _ -> sendNextReminder() }
             .setNegativeButton(tr(R.string.c_terminar)) { _, _ -> reminderQueue.clear() }
             .setCancelable(false)
@@ -1485,7 +1485,7 @@ class DeudoresActivity : BaseActivity() {
             Status.PAID -> Triple("Pagado", R.drawable.bg_caja_badge_green, R.color.emerald_700)
             Status.OVERDUE -> Triple(if (long) "Vencido hace ${-days} d" else "Vencido", R.drawable.bg_caja_badge_red, R.color.red_700)
             Status.DUE_TODAY -> Triple(tr(R.string.c_vence_hoy_2), R.drawable.bg_deuda_badge_orange, R.color.orange_700)
-            Status.DUE_SOON -> Triple(if (days == 1) "Vence mañana" else tr(R.string.c_vence_en_d, days), R.drawable.bg_caja_badge_amber, R.color.amber_700)
+            Status.DUE_SOON -> Triple(if (days == 1) tr(R.string.c_vence_manana) else tr(R.string.c_vence_en_d, days), R.drawable.bg_caja_badge_amber, R.color.amber_700)
             Status.ON_TIME -> Triple(tr(R.string.c_al_dia_2), R.drawable.bg_deuda_badge_purple, R.color.purple_700)
             Status.NO_DATE -> Triple("Sin fecha", R.drawable.bg_caja_badge_slate, R.color.slate_600)
         }
@@ -1504,7 +1504,7 @@ class DeudoresActivity : BaseActivity() {
     }
 
     private fun dueText(due: Long, now: Long): String {
-        if (due <= 0) return "📅 Sin fecha de pago"
+        if (due <= 0) return tr(R.string.c_sin_fecha_de_pago)
         val days = DebtMath.daysUntil(due, now)
         val date = dayYearFmt.format(Date(due))
         return when {

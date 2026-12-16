@@ -116,7 +116,7 @@ class BuyerProfileActivity : BaseActivity() {
             val r = BuyerProfileApi.get()
             setBusy(false)
             if (!r.ok) {
-                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { "No se pudo cargar tu perfil." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_cargar_tu_perfil) }, Toast.LENGTH_LONG).show()
             }
             profile = r.value ?: BuyerProfile()
             fillFromProfile()
@@ -214,7 +214,7 @@ class BuyerProfileActivity : BaseActivity() {
             setBusy(false)
             Toast.makeText(
                 this@BuyerProfileActivity,
-                if (ok) "Te enviamos el enlace. Revisa tu correo (también en spam)." else tr(com.gomezmart.app.R.string.c_no_se_pudo_enviar_ahora_intenta),
+                if (ok) tr(com.gomezmart.app.R.string.c_te_enviamos_el_enlace_revisa_tu) else tr(com.gomezmart.app.R.string.c_no_se_pudo_enviar_ahora_intenta),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -301,7 +301,7 @@ class BuyerProfileActivity : BaseActivity() {
             val r = BuyerProfileApi.saveName(first, last)
             if (!r.ok) {
                 setBusy(false)
-                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { "No se pudo guardar tu nombre." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_guardar_tu_nombre) }, Toast.LENGTH_LONG).show()
                 return@launch
             }
             profile = r.value ?: profile
@@ -415,7 +415,7 @@ class BuyerProfileActivity : BaseActivity() {
             val r = BuyerProfileApi.confirmPhone()
             setBusy(false)
             if (!r.ok) {
-                showPhoneStatus(r.message.ifBlank { "No se pudo confirmar tu celular." })
+                showPhoneStatus(r.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_confirmar_tu_celular) })
                 return@launch
             }
             profile = r.value ?: profile
@@ -440,18 +440,18 @@ class BuyerProfileActivity : BaseActivity() {
         val street = binding.etBuyerStreet.text?.toString()?.trim().orEmpty()
         val district = binding.etBuyerDistrict.text?.toString()?.trim().orEmpty()
         val reference = binding.etBuyerReference.text?.toString()?.trim().orEmpty()
-        binding.tilBuyerStreet.error = if (street.length < 4) "Escribe la calle y el número" else null
+        binding.tilBuyerStreet.error = if (street.length < 4) tr(com.gomezmart.app.R.string.c_escribe_la_calle_y_el_numero) else null
         val city = binding.etBuyerCity.text?.toString()?.trim().orEmpty()
-        binding.tilBuyerDistrict.error = if (district.length < 2) "Escribe tu distrito" else null
-        binding.tilBuyerCity.error = if (city.length < 2) "Escribe tu ciudad" else null
-        binding.tilBuyerCountry.error = if (countryCode.length != 2) "Elige tu país" else null
+        binding.tilBuyerDistrict.error = if (district.length < 2) tr(com.gomezmart.app.R.string.c_escribe_tu_distrito) else null
+        binding.tilBuyerCity.error = if (city.length < 2) tr(com.gomezmart.app.R.string.c_escribe_tu_ciudad) else null
+        binding.tilBuyerCountry.error = if (countryCode.length != 2) tr(com.gomezmart.app.R.string.c_elige_tu_pais) else null
         if (street.length < 4 || district.length < 2 || city.length < 2 || countryCode.length != 2) return
         setBusy(true)
         lifecycleScope.launch {
             val r = BuyerProfileApi.saveAddress(BuyerAddress(street, district, city, countryCode, reference, mapLat, mapLng))
             setBusy(false)
             if (!r.ok) {
-                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { "No se pudo guardar la dirección." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_guardar_la_direccion) }, Toast.LENGTH_LONG).show()
                 return@launch
             }
             profile = r.value ?: profile

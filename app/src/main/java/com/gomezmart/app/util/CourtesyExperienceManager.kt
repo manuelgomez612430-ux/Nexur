@@ -411,10 +411,10 @@ object CourtesyExperienceManager {
             cardCelebrationPill.setCardBackgroundColor(pillBg)
             tvCelebrationPill.setTextColor(accentDarkColor)
             tvCelebrationPill.text = buildString {
-                append(if (isVip) "👑 Cortesía Empresarial" else tr(R.string.c_cortesia_profesional))
+                append(if (isVip) tr(R.string.c_cortesia_empresarial) else tr(R.string.c_cortesia_profesional))
                 if (grantedDaysText.isNotEmpty()) append(" · $grantedDaysText")
             }
-            tvCelebrationTitle.text = if (firstName != null) "¡Felicidades, $firstName!" else tr(R.string.c_tienes_un_regalo)
+            tvCelebrationTitle.text = if (firstName != null) tr(R.string.c_felicidades, firstName) else tr(R.string.c_tienes_un_regalo)
             tvCelebrationSub.text = if (grantedDaysText.isNotEmpty()) {
                 tr(R.string.c_te_regalo_de, grantedBy, grantedDaysText, planName)
             } else {
@@ -687,7 +687,7 @@ object CourtesyExperienceManager {
                 btnPrimary.text = tr(R.string.c_listo)
                 btnPrimary.setOnClickListener { dismissAndMark() }
                 tvSecondary.visibility = View.VISIBLE
-                tvSecondary.text = if (hasCourtesy) "Ver planes para renovar" else "Comparar planes"
+                tvSecondary.text = if (hasCourtesy) tr(R.string.c_ver_planes_para_renovar) else "Comparar planes"
                 tvSecondary.setOnClickListener {
                     dismissAndMark()
                     BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), tier)

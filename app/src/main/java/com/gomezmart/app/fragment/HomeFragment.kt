@@ -457,7 +457,7 @@ class HomeFragment : Fragment() {
     private fun renderWeeklyVisits(total: Int) {
         val b = _binding ?: return
         if (total <= 0) return
-        b.tvMarketHeroSubtitle.text = if (total == 1) "👀 1 visita esta semana · Edita vitrina y ofertas"
+        b.tvMarketHeroSubtitle.text = if (total == 1) tr(com.gomezmart.app.R.string.c_1_visita_esta_semana_edita_vitrina)
             else tr(com.gomezmart.app.R.string.c_visitas_esta_semana_edita_vitrina_y, total)
     }
 
@@ -663,7 +663,7 @@ class HomeFragment : Fragment() {
         val total = pending + out
         homeBinding.rowParaHoyPedidos.visibility = if (pending > 0) View.VISIBLE else View.GONE
         homeBinding.tvParaHoyPedidos.text =
-            if (pending == 1) "1 pedido espera envío" else tr(com.gomezmart.app.R.string.c_pedidos_esperan_envio, pending)
+            if (pending == 1) tr(com.gomezmart.app.R.string.c_1_pedido_espera_envio) else tr(com.gomezmart.app.R.string.c_pedidos_esperan_envio, pending)
         homeBinding.rowParaHoyAgotados.visibility = if (out > 0) View.VISIBLE else View.GONE
         homeBinding.tvParaHoyAgotados.text =
             if (out == 1) "1 producto agotado" else "$out productos agotados"

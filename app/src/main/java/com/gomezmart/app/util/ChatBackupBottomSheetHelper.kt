@@ -230,7 +230,7 @@ object ChatBackupBottomSheetHelper {
                         setBusy(false)
                         Toast.makeText(
                             activity,
-                            if (ok) "Copia eliminada y espacio liberado ✅" else tr(R.string.c_no_se_pudo_eliminar_la_copia),
+                            if (ok) tr(R.string.c_copia_eliminada_y_espacio_liberado) else tr(R.string.c_no_se_pudo_eliminar_la_copia),
                             Toast.LENGTH_SHORT
                         ).show()
                         refreshEstimate()

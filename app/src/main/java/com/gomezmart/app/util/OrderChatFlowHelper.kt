@@ -231,7 +231,7 @@ object OrderChatFlowHelper {
                     showLocationButton = false
                 )
                 else -> {
-                    val base = if (wasBuyerCancel) "🚫 Cancelaste este pedido" else tr(com.gomezmart.app.R.string.c_pedido_rechazado_por_el_negocio)
+                    val base = if (wasBuyerCancel) tr(com.gomezmart.app.R.string.c_cancelaste_este_pedido) else tr(com.gomezmart.app.R.string.c_pedido_rechazado_por_el_negocio)
                     val banner = if (cleanReason.isNotEmpty()) "$base · $cleanReason" else base
                     OrderCardUiState(
                         effectiveStatus = STATUS_CANCELLED,
@@ -367,7 +367,7 @@ object OrderChatFlowHelper {
                 showLocationButton = false
             )
             else -> {
-                val base = if (wasBuyerCancel) "🚫 El cliente canceló este pedido" else "🚫 Pedido rechazado"
+                val base = if (wasBuyerCancel) tr(com.gomezmart.app.R.string.c_el_cliente_cancelo_este_pedido) else "🚫 Pedido rechazado"
                 val banner = if (cleanReason.isNotEmpty()) "$base · $cleanReason" else base
                 OrderCardUiState(
                     effectiveStatus = STATUS_CANCELLED,
@@ -406,10 +406,10 @@ object OrderChatFlowHelper {
             STATUS_NO_SHOW ->
                 tr(com.gomezmart.app.R.string.c_marque_este_pedido_como_no_se)
             STATUS_CANCELLED -> if (isBuyer) {
-                if (cleanReason.isNotEmpty()) "🚫 He cancelado mi pedido. Motivo: $cleanReason"
+                if (cleanReason.isNotEmpty()) tr(com.gomezmart.app.R.string.c_he_cancelado_mi_pedido_motivo, cleanReason)
                 else tr(com.gomezmart.app.R.string.c_he_cancelado_mi_pedido)
             } else {
-                if (cleanReason.isNotEmpty()) "🚫 Lo siento, el pedido fue rechazado. Motivo: $cleanReason"
+                if (cleanReason.isNotEmpty()) tr(com.gomezmart.app.R.string.c_lo_siento_el_pedido_fue_rechazado, cleanReason)
                 else tr(com.gomezmart.app.R.string.c_lo_siento_no_pudimos_procesar_este)
             }
             else -> ""

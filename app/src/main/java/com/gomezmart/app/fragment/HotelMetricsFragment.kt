@@ -72,7 +72,7 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             val projected = r.monthIncome / dayOfMonth * daysInMonth
             val pct = (r.monthIncome / goal * 100).toInt()
             ui.heroGoal(theme, tr(com.gomezmart.app.R.string.c_meta_del_mes, money(goal)), "$pct%", (r.monthIncome / goal).toFloat(),
-                if (r.monthIncome >= goal) "¡Meta alcanzada!" else tr(com.gomezmart.app.R.string.c_a_este_ritmo_cierras_el_mes, money(projected))).apply {
+                if (r.monthIncome >= goal) tr(com.gomezmart.app.R.string.c_meta_alcanzada) else tr(com.gomezmart.app.R.string.c_a_este_ritmo_cierras_el_mes, money(projected))).apply {
                 isClickable = true
                 setOnClickListener { showGoalDialog() }
             }
@@ -85,7 +85,7 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             seriesNow = if (period.days > 1) r.dailyIncomeNow else emptyList(),
             seriesBefore = if (period.days > 1) r.dailyIncomeBefore else emptyList(),
             stats = listOf("Ingresos" to money(cur.income), "Gastos" to money(cur.expenses), "Margen" to "${cur.marginPct}%"),
-            footnote = if (cur.isEmpty) "Aún no hay movimientos en este periodo." else null,
+            footnote = if (cur.isEmpty) tr(com.gomezmart.app.R.string.c_aun_no_hay_movimientos_en_este) else null,
             extra = goalView,
             deltaSuffix = period.compareLabel()
         ))

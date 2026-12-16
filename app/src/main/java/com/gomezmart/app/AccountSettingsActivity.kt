@@ -475,13 +475,13 @@ class AccountSettingsActivity : BaseActivity() {
 
         binding.tvAccountPlanTitle.text = when (activeCanonicalTier) {
             com.gomezmart.app.util.BillingManager.TIER_VIP ->
-                if (hasCourtesy) "💎 Plan VIP · Cortesía" else "💎 Plan VIP Activo"
+                if (hasCourtesy) tr(R.string.c_plan_vip_cortesia) else "💎 Plan VIP Activo"
             com.gomezmart.app.util.BillingManager.TIER_BUSINESS ->
-                if (hasCourtesy) "👑 Plan Empresarial · Cortesía" else "👑 Plan Empresarial Activo"
+                if (hasCourtesy) tr(R.string.c_plan_empresarial_cortesia) else "👑 Plan Empresarial Activo"
             com.gomezmart.app.util.BillingManager.TIER_PRO ->
-                if (hasCourtesy) "🛡️ Plan Profesional · Cortesía" else "🛡️ Plan Profesional Activo"
+                if (hasCourtesy) tr(R.string.c_plan_profesional_cortesia_2) else "🛡️ Plan Profesional Activo"
             com.gomezmart.app.util.BillingManager.TIER_BASIC ->
-                if (hasCourtesy) "✨ Plan Básico · Cortesía" else tr(R.string.c_plan_basico_activo)
+                if (hasCourtesy) tr(R.string.c_plan_basico_cortesia) else tr(R.string.c_plan_basico_activo)
             else -> "Plan Gratuito"
         }
 
@@ -491,7 +491,7 @@ class AccountSettingsActivity : BaseActivity() {
                     com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this),
                     com.gomezmart.app.util.BillingManager.getCourtesyGrantedAt(this)
                 )
-                val remLabel = if (time.daysLeft == 1) "1 día restante" else tr(R.string.c_dias_restantes, time.daysLeft)
+                val remLabel = if (time.daysLeft == 1) tr(R.string.c_1_dia_restante) else tr(R.string.c_dias_restantes, time.daysLeft)
                 tr(R.string.c_activo_hasta_el_2, remLabel, time.formattedExpiryDate)
             }
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_VIP ->
@@ -1761,7 +1761,7 @@ class AccountSettingsActivity : BaseActivity() {
                     val r = com.gomezmart.app.buyer.BuyerProfileApi.deleteProfile()
                     Toast.makeText(
                         this@AccountSettingsActivity,
-                        if (r.ok) "Perfil de comprador borrado" else r.message.ifBlank { "No se pudo borrar. Intenta de nuevo." },
+                        if (r.ok) tr(R.string.c_perfil_de_comprador_borrado) else r.message.ifBlank { tr(R.string.c_no_se_pudo_borrar_intenta_de) },
                         Toast.LENGTH_LONG
                     ).show()
                 }

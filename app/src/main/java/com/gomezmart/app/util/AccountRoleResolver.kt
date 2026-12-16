@@ -608,7 +608,7 @@ object AccountRoleResolver {
             else ->
                 tr(com.gomezmart.app.R.string.c_al_eliminar_tu_ultimo_negocio_publicado, businessName)
         }
-        return "Se eliminarán permanentemente todos los datos en la nube de \"$businessName\" (registros, inventario/habitaciones/préstamos, configuración y colaboradores de este sistema).\n\n" +
+        return tr(com.gomezmart.app.R.string.c_se_eliminaran_permanentemente_todos_los, businessName) +
             tr(com.gomezmart.app.R.string.c_tus_chats_personales_y_tu_cuenta) +
             roleWarning
     }
@@ -626,7 +626,7 @@ object AccountRoleResolver {
         businessType: String
     ): CanonicalRoleSnapshot = withContext(Dispatchers.IO) {
         val normType = normalizeBusinessType(businessType)
-        require(normType.isNotEmpty()) { "Tipo de negocio inválido: $businessType" }
+        require(normType.isNotEmpty()) { tr(com.gomezmart.app.R.string.c_tipo_de_negocio_invalido, businessType) }
 
         val syncManager = SyncManager(context)
         val collectionsToDelete = when (normType) {

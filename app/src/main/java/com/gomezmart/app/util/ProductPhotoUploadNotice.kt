@@ -88,7 +88,7 @@ object ProductPhotoUploadNotice {
 
     /** Texto para mostrar dentro de la app (detalle del producto). */
     fun message(issue: Issue): String {
-        val fotos = if (issue.pendingCount == 1) "1 foto no se publicó" else tr(R.string.c_fotos_no_se_publicaron, issue.pendingCount)
+        val fotos = if (issue.pendingCount == 1) tr(R.string.c_1_foto_no_se_publico) else tr(R.string.c_fotos_no_se_publicaron, issue.pendingCount)
         return when (issue.reason) {
             Reason.QUOTA -> tr(R.string.c_alcanzaste_el_limite_de_almacenamiento_d, fotos)
             Reason.UPLOAD_FAILED -> tr(R.string.c_no_se_pudieron_subir_a_la, fotos)

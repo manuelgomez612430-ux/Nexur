@@ -266,7 +266,7 @@ class BuyerAccountFragment : Fragment() {
                 }
             } else {
                 miniNexiAnimator?.playGreetingWave()
-                val limitStr = if (isVip) "1.5 GB Nube · 50 Nexi/día · +20% IA" else tr(R.string.c_250_mb_nube_10_nexi_dia)
+                val limitStr = if (isVip) tr(R.string.c_1_5_gb_nube_50_nexi) else tr(R.string.c_250_mb_nube_10_nexi_dia)
                 binding.tvAccountCourtesyTitle.text = if (isVip) "👑 Plan Empresarial Activo" else "🛡️ Plan Profesional Activo"
                 binding.tvAccountCourtesySub.text = tr(R.string.c_toca_para_ver_tu_uso_de, limitStr)
                 binding.cardAccountCourtesyBanner.setOnClickListener {

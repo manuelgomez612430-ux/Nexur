@@ -696,7 +696,7 @@ class LoanDetailsActivity : BaseActivity() {
                 tr(R.string.c_agregar_fecha_de_inicio)
             }
 
-            val labelPrefix = if (isSinglePayment) "🗓️ Fecha de Cobro (Pago Único)" else tr(R.string.c_fecha_de_cobro_1_cuota)
+            val labelPrefix = if (isSinglePayment) tr(R.string.c_fecha_de_cobro_pago_unico) else tr(R.string.c_fecha_de_cobro_1_cuota)
 
             if (hasDueDateSet && tempDueDate > 0L) {
                 btnDueDate.text = "$labelPrefix: ${sdf.format(Date(tempDueDate))}"

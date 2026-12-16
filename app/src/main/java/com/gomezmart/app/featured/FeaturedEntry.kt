@@ -43,7 +43,7 @@ object FeaturedEntry {
                         d.getBoolean("isFeatured") == true &&
                         (d.getTimestamp("featuredUntil")?.let { it > now } == true)
                 }
-                promote.text = if (active == 0) "⭐ Destaca un producto y sal primero en el Mercado"
+                promote.text = if (active == 0) tr(com.gomezmart.app.R.string.c_destaca_un_producto_y_sal_primero)
                 else tr(com.gomezmart.app.R.string.c_destacado_destacar_mas, active, if (active == 1) "" else "s")
             }
     }

@@ -69,9 +69,9 @@ class HotelHomeFragment : Fragment() {
         val requests = hotelHoyPendingRequests
         val checkouts = hotelHoyCheckouts
         b.rowHotelHoyReservas.visibility = if (requests > 0) View.VISIBLE else View.GONE
-        b.tvHotelHoyReservas.text = if (requests == 1) "1 reserva nueva por confirmar" else tr(com.gomezmart.app.R.string.c_reservas_nuevas_por_confirmar, requests)
+        b.tvHotelHoyReservas.text = if (requests == 1) tr(com.gomezmart.app.R.string.c_1_reserva_nueva_por_confirmar) else tr(com.gomezmart.app.R.string.c_reservas_nuevas_por_confirmar, requests)
         b.rowHotelHoySalidas.visibility = if (checkouts > 0) View.VISIBLE else View.GONE
-        b.tvHotelHoySalidas.text = if (checkouts == 1) "1 salida hoy" else tr(com.gomezmart.app.R.string.c_salidas_hoy, checkouts)
+        b.tvHotelHoySalidas.text = if (checkouts == 1) tr(com.gomezmart.app.R.string.c_1_salida_hoy) else tr(com.gomezmart.app.R.string.c_salidas_hoy, checkouts)
         com.gomezmart.app.util.TodayPanel.render(ctx, b.cardHotelHoy, b.tvShowHotelHoy, HOTEL_HOY_PREF, "Hoy", requests + checkouts)
     }
     private var billingManager: BillingManager? = null

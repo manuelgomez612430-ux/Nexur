@@ -552,7 +552,7 @@ class CajaActivity : BaseActivity() {
                 if (alsoExpense) {
                     // Se guarda solo como gasto: la caja ya descuenta los gastos pagados del turno.
                     val expense = ExpenseEntity(
-                        concepto = movement.note.ifBlank { "Egreso de caja" },
+                        concepto = movement.note.ifBlank { tr(R.string.c_egreso_de_caja) },
                         monto = movement.amount,
                         categoria = "Caja",
                         fecha = movement.time,
@@ -653,7 +653,7 @@ class CajaActivity : BaseActivity() {
             sheet.tvCloseDiff.setTextColor(color(fg))
             val next = sheet.etNextFloat.text?.toString().orEmpty()
             sheet.tilNextFloat.error = null
-            sheet.tilNextFloat.helperText = if (next.isBlank()) "Se propondrá como base al abrir la próxima caja."
+            sheet.tilNextFloat.helperText = if (next.isBlank()) tr(R.string.c_se_propondra_como_base_al_abrir)
             else {
                 val keep = CurrencyManager.parseAmount(next)
                 if (keep > total + 0.004) null.also { sheet.tilNextFloat.error = tr(R.string.c_no_puedes_dejar_mas_de_lo) }
@@ -761,7 +761,7 @@ class CajaActivity : BaseActivity() {
                 else -> MaterialAlertDialogBuilder(this)
                     .setTitle(if (diff > 0) "Sobran ${money(diff)}" else "Faltan ${money(abs(diff))}")
                     .setMessage(
-                        (if (note.isBlank()) "Te recomendamos anotar el motivo en la nota del cierre.\n\n" else "") +
+                        (if (note.isBlank()) tr(R.string.c_te_recomendamos_anotar_el_motivo_en) else "") +
                             tr(R.string.c_antes_de_cerrar_revisa_ventas_sin)
                     )
                     .setPositiveButton(tr(R.string.c_cerrar_igual)) { _, _ -> doClose() }

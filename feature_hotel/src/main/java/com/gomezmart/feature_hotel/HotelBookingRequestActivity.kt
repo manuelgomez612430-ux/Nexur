@@ -137,7 +137,7 @@ class HotelBookingRequestActivity : BaseActivity() {
         val request = HotelBookingRequest(
             id = requestId,
             roomId = rId,
-            roomName = if (rId.isBlank() && roomTypeName.isNotBlank()) "Tipo $roomTypeName (por asignar)" else rName,
+            roomName = if (rId.isBlank() && roomTypeName.isNotBlank()) tr(R.string.c_tipo_por_asignar, roomTypeName) else rName,
             roomTypeId = roomTypeId,
             roomTypeName = roomTypeName,
             guestName = name,

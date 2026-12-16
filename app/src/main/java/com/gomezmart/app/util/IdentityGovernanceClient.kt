@@ -215,13 +215,13 @@ object IdentityGovernanceClient {
 
         return@withContext when (response.errorStatus) {
             "ALREADY_EXISTS" -> ClaimIdentityOutcome.AlreadyExists(
-                response.errorMessage.ifBlank { "El correo, teléfono o usuario ya pertenece a otra cuenta registrada." }
+                response.errorMessage.ifBlank { tr(com.gomezmart.app.R.string.c_el_correo_telefono_o_usuario_ya) }
             )
             "INVALID_ARGUMENT" -> ClaimIdentityOutcome.InvalidArgument(
-                response.errorMessage.ifBlank { "Los datos ingresados no son válidos." }
+                response.errorMessage.ifBlank { tr(com.gomezmart.app.R.string.c_los_datos_ingresados_no_son_validos) }
             )
             else -> ClaimIdentityOutcome.TransientError(
-                response.errorMessage.ifBlank { "No se pudo verificar la identidad con el servidor." }
+                response.errorMessage.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_verificar_la_identidad) }
             )
         }
     }
@@ -238,7 +238,7 @@ object IdentityGovernanceClient {
         } else {
             Result.failure(
                 IllegalStateException(
-                    response.errorMessage.ifBlank { "No se pudo eliminar la cuenta en el servidor (${response.errorStatus})." }
+                    response.errorMessage.ifBlank { tr(com.gomezmart.app.R.string.c_no_se_pudo_eliminar_la_cuenta, response.errorStatus) }
                 )
             )
         }

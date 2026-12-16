@@ -113,7 +113,8 @@ function isSink(before, nexiFile) {
 const WIDE_SKIP_FILES = /^(\w*Dao|\w*Migrat\w*|\w*Database\w*|\w*Schema\w*|GeminiHelper|NexiToolbox|ExpenseSmartParser|SpanishInputHelper|NexiIntent\w*|\w*Parser|\w*Prompt\w*)\.kt$/;
 const WIDE_PROP = /(?:^|[\s(,])(?:title|subtitle|message|hint|label|description|helper|helperText|caption|text|contentDescription|statusBannerText|syncStatusText|detailLabel|nexiMessage|userMessage|detailedMessage|placeholder|emptyText|buttonText|actionLabel|subtitleText|titleText|body|summary|headline|reason|tip|note|errorMessage|successMessage|confirmText|cta|ctaText|badge|chipText|footer|header|prompt)\s*=\s*$/;
 const WIDE_CALL = /(?:\.drawText|\bappend|\bappendLine|\.add|\btext|\.text|\btitleRow|\bcreateStyledEditText|\bcreateFieldLabel|\bshowStatus|\bnexiSay|\bappendOrSetTemplate|\.Error|\.empty|\bTile|\bLoadingStep|\bProductDeliveryTagUi|\brequireLoginForGuest|\bsetContentDescription|\bsetTooltipText|Exception|\bshowDialog|\bshowConfirm\w*|\bconfirm|\bsnack\w*|\bnotify\w*|\bshow\w*)\(\s*$/;
-const WIDE_FLOW = /(?:\belse|->|\?:|\+|,|\(|\bthen)\s*$/;
+// Ramas y valores: else, ->, ?:, +, +=, ( , ifBlank { "…" }, if (…) "…", return "…".
+const WIDE_FLOW = /(?:\belse|->|\?:|\+=?|,|\(|\{|\)|\breturn|\bthen)\s*$/;
 const WIDE_DENY = /(?:execSQL|rawQuery|@Query|DateFormat\(|ofPattern\(|DateTimeFormatter|NumberFormat|ErrorReporter|\.report\(|recordException|Crashlytics|\.log\(|Timber|setCustomKey|logEvent|Regex\(|\.contains\(|\bput\w*\(|collection\(|document\(|where\w*\(|getString\(|\.get\(|\bto\s*$|Log\.|println|const val|@\w+\(|\bkey\s*=|Key\s*=|\.update\(|\.set\(|mapOf\(|hashMapOf\(|\bfield|SharedPreferences|\.equals|startsWith|endsWith|matches|split\(|replace\(|Intent\(|setAction|action\s*=|\bid\s*=|\bname\s*=|type\s*=|status\s*=|category\s*=|categoria|metodo|method\s*=|unit\s*=|role\s*=|tag\s*=)/;
 // Debe parecer español: tilde, ñ, ¿¡ o una palabra común en minúscula. Evita SQL, claves y nombres técnicos.
 const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡]|(?:^|[^\w])(?:de|la|el|los|las|para|con|tu|tus|su|sus|una|un|no|por|que|del|en|y|o|se|es|al|mi|sin|hay|ya|aquí|este|esta|tienes|puedes|hoy|cada|todo|todos|nuevo|nueva)(?=[^\w]|$)/;
@@ -126,7 +127,8 @@ function wideSink(before, lineBefore, plain) {
   if (/const val[^\n]*=\s*\n?[ \t]*$/.test(before.slice(-120))) return false;
   if (/\b(?:SELECT|UPDATE|DELETE|INSERT|FROM|WHERE|ORDER BY)\b/.test(plain) || /https?:|\{\"|^[\w.\/-]+$/.test(plain)) return false;
   const tail = before.slice(-160);
-  if (WIDE_DENY.test(lineBefore)) return false;
+  // Solo cuenta lo escrito después del último ; (id = ...; text = "...").
+  if (WIDE_DENY.test(lineBefore.slice(lineBefore.lastIndexOf(';') + 1))) return false;
   if (SQL.test(plain)) return false;
   if (WIDE_PROP.test(lineBefore) || WIDE_PROP.test(tail)) return /[A-Za-zÁÉÍÓÚáéíóúñ]{2,}/.test(plain) && (SPANISH.test(plain) || /^[A-ZÁÉÍÓÚ][a-záéíóúñ]+$/.test(plain.trim()));
   if (WIDE_CALL.test(tail)) return sentenceLike(plain);

@@ -506,7 +506,7 @@ class ProductDetailActivity : BaseActivity() {
 
                         if (price > 0) {
                             currentProductPrice = price
-                            binding.tvDetailPrice.text = if (sType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)} la noche" else com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)
+                            binding.tvDetailPrice.text = if (sType == "HOTEL") tr(R.string.c_la_noche, com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)) else com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)
                         }
                         
                         if (!photo.isNullOrEmpty() && (photo != currentLoadedPhotoUrl)) {
@@ -710,7 +710,7 @@ class ProductDetailActivity : BaseActivity() {
         binding.tvCollapsedToolbarTitle.text = currentProductName
         binding.tvDetailCategory.text = currentProductCategory
         binding.tvDetailDescription.text = currentProductDesc
-        binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)} la noche" else com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)
+        binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") tr(R.string.c_la_noche, com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)) else com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)
         binding.tvDetailStoreName.text = currentStoreName
         applyStoreVerifiedUI(currentStoreVerified)
 
@@ -1123,7 +1123,7 @@ class ProductDetailActivity : BaseActivity() {
         binding.btnDetailAddToCartOnly.apply {
             visibility = View.VISIBLE
             alpha = 1f
-            text = if (isHotel) "✏️ Editar habitación" else "✏️ Editar producto"
+            text = if (isHotel) tr(R.string.c_editar_habitacion_2) else "✏️ Editar producto"
             setOnClickListener {
                 if (isHotel) {
                     Toast.makeText(context, tr(R.string.c_edita_tus_habitaciones_desde_el_sistema), Toast.LENGTH_SHORT).show()
@@ -1380,7 +1380,7 @@ class ProductDetailActivity : BaseActivity() {
         binding.etNewProductReviewComment.setText("")
         binding.rbNewProductReview.rating = 5f
         binding.btnCancelProductReview.visibility = View.GONE
-        binding.btnSubmitProductReview.text = if (myProductReview != null) "ACTUALIZAR CALIFICACIÓN" else tr(R.string.c_publicar_calificacion)
+        binding.btnSubmitProductReview.text = if (myProductReview != null) tr(R.string.c_actualizar_calificacion) else tr(R.string.c_publicar_calificacion)
     }
 
     private fun startEditProductReview(review: StoreReview) {

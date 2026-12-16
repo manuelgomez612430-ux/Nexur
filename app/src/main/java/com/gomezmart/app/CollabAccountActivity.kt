@@ -109,7 +109,7 @@ class CollabAccountActivity : BaseActivity() {
         lifecycleScope.launch {
             val out = TeamRepository.leaveTeam(m.ownerUid, m.businessType)
             if (!out.ok) {
-                Toast.makeText(this@CollabAccountActivity, out.message.ifBlank { "No se pudo salir del equipo." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@CollabAccountActivity, out.message.ifBlank { tr(R.string.c_no_se_pudo_salir_del_equipo) }, Toast.LENGTH_LONG).show()
                 return@launch
             }
             getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()

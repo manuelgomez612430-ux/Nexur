@@ -257,7 +257,7 @@ object NexiAiAgent {
             when {
                 form != null -> forms += form
                 r.message.isNotBlank() -> notes += r.message
-                else -> notes += "No pude preparar una de las acciones; dime el nombre exacto y el monto o la cantidad."
+                else -> notes += tr(com.gomezmart.app.R.string.c_no_pude_preparar_una_de_las)
             }
         }
         val base = firstResponse ?: return executeAgentAction(context, businessType, structured)

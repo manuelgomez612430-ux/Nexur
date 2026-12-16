@@ -2201,7 +2201,7 @@ object ChatRelayManager {
             "messageType" to "REACTION",
             "targetMessageId" to targetMessageId,
             "reactionEmoji" to appliedEmoji,
-            "message" to if (appliedEmoji.isNotEmpty()) "Reaccionó $appliedEmoji a tu mensaje" else "",
+            "message" to if (appliedEmoji.isNotEmpty()) tr(com.gomezmart.app.R.string.c_reacciono_a_tu_mensaje, appliedEmoji) else "",
             "timestamp" to now,
             "expiresAt" to (now + TEMP_TTL_MS),
             "requestStatus" to "ACCEPTED",

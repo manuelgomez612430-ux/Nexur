@@ -208,7 +208,7 @@ class HotelBookingsActivity : BaseActivity() {
         val points = com.gomezmart.app.util.HotelRoomAmenities.decode(room.amenities)
         val price = com.gomezmart.app.util.CurrencyManager.format(room.baseRate, this)
         val extra = if (points.isNotEmpty()) " · ${points.joinToString(", ")}" else ""
-        return "• Habitación ${room.number} (${room.type}) · $price / noche$extra"
+        return tr(R.string.c_habitacion_noche, room.number, room.type, price, extra)
     }
 
     /** Reserva pedida por tipo: el dueño elige qué habitación libre asignar. */
@@ -366,7 +366,7 @@ class HotelBookingsActivity : BaseActivity() {
 
                 if (!isFinishing && !isDestroyed) {
                     Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_reserva_aceptada_2), Toast.LENGTH_SHORT).show()
-                    offerChatWithGuest(request, request.roomName.ifBlank { "Tu habitación" })
+                    offerChatWithGuest(request, request.roomName.ifBlank { tr(R.string.c_tu_habitacion) })
                 }
             } catch (e: Exception) {
                 if (!isFinishing && !isDestroyed) {
@@ -719,7 +719,7 @@ class HotelBookingsActivity : BaseActivity() {
             val checkOutTimestamp = checkInCalendar.timeInMillis + (stayNights * 24L * 60L * 60L * 1000L)
             val totalAmount = selectedRoom.baseRate * stayNights
             if (deposit < 0.0 || PaymentGuard.exceedsPending(deposit, totalAmount)) {
-                val msg = if (deposit < 0.0) "La seña no puede ser negativa" else
+                val msg = if (deposit < 0.0) tr(R.string.c_la_sena_no_puede_ser_negativa) else
                     tr(R.string.c_la_sena_no_puede_ser_mayor, CurrencyManager.format(totalAmount, this))
                 dialogBinding.etDepositAmount.error = msg
                 dialogBinding.etDepositAmount.requestFocus()

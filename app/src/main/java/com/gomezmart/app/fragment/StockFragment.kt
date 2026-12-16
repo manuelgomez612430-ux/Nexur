@@ -327,7 +327,7 @@ class StockFragment : Fragment() {
             return
         }
         card.visibility = View.VISIBLE
-        val fotos = if (pendingPhotos == 1) "1 foto que aún no se sube" else tr(com.gomezmart.app.R.string.c_fotos_que_aun_no_se_suben, pendingPhotos)
+        val fotos = if (pendingPhotos == 1) tr(com.gomezmart.app.R.string.c_1_foto_que_aun_no_se) else tr(com.gomezmart.app.R.string.c_fotos_que_aun_no_se_suben, pendingPhotos)
         binding.tvPendingPhotosBanner.text = if (isNetworkAvailable) {
             tr(com.gomezmart.app.R.string.c_tienes_a_la_nube_no_desinstales, fotos)
         } else {
@@ -678,9 +678,9 @@ class StockFragment : Fragment() {
         val rows = mutableListOf<Pair<String, String>>()
         rows += "" to "Resumen"
         rows += "Productos" to s.productCount.toString()
-        rows += "Unidades en stock" to s.units.toString()
-        rows += "Invertido (al costo)" to money(s.invested)
-        rows += "Valor si vendes todo" to money(s.saleValue)
+        rows += tr(com.gomezmart.app.R.string.c_unidades_en_stock) to s.units.toString()
+        rows += tr(com.gomezmart.app.R.string.c_invertido_al_costo) to money(s.invested)
+        rows += tr(com.gomezmart.app.R.string.c_valor_si_vendes_todo) to money(s.saleValue)
         rows += "Ganancia posible" to money(s.potentialProfit)
         rows += "" to "Estado del stock (poco stock = $threshold o menos)"
         Status.values().forEach { st -> rows += InventoryLabels.statusName(st) to s.count(st).toString() }
@@ -871,8 +871,8 @@ class StockFragment : Fragment() {
                     binding.layoutEmptyInventario.visibility = if (empty) View.VISIBLE else View.GONE
                     if (empty) {
                         val noProducts = all.isEmpty()
-                        binding.tvEmptyInventarioTitle.text = if (noProducts) "Aún no tienes productos" else tr(com.gomezmart.app.R.string.c_no_hay_productos_con_este_filtro)
-                        binding.tvEmptyInventarioSubtitle.text = if (noProducts) "Toca \"Producto\" para agregar el primero." else tr(com.gomezmart.app.R.string.c_prueba_con_otro_nombre_o_muestra)
+                        binding.tvEmptyInventarioTitle.text = if (noProducts) tr(com.gomezmart.app.R.string.c_aun_no_tienes_productos) else tr(com.gomezmart.app.R.string.c_no_hay_productos_con_este_filtro)
+                        binding.tvEmptyInventarioSubtitle.text = if (noProducts) tr(com.gomezmart.app.R.string.c_toca_producto_para_agregar_el_primero) else tr(com.gomezmart.app.R.string.c_prueba_con_otro_nombre_o_muestra)
                         binding.btnEmptyShowAll.visibility = if (noProducts) View.GONE else View.VISIBLE
                     }
                     adapter.updateList(finalList, insights)
@@ -948,14 +948,14 @@ class StockFragment : Fragment() {
         if (out + low > 0) {
             val parts = buildList {
                 if (out > 0) add(if (out == 1) "1 agotado" else "$out agotados")
-                if (low > 0) add(if (low == 1) "1 por agotarse" else tr(com.gomezmart.app.R.string.c_por_agotarse, low))
+                if (low > 0) add(if (low == 1) tr(com.gomezmart.app.R.string.c_1_por_agotarse) else tr(com.gomezmart.app.R.string.c_por_agotarse, low))
             }.joinToString(" y ")
             val cost = if (s.urgentRestockCost > 0) ". Reponerlos cuesta ${CurrencyManager.format(s.urgentRestockCost, ctx)}" else ""
             rows += ui.insightRow("${parts.replaceFirstChar { it.uppercase() }}$cost.", tr(com.gomezmart.app.R.string.c_ver_lista_para_reponer)) { openRestock() }
         }
         if (exp > 0) {
             rows += ui.insightRow(
-                if (exp == 1) "1 producto vence en 7 días o menos." else tr(com.gomezmart.app.R.string.c_productos_vencen_en_7_dias_o, exp),
+                if (exp == 1) tr(com.gomezmart.app.R.string.c_1_producto_vence_en_7_dias) else tr(com.gomezmart.app.R.string.c_productos_vencen_en_7_dias_o, exp),
                 tr(com.gomezmart.app.R.string.c_ver_cuales)
             ) { selectQuick(Quick.POR_VENCER) }
         }

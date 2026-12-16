@@ -380,8 +380,8 @@ object ProductStoreLogisticsDialog {
             val fee = etFee.text?.toString()?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
             val freeMin = etFreeMin.text?.toString()?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
             val zone = etZone.text?.toString()?.trim().orEmpty()
-            val prep = etPrepTime.text?.toString()?.trim().orEmpty().ifBlank { "Entrega en el mismo día" }
-            val pickupNote = etPickupNote.text?.toString()?.trim().orEmpty().ifBlank { "Retiro sin costo" }
+            val prep = etPrepTime.text?.toString()?.trim().orEmpty().ifBlank { tr(R.string.c_entrega_en_el_mismo_dia) }
+            val pickupNote = etPickupNote.text?.toString()?.trim().orEmpty().ifBlank { tr(R.string.c_retiro_sin_costo) }
             val nationalNote = etNationalNote.text?.toString()?.trim().orEmpty()
 
             val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(zone, prep, pickupNote, nationalNote)

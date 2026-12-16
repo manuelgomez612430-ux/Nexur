@@ -85,7 +85,7 @@ object LoanPlanEditorDialog {
         }
 
         root.addView(TextView(context).apply {
-            text = if (existingPlan == null) "➕ Nueva Modalidad de Préstamo" else "✏️ Editar Modalidad"
+            text = if (existingPlan == null) tr(R.string.c_nueva_modalidad_de_prestamo) else "✏️ Editar Modalidad"
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.slate_900))

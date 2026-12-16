@@ -338,7 +338,7 @@ class LoansHomeFragment : Fragment() {
                 }
                 
                 val tvCurrentInfo = TextView(requireContext()).apply {
-                    text = if (currentBudget != null) "Capital actual en marcha: ${com.gomezmart.app.util.CurrencyManager.format(currentBudget.amount, requireContext())}" else tr(R.string.c_no_hay_presupuesto_activo)
+                    text = if (currentBudget != null) tr(R.string.c_capital_actual_en_marcha, com.gomezmart.app.util.CurrencyManager.format(currentBudget.amount, requireContext())) else tr(R.string.c_no_hay_presupuesto_activo)
                     textSize = 12f
                     setTextColor(Color.parseColor("#059669"))
                     setPadding(0, 0, 0, 10)
@@ -562,7 +562,7 @@ class LoansHomeFragment : Fragment() {
             val budgetLog = MovementLogEntity(
                 type = "LOAN_BUDGET_UPDATED",
                 title = "Presupuesto Actualizado",
-                description = if (isInject) "Inyección al presupuesto de préstamos" else tr(R.string.c_presupuesto_de_prestamos_reemplazado),
+                description = if (isInject) tr(R.string.c_inyeccion_al_presupuesto_de_prestamos) else tr(R.string.c_presupuesto_de_prestamos_reemplazado),
                 value = com.gomezmart.app.util.CurrencyManager.format(amount, ctx),
                 colorHex = "#6366F1",
                 iconRes = android.R.drawable.ic_menu_edit

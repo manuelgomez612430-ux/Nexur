@@ -127,7 +127,7 @@ class FeaturedPromoteActivity : BaseActivity() {
 
         binding.btnPromoteProducts.setOnClickListener { openProductPicker() }
         binding.btnPromotePage.setOnClickListener {
-            openPurchaseSheet(FeaturedApi.KIND_PAGE, listOf("${uid}_$businessType"), storeName.ifBlank { "Tu página" })
+            openPurchaseSheet(FeaturedApi.KIND_PAGE, listOf("${uid}_$businessType"), storeName.ifBlank { tr(R.string.c_tu_pagina) })
         }
         binding.btnFeaturedBuyCredits.setOnClickListener { AiCreditsStoreSheet.show(this, billing) }
         binding.swipeFeatured.setOnRefreshListener { refreshAll() }
@@ -226,7 +226,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             page.status == "REMOVED" && page.review == "REJECTED" ->
                 tr(R.string.c_retirado_por_el_equipo, page.reviewReason.ifBlank { "no cumple las normas" })
             page.running -> tr(R.string.c_destacada_hasta_el, dateText(page.featuredUntil)) +
-                if (page.review == "PENDING") " · en revisión" else ""
+                if (page.review == "PENDING") tr(R.string.c_en_revision) else ""
             else -> tr(R.string.c_tu_destacado_vencio_el, dateText(page.featuredUntil))
         }
         binding.btnPromotePage.text = if (page?.running == true) "Extender destacado" else tr(R.string.c_destacar_pagina)
@@ -235,14 +235,14 @@ class FeaturedPromoteActivity : BaseActivity() {
         val activeProducts = campaigns.filter { it.kind == FeaturedApi.KIND_PRODUCT && it.running }
         binding.layoutActiveProducts.removeAllViews()
         binding.tvProductsStatus.text = if (activeProducts.isEmpty()) {
-            if (businessType == "HOTEL") "Aún no tienes habitaciones destacadas. Destaca un tipo de habitación y sal en la primera fila de todo el Mercado."
+            if (businessType == "HOTEL") tr(R.string.c_aun_no_tienes_habitaciones_destacadas_de)
             else tr(R.string.c_aun_no_tienes_productos_destacados_desta)
         } else {
             "Tienes ${activeProducts.size} destacado${if (activeProducts.size == 1) "" else "s"} activo${if (activeProducts.size == 1) "" else "s"}:"
         }
         activeProducts.take(8).forEach { c ->
             binding.layoutActiveProducts.addView(smallRow(c.photoUrl, c.name.ifBlank { "Producto" },
-                tr(R.string.c_hasta_el, dateText(c.featuredUntil), if (c.review == "PENDING") " · en revisión" else "")))
+                tr(R.string.c_hasta_el, dateText(c.featuredUntil), if (c.review == "PENDING") tr(R.string.c_en_revision) else "")))
         }
     }
 
@@ -256,7 +256,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(20))
         }
-        root.addView(text(if (businessType == "HOTEL") "Elige qué habitaciones destacar" else tr(R.string.c_elige_que_productos_destacar), 17f, bold = true))
+        root.addView(text(if (businessType == "HOTEL") tr(R.string.c_elige_que_habitaciones_destacar) else tr(R.string.c_elige_que_productos_destacar), 17f, bold = true))
         root.addView(text(tr(R.string.c_solo_aparecen_los_publicados_en_el), 12f, color = R.color.slate_500).apply { setPadding(0, dp(2), 0, dp(10)) })
         val progress = ProgressBar(this).apply { layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { gravity = Gravity.CENTER_HORIZONTAL } }
         root.addView(progress)
@@ -306,7 +306,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             progress.visibility = View.GONE
             if (items.isEmpty()) {
                 list.addView(text(
-                    if (businessType == "HOTEL") "Aún no tienes habitaciones publicadas en el Mercado. Publica un tipo de habitación con foto y precio, y vuelve aquí."
+                    if (businessType == "HOTEL") tr(R.string.c_aun_no_tienes_habitaciones_publicadas_en)
                     else tr(R.string.c_aun_no_tienes_productos_publicados_en),
                     14f, color = R.color.slate_600
                 ))
@@ -369,9 +369,9 @@ class FeaturedPromoteActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(24))
         }
-        root.addView(text(if (kind == FeaturedApi.KIND_PAGE) "Destacar página" else "Destacar $label", 17f, bold = true).apply { maxLines = 2 })
+        root.addView(text(if (kind == FeaturedApi.KIND_PAGE) tr(R.string.c_destacar_pagina) else "Destacar $label", 17f, bold = true).apply { maxLines = 2 })
         root.addView(text(
-            if (kind == FeaturedApi.KIND_PAGE) "«$label» saldrá en la fila «Destacados» de todo el Mercado."
+            if (kind == FeaturedApi.KIND_PAGE) tr(R.string.c_saldra_en_la_fila_destacados_de, label)
             else tr(R.string.c_saldra_en_la_primera_fila_del),
             12f, color = R.color.slate_500
         ).apply { setPadding(0, dp(2), 0, dp(12)) })
@@ -381,11 +381,11 @@ class FeaturedPromoteActivity : BaseActivity() {
             isSelectionRequired = true
         }
         val b7 = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            id = View.generateViewId(); text = "7 días"; setAllCaps(false)
+            id = View.generateViewId(); text = tr(R.string.c_7_dias); setAllCaps(false)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val b30 = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            id = View.generateViewId(); text = "30 días"; setAllCaps(false)
+            id = View.generateViewId(); text = tr(R.string.c_30_dias); setAllCaps(false)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         toggle.addView(b7)
@@ -428,7 +428,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             summary.text = tr(R.string.c_calculando)
             val productId = FeaturedApi.playProductFor(kind, days)
             val unitPrice = playDetails[productId]?.oneTimePurchaseOfferDetails?.formattedPrice ?: FeaturedApi.FALLBACK_PRICES[productId]
-            payPlay.text = if (targetIds.size == 1) "Pagar $unitPrice con Google Play"
+            payPlay.text = if (targetIds.size == 1) tr(R.string.c_pagar_con_google_play, unitPrice)
             else tr(R.string.c_pagar_con_google_play_c_u, unitPrice, targetIds.size)
             lifecycleScope.launch {
                 val q = FeaturedApi.quote(kind, businessType, targetIds, days)
@@ -447,7 +447,7 @@ class FeaturedPromoteActivity : BaseActivity() {
                     "\nTotal: $neededCredits créditos · Tienes $balance"
                 payCredits.visibility = if (creditsOn) View.VISIBLE else View.GONE
                 payCredits.isEnabled = creditsOn && balance >= neededCredits
-                payCredits.text = if (balance >= neededCredits) "Pagar con $neededCredits créditos"
+                payCredits.text = if (balance >= neededCredits) tr(R.string.c_pagar_con_creditos, neededCredits)
                 else tr(R.string.c_te_faltan_creditos, neededCredits - balance)
                 payPlay.visibility = if (playOn) View.VISIBLE else View.GONE
             }
@@ -501,7 +501,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             val intentId = prep.result?.optString("intentId").orEmpty()
             if (!prep.ok || intentId.isBlank()) {
                 playQueue.clear()
-                Toast.makeText(this@FeaturedPromoteActivity, prep.message.ifBlank { "No se pudo preparar la compra." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@FeaturedPromoteActivity, prep.message.ifBlank { tr(R.string.c_no_se_pudo_preparar_la_compra) }, Toast.LENGTH_LONG).show()
                 return@launch
             }
             if (billing?.launchFeaturedPurchase(this@FeaturedPromoteActivity, details, intentId) != true) {
@@ -530,7 +530,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             FeaturedPurchaseEvent.Canceled -> playQueue.clear()
             is FeaturedPurchaseEvent.Failed -> {
                 playQueue.clear()
-                Toast.makeText(this, event.message.ifBlank { "No se pudo activar el destacado." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, event.message.ifBlank { tr(R.string.c_no_se_pudo_activar_el_destacado) }, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -543,7 +543,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         val box = binding.layoutCampaignStats
         box.removeAllViews()
         if (!ok) {
-            box.addView(text(error.ifBlank { "No se pudo cargar." }, 13f, color = R.color.slate_500))
+            box.addView(text(error.ifBlank { tr(R.string.c_no_se_pudo_cargar) }, 13f, color = R.color.slate_500))
             return
         }
         if (campaigns.isEmpty()) {
@@ -558,8 +558,8 @@ class FeaturedPromoteActivity : BaseActivity() {
                 c.running -> tr(R.string.c_activo_hasta_el, dateText(c.featuredUntil))
                 else -> tr(R.string.c_vencio_el, dateText(c.featuredUntil))
             }
-            val ctr = if (c.impressions > 0) " · ${(c.clicks * 100.0 / c.impressions).let { String.format(Locale.US, "%.1f", it) }}% de clics" else ""
-            val title = (if (c.kind == FeaturedApi.KIND_PAGE) "🏪 " else "⭐ ") + c.name.ifBlank { if (c.kind == FeaturedApi.KIND_PAGE) "Tu página" else "Producto" }
+            val ctr = if (c.impressions > 0) tr(R.string.c_de_clics, (c.clicks * 100.0 / c.impressions).let { String.format(Locale.US, "%.1f", it) }) else ""
+            val title = (if (c.kind == FeaturedApi.KIND_PAGE) "🏪 " else "⭐ ") + c.name.ifBlank { if (c.kind == FeaturedApi.KIND_PAGE) tr(R.string.c_tu_pagina) else "Producto" }
             box.addView(card(c.photoUrl, title, state, "${c.impressions} vistas · ${c.clicks} clics$ctr"))
         }
     }
@@ -568,7 +568,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         fun tile(v: TextView, n: Int, label: String) { v.text = "$n\n$label" }
         if (stats == null) {
             binding.layoutTopProducts.removeAllViews()
-            binding.layoutTopProducts.addView(text(error.ifBlank { "No se pudo cargar el rendimiento." }, 13f, color = R.color.slate_500))
+            binding.layoutTopProducts.addView(text(error.ifBlank { tr(R.string.c_no_se_pudo_cargar_el_rendimiento) }, 13f, color = R.color.slate_500))
             return
         }
         tile(binding.tvStatPageVisits, stats.pageVisits, "visitas a la página")

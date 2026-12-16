@@ -349,7 +349,7 @@ class DynamicModuleManager(private val context: Context) {
                 val msg = if (errorMsg.contains("-15")) {
                     tr(com.gomezmart.app.R.string.c_para_instalar_este_modulo_adicional_la)
                 } else {
-                    errorMsg.ifEmpty { "Error al iniciar instalación desde Google Play" }
+                    errorMsg.ifEmpty { tr(com.gomezmart.app.R.string.c_error_al_iniciar_instalacion_desde_googl) }
                 }
                 onError(msg)
             }

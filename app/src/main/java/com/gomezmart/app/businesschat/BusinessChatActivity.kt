@@ -129,7 +129,7 @@ class BusinessChatActivity : BaseActivity() {
         binding.btnBizSend.isEnabled = allowed
         binding.btnBizSend.alpha = if (allowed) 1f else 0.4f
         binding.etBizReply.hint =
-            if (allowed) "Responder como el negocio" else tr(R.string.c_publica_tu_negocio_en_el_mercado)
+            if (allowed) tr(R.string.c_responder_como_el_negocio) else tr(R.string.c_publica_tu_negocio_en_el_mercado)
     }
 
     private fun showName(name: String) {

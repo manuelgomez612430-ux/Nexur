@@ -229,7 +229,7 @@ class OrderConfirmActivity : BaseActivity() {
         lifecycleScope.launch {
             val r = BuyerProfileApi.get()
             if (!r.ok) {
-                Toast.makeText(this@OrderConfirmActivity, r.message.ifBlank { "No se pudo cargar tu perfil." }, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@OrderConfirmActivity, r.message.ifBlank { tr(R.string.c_no_se_pudo_cargar_tu_perfil) }, Toast.LENGTH_LONG).show()
             }
             profile = r.value ?: profile
             loaded = r.ok
@@ -246,7 +246,7 @@ class OrderConfirmActivity : BaseActivity() {
     private suspend fun reloadOptions() {
         val r = BuyerProfileApi.orderOptions(stores.map { it.group.storeId })
         if (!r.ok) {
-            Toast.makeText(this, r.message.ifBlank { "No se pudieron cargar las formas de entrega." }, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, r.message.ifBlank { tr(R.string.c_no_se_pudieron_cargar_las_formas) }, Toast.LENGTH_LONG).show()
         }
         val byStore = r.value.orEmpty().associateBy { it.storeId }
         stores.forEach { st ->
@@ -266,7 +266,7 @@ class OrderConfirmActivity : BaseActivity() {
                 v.chipStorePickup.visibility = if (opt?.offersPickup == true) View.VISIBLE else View.GONE
                 v.chipStoreDelivery.visibility = if (opt?.offersDelivery == true) View.VISIBLE else View.GONE
                 v.chipStoreShipping.visibility = if (opt?.offersShipping == true) View.VISIBLE else View.GONE
-                v.chipStoreShipping.text = if (opt?.shipsGlobal == true) "🌎 Envío internacional" else tr(R.string.c_envio_nacional)
+                v.chipStoreShipping.text = if (opt?.shipsGlobal == true) tr(R.string.c_envio_internacional) else tr(R.string.c_envio_nacional)
                 when (st.choice) {
                     PICKUP -> v.chipStorePickup.isChecked = true
                     DELIVERY -> v.chipStoreDelivery.isChecked = true
@@ -279,7 +279,7 @@ class OrderConfirmActivity : BaseActivity() {
     }
 
     private fun storeHint(st: StoreState): String {
-        val opt = st.options ?: return if (loaded) "No pudimos ver cómo entrega esta tienda." else ""
+        val opt = st.options ?: return if (loaded) tr(R.string.c_no_pudimos_ver_como_entrega_esta) else ""
         val lines = mutableListOf<String>()
         if (!opt.anyAllowed) {
             lines.add(
@@ -327,7 +327,7 @@ class OrderConfirmActivity : BaseActivity() {
         binding.tvOrderAddressRef.text = tr(R.string.c_ref, address?.reference.orEmpty())
         binding.btnOrderChangeAddress.text = if (address == null) "Agregar" else "Cambiar"
 
-        binding.tvOrderReceiver.text = if (profile.fullName.isBlank()) "Completa tu nombre" else
+        binding.tvOrderReceiver.text = if (profile.fullName.isBlank()) tr(R.string.c_completa_tu_nombre) else
             "${profile.fullName} · ${profile.contactLabel.ifBlank { "sin contacto verificado" }}"
         val badges = mutableListOf<String>()
         if (profile.phoneVerified) badges.add("✔ Celular verificado")
@@ -366,7 +366,7 @@ class OrderConfirmActivity : BaseActivity() {
             else -> tr(R.string.c_de_pedidos_uno_por_tienda, count, stores.size)
         }
         binding.tvOrderSubtotal.text = CurrencyManager.format(subtotal, this)
-        binding.tvOrderShipping.text = CurrencyManager.format(fees, this) + if (shippingToCoordinate) " + envío a coordinar" else ""
+        binding.tvOrderShipping.text = CurrencyManager.format(fees, this) + if (shippingToCoordinate) tr(R.string.c_envio_a_coordinar) else ""
         binding.tvOrderTotal.text = CurrencyManager.format(subtotal + fees, this)
 
         val addressOk = !needsAddress || address != null
@@ -426,7 +426,7 @@ class OrderConfirmActivity : BaseActivity() {
             sending = false
             val sentIds = stores.filter { it.sent }.map { it.group.storeId }
             if (failures.isEmpty()) {
-                val msg = if (sentIds.size > 1) "¡${sentIds.size} pedidos enviados! 🎉 Cada tienda te confirmará pronto."
+                val msg = if (sentIds.size > 1) tr(R.string.c_pedidos_enviados_cada_tienda_te_confirma, sentIds.size)
                 else tr(R.string.c_pedido_enviado_el_negocio_te_confirmara)
                 com.gomezmart.app.util.AppSounds.play(this@OrderConfirmActivity, com.gomezmart.app.util.AppSounds.Sound.EXITO)
                 Toast.makeText(this@OrderConfirmActivity, msg, Toast.LENGTH_LONG).show()
@@ -443,7 +443,7 @@ class OrderConfirmActivity : BaseActivity() {
                     val detail = failures.joinToString("\n") { (st, rep) ->
                         "• ${st.group.storeName}: ${rep.message.ifBlank { "no se pudo enviar" }}"
                     }
-                    val title = if (sentIds.isEmpty()) "No se pudo enviar" else tr(R.string.c_algunos_pedidos_no_se_enviaron)
+                    val title = if (sentIds.isEmpty()) tr(R.string.c_no_se_pudo_enviar_2) else tr(R.string.c_algunos_pedidos_no_se_enviaron)
                     val head = if (sentIds.isEmpty()) "" else tr(R.string.c_se_enviaron_pedido_s_estos_quedaron, sentIds.size)
                     AlertDialog.Builder(this@OrderConfirmActivity)
                         .setTitle(title)

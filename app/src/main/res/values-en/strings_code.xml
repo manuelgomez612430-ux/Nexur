@@ -4474,4 +4474,199 @@
     <string name="c_ya_usaste_tus_pruebas_gratis_de" formatted="false">You\'ve used your **%1$s free trials** of AI queries.\n\nThe direct buttons above are still free, or activate the **Professional Plan** (%2$s queries/day) or **Business Plan** (%3$s queries/day) for voice and AI in %4$s.</string>
     <string name="c_ya_usaste_tus_pruebas_gratis_de_2" formatted="false">You\'ve used your **%1$s free trials** of Nexi.\n\nActivate the **Professional Plan** (10 queries/day) or **Business Plan** (50 queries/day) to keep managing %2$s with AI.</string>
     <string name="c_yape_plin_y_tarjeta_se_muestran">Yape, Plin and card are shown separately because they don\'t go into the drawer.</string>
+    <string name="c_0_no_se_presento">0 no-shows</string>
+    <string name="c_1_5_gb_nube_50_nexi" formatted="false">1.5 GB Cloud · 50 Nexi/day · +20% AI</string>
+    <string name="c_1_codigo_de_invitacion_activo">1 active invitation code</string>
+    <string name="c_1_dia_restante">1 day left</string>
+    <string name="c_1_foto_no_se_publico">1 photo wasn\'t published</string>
+    <string name="c_1_foto_que_aun_no_se">1 photo not uploaded yet</string>
+    <string name="c_1_foto_sin_subir">1 photo not uploaded</string>
+    <string name="c_1_pedido_espera_envio">1 order waiting to ship</string>
+    <string name="c_1_por_agotarse">1 running low</string>
+    <string name="c_1_producto_vence_en_7_dias">1 product expires in 7 days or less.</string>
+    <string name="c_1_reserva_nueva_por_confirmar">1 new booking to confirm</string>
+    <string name="c_1_salida_hoy">1 check-out today</string>
+    <string name="c_1_tipo_mas">+1 more type</string>
+    <string name="c_1_visita_esta_semana_edita_vitrina">👀 1 visit this week · Edit showcase and offers</string>
+    <string name="c_2_detalles_del_tipo">2 · Type details</string>
+    <string name="c_30_dias">30 days</string>
+    <string name="c_7_dias">7 days</string>
+    <string name="c_a_todo_el_pais_y_al">Nationwide and abroad</string>
+    <string name="c_abrir_whatsapp_para" formatted="false">Open WhatsApp for %1$s (%2$s)?</string>
+    <string name="c_activo_en_simulador">✓ Active in simulator</string>
+    <string name="c_al_ritmo_actual_se_agota_en" formatted="false">At the current pace it runs out in ~%1$s</string>
+    <string name="c_aun_no_hay_cobros_ni_prestamos">There are no collections or loans in this period yet.</string>
+    <string name="c_aun_no_hay_movimientos_en_este">There are no transactions in this period yet.</string>
+    <string name="c_aun_no_tienes_habitaciones_destacadas_de">You don\'t have featured rooms yet. Feature a room type and appear in the first row across the Marketplace.</string>
+    <string name="c_aun_no_tienes_habitaciones_publicadas_en">You don\'t have rooms published on the Marketplace yet. Publish a room type with a photo and price, and come back here.</string>
+    <string name="c_aviso_de_gomezmart">📢 GoMezMart notice</string>
+    <string name="c_aviso_de_gomezmart_2">GoMezMart notice</string>
+    <string name="c_cancelaste_este_pedido">🚫 You canceled this order</string>
+    <string name="c_capital_actual_en_marcha" formatted="false">Current capital in use: %1$s</string>
+    <string name="c_codigo_anulado">Code voided</string>
+    <string name="c_completa_tu_nombre">Complete your name</string>
+    <string name="c_con_este_abono_queda_al_dia" formatted="false">🎉 With this payment %1$s is up to date.</string>
+    <string name="c_copia_eliminada_y_espacio_liberado">Copy deleted and space freed ✅</string>
+    <string name="c_cortesia_empresarial">👑 Business Courtesy</string>
+    <string name="c_cuentas_del_bolsillo_personal_selecciona">Personal Wallet accounts (select to debit):</string>
+    <string name="c_cuota_fija_amortizada_sistema_frances_fi">Fixed amortized installment (French system / lenders)</string>
+    <string name="c_datos_para_factura">Invoice details</string>
+    <string name="c_de_clics" formatted="false">" · %1$s%% of clicks"</string>
+    <string name="c_debe_tener_9_digitos_y_empezar">Must have 9 digits and start with 9</string>
+    <string name="c_deja_de_tener_acceso_a_tu" formatted="false">You lose access to your %1$s immediately. You stay in your other businesses.</string>
+    <string name="c_descripcion_limpia_sin_fondo">Clean description without background</string>
+    <string name="c_destaca_un_producto_y_sal_primero">⭐ Feature a product and appear first on the Marketplace</string>
+    <string name="c_editar_habitacion_2">✏️ Edit room</string>
+    <string name="c_egreso_de_caja">Cash outflow</string>
+    <string name="c_el_cliente_cancelo_este_pedido">🚫 The customer canceled this order</string>
+    <string name="c_el_correo_telefono_o_usuario_ya">The email, phone or username already belongs to another registered account.</string>
+    <string name="c_elige_que_habitaciones_destacar">Choose which rooms to feature</string>
+    <string name="c_elige_tu_pais">Choose your country</string>
+    <string name="c_eliminar_registro_de_estadia">Delete stay record?</string>
+    <string name="c_empresa_casa_de_prestamos_con_ruc">Company / Lending house (with tax ID)</string>
+    <string name="c_en_la_nube">☁️ In the cloud</string>
+    <string name="c_en_revision">" · under review"</string>
+    <string name="c_entendido_3">Got it!</string>
+    <string name="c_entrega_en_el_mismo_dia">Same-day delivery</string>
+    <string name="c_envio_a_coordinar">" + shipping to be arranged"</string>
+    <string name="c_envio_internacional">🌎 International shipping</string>
+    <string name="c_envios_a_domicilio">Home delivery</string>
+    <string name="c_envios_nacionales_e_internacionales">🌎 National and international shipping</string>
+    <string name="c_envios_por_agencia_courier_a_coordinar">Shipping by agency / courier to be arranged</string>
+    <string name="c_error_al_iniciar_instalacion_desde_googl">Error starting installation from Google Play</string>
+    <string name="c_escribe_la_calle_y_el_numero">Enter the street and number</string>
+    <string name="c_escribe_tu_ciudad">Enter your city</string>
+    <string name="c_escribe_tu_distrito">Enter your district</string>
+    <string name="c_esta_pagina_todavia_no_esta_publicada">This page isn\'t published yet.</string>
+    <string name="c_evaluacion_transparente_sin_pagos_por_ad">Transparent evaluation with no upfront payments</string>
+    <string name="c_fecha_de_cobro_pago_unico">🗓️ Collection Date (Single Payment)</string>
+    <string name="c_felicidades" formatted="false">Congratulations, %1$s!</string>
+    <string name="c_fondo_de_descripcion_2">🎨 Description Background</string>
+    <string name="c_foto_principal_para_este_lote">Main photo for this batch</string>
+    <string name="c_gracias_por_confiar_en_nuestra_gestion">Thank you for trusting our professional management.</string>
+    <string name="c_gracias_tu_anuncio_se_suma_en">✅ Thanks! Your ad is added in a few seconds.</string>
+    <string name="c_guardando_y_publicando_en_el_mercado">Saving and publishing on the marketplace... 🚀✨</string>
+    <string name="c_habitacion_noche" formatted="false">• Room %1$s (%2$s) · %3$s / night%4$s</string>
+    <string name="c_he_cancelado_mi_pedido_motivo" formatted="false">🚫 I canceled my order. Reason: %1$s</string>
+    <string name="c_ingresa_el_celular">Enter the mobile number</string>
+    <string name="c_interes_simple_por_periodo_recomendado_m">Simple interest per period (recommended for microloans)</string>
+    <string name="c_invertido_al_costo">Invested (at cost)</string>
+    <string name="c_inyeccion_al_presupuesto_de_prestamos">Injection into the loan budget</string>
+    <string name="c_inyeccion_manual_de_saldo">Manual balance injection</string>
+    <string name="c_la_sena_no_puede_ser_negativa">The deposit can\'t be negative</string>
+    <string name="c_libro_de_estadias">STAY BOOK</string>
+    <string name="c_lista_para_el_mercado">✓ Ready for the Marketplace</string>
+    <string name="c_listo_paga_el" formatted="false">Done: %1$s pays on %2$s 📅</string>
+    <string name="c_listo_para_recoger_3">Ready for pickup</string>
+    <string name="c_lo_siento_el_pedido_fue_rechazado" formatted="false">🚫 Sorry, the order was rejected. Reason: %1$s</string>
+    <string name="c_logo_en_documento_a4">Logo on A4 document</string>
+    <string name="c_los_datos_ingresados_no_son_validos">The data entered isn\'t valid.</string>
+    <string name="c_marcar_como_leido_2">"✓  Mark as read"</string>
+    <string name="c_maximo_cuentas_en_este_telefono" formatted="false">Maximum %1$s accounts on this phone</string>
+    <string name="c_mensaje_de_un_cliente">Message from a customer</string>
+    <string name="c_meta_alcanzada">Goal reached!</string>
+    <string name="c_mis_tareas_y_pagos">My tasks and payments</string>
+    <string name="c_motivo_ej_aporte_de_capital">Reason (e.g. Capital contribution)</string>
+    <string name="c_no_hay_tareas_abiertas_crea_una">There are no open tasks. Create one with «New task».</string>
+    <string name="c_no_leidos_2" formatted="false">Unread (%1$s)</string>
+    <string name="c_no_pude_preparar_una_de_las">I couldn\'t prepare one of the actions; tell me the exact name and the amount or quantity.</string>
+    <string name="c_no_pudimos_ver_como_entrega_esta">We couldn\'t see how this store delivers.</string>
+    <string name="c_no_se_pudieron_cargar_las_formas">The delivery options couldn\'t be loaded.</string>
+    <string name="c_no_se_pudo_activar_el_destacado">The featured listing couldn\'t be activated.</string>
+    <string name="c_no_se_pudo_borrar_intenta_de">Couldn\'t delete. Try again.</string>
+    <string name="c_no_se_pudo_cargar">Couldn\'t load.</string>
+    <string name="c_no_se_pudo_cargar_el_rendimiento">The performance couldn\'t be loaded.</string>
+    <string name="c_no_se_pudo_cargar_tu_perfil">Your profile couldn\'t be loaded.</string>
+    <string name="c_no_se_pudo_completar">Couldn\'t complete.</string>
+    <string name="c_no_se_pudo_conectar_con_el_2" formatted="false">Couldn\'t connect to the server (code %1$s).</string>
+    <string name="c_no_se_pudo_confirmar_tu_celular">Your mobile number couldn\'t be confirmed.</string>
+    <string name="c_no_se_pudo_crear_el_codigo">The code couldn\'t be created.</string>
+    <string name="c_no_se_pudo_eliminar_la_cuenta" formatted="false">The account couldn\'t be deleted on the server (%1$s).</string>
+    <string name="c_no_se_pudo_enviar_2">Couldn\'t send</string>
+    <string name="c_no_se_pudo_guardar_intentalo_de">Couldn\'t save. Try again.</string>
+    <string name="c_no_se_pudo_guardar_la_direccion">The address couldn\'t be saved.</string>
+    <string name="c_no_se_pudo_guardar_tu_nombre">Your name couldn\'t be saved.</string>
+    <string name="c_no_se_pudo_preparar_la_compra">The purchase couldn\'t be prepared.</string>
+    <string name="c_no_se_pudo_salir_del_equipo">Couldn\'t leave the team.</string>
+    <string name="c_no_se_pudo_unir_intentalo_de">Couldn\'t join. Try again.</string>
+    <string name="c_no_se_pudo_verificar_la_identidad">The identity couldn\'t be verified with the server.</string>
+    <string name="c_nueva_modalidad_de_prestamo">➕ New Loan Type</string>
+    <string name="c_nueva_oferta_o_promocion">🔥 New offer or promotion</string>
+    <string name="c_nueva_seccion">New Section</string>
+    <string name="c_nuevo_seguidor_en_tu_pagina">⭐ New follower on your page</string>
+    <string name="c_nuevo_tipo_de_habitacion">New room type</string>
+    <string name="c_ocurrio_un_problema_al_descargar_el">There was a problem downloading the module. Check your connection and try again.</string>
+    <string name="c_pagar_con_creditos" formatted="false">Pay with %1$s credits</string>
+    <string name="c_pagar_con_google_play" formatted="false">Pay %1$s with Google Play</string>
+    <string name="c_pago_de_servicio">Service Payment</string>
+    <string name="c_para_que_los_compradores_lo_vean" formatted="false">"For buyers to see it, it still needs: %1$s.\n\n"</string>
+    <string name="c_pauso_tu_acceso_a_su_negocio" formatted="false">%1$s paused your access to their business. Ask them to reactivate it.</string>
+    <string name="c_pedida_por" formatted="false">Requested by %1$s</string>
+    <string name="c_pedidos_enviados_cada_tienda_te_confirma" formatted="false">%1$s orders sent! 🎉 Each store will confirm soon.</string>
+    <string name="c_perfil_de_comprador_borrado">Buyer profile deleted</string>
+    <string name="c_plan_basico_cortesia">✨ Basic Plan · Courtesy</string>
+    <string name="c_plan_empresarial_vip_activo">VIP Business Plan Active! 👑</string>
+    <string name="c_plan_profesional_cortesia_2">🛡️ Professional Plan · Courtesy</string>
+    <string name="c_plan_vip_cortesia">💎 VIP Plan · Courtesy</string>
+    <string name="c_politica_personalizada">Custom policy</string>
+    <string name="c_por_que_rechazas_el_pedido">Why are you rejecting the order?</string>
+    <string name="c_prestamo_cancelado_totalmente">LOAN FULLY PAID OFF! 🎯</string>
+    <string name="c_prestamo_refinanciado_en_gomezmart">Loan refinanced on GoMezMart</string>
+    <string name="c_producto_sin_nombre">Unnamed product</string>
+    <string name="c_productos_verificados_con_garantia_de_ti">Verified products with store guarantee</string>
+    <string name="c_razon_social">Company Name</string>
+    <string name="c_reacciono_a_tu_mensaje" formatted="false">Reacted %1$s to your message</string>
+    <string name="c_reportar_servicio_de_prestamos">Report loan service 🚩</string>
+    <string name="c_responder_como_el_negocio">Reply as the business</string>
+    <string name="c_retiro_en_mostrador">Counter pickup</string>
+    <string name="c_retiro_en_tienda">🏪 In-store pickup</string>
+    <string name="c_retiro_sin_costo">Free pickup</string>
+    <string name="c_revisa_tu_conexion">Check your connection</string>
+    <string name="c_ruc_del_cliente">Customer Tax ID</string>
+    <string name="c_saldo_pendiente_del_prestamo" formatted="false">Pending loan balance: %1$s</string>
+    <string name="c_saldra_en_la_fila_destacados_de" formatted="false">«%1$s» will appear in the «Featured» row across the Marketplace.</string>
+    <string name="c_se_devolvieron_los_de_fotos_no">" (the ones for failed photos were refunded)."</string>
+    <string name="c_se_eliminaran_permanentemente_todos_los" formatted="false">"All cloud data of \"%1$s\" will be permanently deleted (records, inventory/rooms/loans, settings and collaborators of this system).\n\n"</string>
+    <string name="c_se_propondra_como_base_al_abrir">It will be suggested as the base when opening the next register.</string>
+    <string name="c_se_repite_cada_dia">Repeats every day</string>
+    <string name="c_se_repite_cada_semana">Repeats every week</string>
+    <string name="c_se_requiere_al_menos_1_imagen">At least 1 encoded image is required</string>
+    <string name="c_sera_el_precio_base_del_tipo" formatted="false">It will be the base price of type %1$s</string>
+    <string name="c_sin_celular_agregalo_para_recordarle_por">No mobile number · add it to remind them via WhatsApp</string>
+    <string name="c_sin_conexion_intentalo_de_nuevo">Offline. Try again.</string>
+    <string name="c_sin_descripcion_o_notas_adicionales">No description or additional notes</string>
+    <string name="c_sin_fecha_de_pago">📅 No payment date</string>
+    <string name="c_sin_ventas_dias" formatted="false">No sales in %1$s days</string>
+    <string name="c_solo_retiro_en_tienda_gratis">In-store pickup only (free)</string>
+    <string name="c_sumado_a_la_caja">" Added to the register."</string>
+    <string name="c_te_enviamos_el_enlace_revisa_tu">We sent you the link. Check your email (spam too).</string>
+    <string name="c_te_pagara_el" formatted="false">They\'ll pay you on %1$s · %2$s</string>
+    <string name="c_te_recomendamos_anotar_el_motivo_en">"We recommend noting the reason in the closing note.\n\n"</string>
+    <string name="c_tiene_conectate_a_internet_para_que" formatted="false">"It has %1$s: connect to the internet so they upload.\n\n"</string>
+    <string name="c_tiene_los_compradores_no_pueden_ver" formatted="false">"It has %1$s: buyers can\'t see photos that are only on your phone. They upload on their own when there\'s internet.\n\n"</string>
+    <string name="c_tiene_una_nueva_novedad_disponible">There\'s a new update available</string>
+    <string name="c_tienes_un_mensaje_nuevo">You have a new message</string>
+    <string name="c_tienes_un_nuevo_comunicado_oficial">You have a new official announcement.</string>
+    <string name="c_tienes_un_regalo_pro_vip">🎁 You have a Pro/VIP Gift!</string>
+    <string name="c_tienes_una_nueva_notificacion_oficial">You have a new official notification.</string>
+    <string name="c_tipo_de_negocio_invalido" formatted="false">Invalid business type: %1$s</string>
+    <string name="c_tipo_por_asignar" formatted="false">Type %1$s (to be assigned)</string>
+    <string name="c_toca_para_abrir_tu_celebracion_con">Tap to open your celebration with Nexi and discover your benefits.</string>
+    <string name="c_toca_para_revisar">Tap to review</string>
+    <string name="c_toca_producto_para_agregar_el_primero">Tap \"Product\" to add the first one.</string>
+    <string name="c_todas_las_notificaciones_activadas">All notifications turned on 🔔</string>
+    <string name="c_todo_el_rol" formatted="false">Whole role: %1$s</string>
+    <string name="c_tu_habitacion">Your room</string>
+    <string name="c_tu_pagina">Your page</string>
+    <string name="c_ultimo_1">Last 1</string>
+    <string name="c_ultimo_abono_2" formatted="false">" · last payment %1$s"</string>
+    <string name="c_unidades_en_stock">Units in stock</string>
+    <string name="c_valor_si_vendes_todo">Value if you sell everything</string>
+    <string name="c_vende_por_semana" formatted="false">" · sells %1$s per week"</string>
+    <string name="c_venta_rapida_3">Quick sale</string>
+    <string name="c_ver_planes_para_renovar">See plans to renew</string>
+    <string name="c_ver_todos_2">See all ›</string>
+    <string name="c_y_se_programo_el_proximo_ciclo">" and the next cycle was scheduled"</string>
+    <string name="c_ya_te_debe_este_fiado_se" formatted="false">They already owe you %1$s. This credit sale will be added to their account.</string>
+    <string name="c_zona_de_cobertura_local">Local coverage area</string>
 </resources>

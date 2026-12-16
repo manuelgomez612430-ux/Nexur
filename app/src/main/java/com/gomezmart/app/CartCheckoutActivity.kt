@@ -90,7 +90,7 @@ class CartCheckoutActivity : BaseActivity() {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid
             val groups = CartManager.groups().filter { it.storeId.isNotBlank() && it.storeId != myUid }
             if (groups.isEmpty()) {
-                val msg = if (CartManager.getItems().isEmpty()) "El carrito está vacío" else tr(R.string.c_no_puedes_pedir_en_tu_propio)
+                val msg = if (CartManager.getItems().isEmpty()) tr(R.string.c_el_carrito_esta_vacio) else tr(R.string.c_no_puedes_pedir_en_tu_propio)
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -126,7 +126,7 @@ class CartCheckoutActivity : BaseActivity() {
                 r.ok -> buyerProfileForWhatsAppLauncher.launch(
                     com.gomezmart.app.buyer.BuyerProfileActivity.intent(this@CartCheckoutActivity)
                 )
-                else -> Toast.makeText(this@CartCheckoutActivity, r.message.ifBlank { "Revisa tu conexión" }, Toast.LENGTH_SHORT).show()
+                else -> Toast.makeText(this@CartCheckoutActivity, r.message.ifBlank { tr(R.string.c_revisa_tu_conexion) }, Toast.LENGTH_SHORT).show()
             }
         }
     }

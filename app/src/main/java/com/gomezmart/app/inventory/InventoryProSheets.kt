@@ -168,7 +168,7 @@ object InventoryProSheets {
                 val sub = when (line.status) {
                     InventoryInsights.Status.AGOTADO -> "Agotado"
                     else -> "Quedan ${line.stock}" + (line.daysLeft?.let { " · ~${InventoryInsights.daysLabel(it)}" } ?: "")
-                } + (if (line.perWeek >= 0.5) " · vende ${Math.round(line.perWeek)} por semana" else "")
+                } + (if (line.perWeek >= 0.5) tr(R.string.c_vende_por_semana, Math.round(line.perWeek)) else "")
                 col.addView(ui.text(sub, 12f, InventoryLabels.C.MUTED))
                 row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 val tvCost = ui.text("", 12f, InventoryLabels.C.MUTED)
