@@ -582,6 +582,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             val outcome = NexiActionExecutor.execute(ctx, action)
+            if (outcome.success) NexiUsageTracker.record(ctx, NexiUsageTracker.Event.ACTION_DONE, action.type.name)
             if (!isAdded || _binding == null) return@launch
 
             characterAnimator?.setThinkingMode(false)
@@ -700,6 +701,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             b.cardNexiUndoAction.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = NexiActionExecutor.executeUndo(ctx, currentToken.id)
+                if (res.success) NexiUsageTracker.record(ctx, NexiUsageTracker.Event.ACTION_UNDONE)
                 if (!isAdded || _binding == null) return@launch
                 applyOutcomeToUi(ctx, res)
             }
@@ -1834,9 +1836,13 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             } else {
                 // Solo se cobra cuando Nexi respondió bien y usó la IA (las respuestas locales son gratis).
                 // Una tarea cuenta 1 aunque haya pedido herramientas o encadene varias acciones.
+                NexiUsageTracker.record(context, if (response.usedAi) NexiUsageTracker.Event.AI_QUERY else NexiUsageTracker.Event.LOCAL_ANSWER)
                 if (response.usedAi) {
                     if (payWithCredit) {
-                        viewLifecycleOwner.lifecycleScope.launch { NexiQuotaManager.chargeCreditForTask(context) }
+                        val appCtx = context.applicationContext
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            if (NexiQuotaManager.chargeCreditForTask(appCtx)) NexiUsageTracker.record(appCtx, NexiUsageTracker.Event.PAID_TASK)
+                        }
                     } else {
                         NexiQuotaManager.consumeQuery(context)
                     }

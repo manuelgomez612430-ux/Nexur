@@ -95,6 +95,20 @@ const LEDGER_TYPES = Object.freeze({
 /** Nexi: 1 crédito por tarea con IA cuando ya no queda cuota diaria del plan; tope diario de seguridad. */
 const NEXI_COST = 1;
 const NEXI_DAILY_PAID_TASKS = 150;
+/** Por defecto 1 crédito paga 5 tareas de Nexi (editable en app_config/nexi_pricing). */
+const NEXI_TASKS_PER_CREDIT = 5;
+
+/** Tarifa de Nexi saneada: apagada salvo enabled === true; límites para no regalar ni cobrar de más. */
+function normalizeNexiPricing(raw) {
+  const d = raw && typeof raw === "object" ? raw : {};
+  const per = Number.isFinite(Number(d.tasksPerCredit)) ? Math.floor(Number(d.tasksPerCredit)) : NEXI_TASKS_PER_CREDIT;
+  const daily = Number.isFinite(Number(d.dailyPaidTasks)) ? Math.floor(Number(d.dailyPaidTasks)) : NEXI_DAILY_PAID_TASKS;
+  return {
+    enabled: d.enabled === true,
+    tasksPerCredit: Math.min(Math.max(per, 1), 50),
+    dailyPaidTasks: Math.min(Math.max(daily, 1), 500),
+  };
+}
 
 /** Precio de lista en soles de cada pack (para el ingreso bruto estimado del panel). */
 const PACK_PRICES_PEN = Object.freeze({ ai_credits_30: 10, ai_credits_90: 25, ai_credits_210: 55 });
@@ -421,8 +435,19 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     });
   }
 
+  /** Tarifa de Nexi editable sin publicar app: app_config/nexi_pricing. */
+  async function readNexiPricing() {
+    try {
+      const snap = await db.collection("app_config").doc("nexi_pricing").get();
+      return normalizeNexiPricing(snap.exists ? snap.data() : null);
+    } catch (_) {
+      return normalizeNexiPricing(null);
+    }
+  }
+
   /**
-   * Cobra NEXI_COST créditos por una tarea de Nexi con IA (cuando el plan ya no tiene cuota diaria).
+   * Cobra una tarea de Nexi con IA cuando el plan ya no tiene cuota diaria. 1 crédito paga
+   * `tasksPerCredit` tareas. Apagado mientras app_config/nexi_pricing.enabled no sea true.
    * Idempotente por requestId: reintentar la misma tarea no cobra dos veces.
    */
   async function spendForNexi(uid, requestId) {
@@ -430,6 +455,8 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
       throw new AiCreditsError("INVALID_REQUEST", "Solicitud inválida.");
     }
+    const pricing = await readNexiPricing();
+    if (!pricing.enabled) return { ok: false, code: "DISABLED" };
     const ts = now();
     const day = dayKey(ts);
     const uRef = db.collection("ai_usage").doc(`${uid}_nexi_${day}`);
@@ -439,8 +466,16 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const wallet = wSnap.exists ? wSnap.data() || {} : {};
       if (lSnap.exists) return { ok: true, alreadyCharged: true, wallet: walletView(wallet) };
       const used = uSnap.exists ? toInt((uSnap.data() || {}).count) : 0;
-      if (used >= NEXI_DAILY_PAID_TASKS) {
-        return { ok: false, code: "DAILY_LIMIT", dailyUsed: used, dailyLimit: NEXI_DAILY_PAID_TASKS, wallet: walletView(wallet) };
+      if (used >= pricing.dailyPaidTasks) {
+        return { ok: false, code: "DAILY_LIMIT", dailyUsed: used, dailyLimit: pricing.dailyPaidTasks, wallet: walletView(wallet) };
+      }
+      // 1 crédito paga un bloque de `tasksPerCredit` tareas: si quedan tareas prepagadas no se cobra.
+      const prepaid = toInt(wallet.nexiPrepaidTasks);
+      if (prepaid > 0) {
+        tx.set(walletRef(uid), { uid, nexiPrepaidTasks: prepaid - 1, updatedAt: ts }, { merge: true });
+        tx.set(uRef, { uid, feature: "nexi", day, count: used + 1, updatedAt: ts }, { merge: true });
+        tx.set(lRef, { uid, type: "NEXI_PREPAID", requestId: id, createdAt: ts });
+        return { ok: true, charged: 0, prepaidLeft: prepaid - 1, wallet: walletView(wallet) };
       }
       const spend = computeSpend(wallet, NEXI_COST);
       if (!spend.ok) return { ok: false, code: "INSUFFICIENT_CREDITS", wallet: walletView(wallet) };
@@ -451,7 +486,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         purchasedCredits: before.purchasedCredits - spend.fromPurchased,
       };
       const after = walletView(next);
-      tx.set(walletRef(uid), { uid, ...next, updatedAt: ts }, { merge: true });
+      tx.set(walletRef(uid), { uid, ...next, nexiPrepaidTasks: pricing.tasksPerCredit - 1, updatedAt: ts }, { merge: true });
       tx.set(uRef, { uid, feature: "nexi", day, count: used + 1, updatedAt: ts }, { merge: true });
       tx.set(
         lRef,
@@ -460,7 +495,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
           rewardDelta: -spend.fromReward,
         })
       );
-      return { ok: true, wallet: after };
+      return { ok: true, charged: NEXI_COST, prepaidLeft: pricing.tasksPerCredit - 1, wallet: after };
     });
   }
 
@@ -1100,6 +1135,8 @@ module.exports = {
   STUDIO_DAILY_GENERATIONS,
   NEXI_COST,
   NEXI_DAILY_PAID_TASKS,
+  NEXI_TASKS_PER_CREDIT,
+  normalizeNexiPricing,
   LEDGER_TYPES,
   PACK_PRICES_PEN,
   VERTEX_COST_PER_PHOTO_USD,

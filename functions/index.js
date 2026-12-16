@@ -3093,6 +3093,30 @@ exports.spendNexiCredit = onCall({ region: "us-central1" }, async (request) => {
 });
 
 /**
+ * Métricas de uso de Nexi (functions/nexiUsage.js): la app reporta los contadores del día y el
+ * panel ve el resumen. Solo escribe el servidor (nexi_usage no tiene reglas de escritura).
+ */
+const nexiUsageLib = require("./nexiUsage");
+let nexiUsageService = null;
+function getNexiUsage() {
+  if (!nexiUsageService) nexiUsageService = nexiUsageLib.createNexiUsage({ db: admin.firestore() });
+  return nexiUsageService;
+}
+
+exports.reportNexiUsage = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+  if (request.auth.token?.firebase?.sign_in_provider === "anonymous") return { ok: false, code: "GUEST" };
+  if (isRateLimited(`nexiUsage:${uid}`)) return { ok: false, code: "RATE_LIMITED" };
+  return getNexiUsage().report(uid, request.data || {});
+});
+
+exports.adminNexiUsageSummary = onCall({ region: "us-central1" }, async (request) => {
+  await assertSuperAdmin(request);
+  return getNexiUsage().adminSummary(request.data?.days);
+});
+
+/**
  * Créditos IA por anuncios (functions/adRewards.js): callback de verificación del lado del servidor
  * (SSV) de AdMob. Google llama por GET con la recompensa firmada; solo aquí se suman los anuncios
  * vistos y, cada `viewsPerCredit`, 1 crédito. La app nunca acredita por su cuenta.

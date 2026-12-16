@@ -598,18 +598,33 @@ test("5 planes: subida en mismo ciclo (BASIC -> PRO -> BUSINESS -> VIP) y bonos 
   assert.equal(computePackCredits("ai_credits_90", 1, "VIP").bonusPercent, 0);
 });
 
-test("Nexi: cobra 1 crédito por tarea, idempotente por requestId y falla sin saldo", async () => {
+test("Nexi: apagado por defecto; 1 crédito paga un bloque de tareas, idempotente y sin saldo falla", async () => {
   const { db, credits } = setup();
+  const off = await credits.spendForNexi(UID, "nexiTask0000");
+  assert.equal(off.code, "DISABLED");
+  db.store.set("app_config/nexi_pricing", { enabled: true, tasksPerCredit: 3 });
   const none = await credits.spendForNexi(UID, "nexiTask0001");
   assert.equal(none.ok, false);
   assert.equal(none.code, "INSUFFICIENT_CREDITS");
   db.store.set(`ai_wallets/${UID}`, { planCredits: 1, purchasedCredits: 5 });
   const r = await credits.spendForNexi(UID, "nexiTask0002");
   assert.equal(r.ok, true);
+  assert.equal(r.charged, 1);
   assert.equal(r.wallet.total, 5);
   assert.equal(r.wallet.planCredits, 0);
   const again = await credits.spendForNexi(UID, "nexiTask0002");
   assert.equal(again.alreadyCharged, true);
-  assert.equal(again.wallet.total, 5);
+  // Las 2 tareas siguientes ya están pagadas; la 4.ª cobra otro crédito.
+  assert.equal((await credits.spendForNexi(UID, "nexiTask0003")).charged, 0);
+  assert.equal((await credits.spendForNexi(UID, "nexiTask0004")).charged, 0);
+  const fourth = await credits.spendForNexi(UID, "nexiTask0005");
+  assert.equal(fourth.charged, 1);
+  assert.equal(fourth.wallet.total, 4);
   await assert.rejects(() => credits.spendForNexi(UID, "x"));
+});
+
+test("Nexi: tarifa saneada", () => {
+  const { normalizeNexiPricing } = require("../aiCredits");
+  assert.deepEqual(normalizeNexiPricing(null), { enabled: false, tasksPerCredit: 5, dailyPaidTasks: 150 });
+  assert.deepEqual(normalizeNexiPricing({ enabled: "true", tasksPerCredit: 0, dailyPaidTasks: 9999 }), { enabled: false, tasksPerCredit: 1, dailyPaidTasks: 500 });
 });
