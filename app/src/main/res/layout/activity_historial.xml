@@ -27,14 +27,14 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 app:tint="?attr/colorOnSurface"
-                android:contentDescription="Regresar" />
+                android:contentDescription="@string/l_regresar" />
 
             <TextView
                 android:id="@+id/tvHistorialTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Historial de Análisis"
+                android:text="@string/l_historial_de_analisis"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface"
@@ -48,7 +48,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_more"
                 app:tint="?attr/colorOnSurface"
-                android:contentDescription="Opciones" />
+                android:contentDescription="@string/l_opciones" />
         </LinearLayout>
 
         <!-- Barra de Búsqueda -->
@@ -65,7 +65,7 @@
                 android:id="@+id/etSearchHistorial"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Buscar por nombre o categoría"
+                android:hint="@string/l_buscar_por_nombre_o_categoria"
                 android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -89,7 +89,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos"
+                    android:text="@string/l_todos_2"
                     android:checked="true" />
 
                 <com.google.android.material.chip.Chip
@@ -97,98 +97,98 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Abarrotes" />
+                    android:text="@string/l_abarrotes" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipAlimentos"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Alimentos" />
+                    android:text="@string/l_alimentos" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipBelleza"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Belleza" />
+                    android:text="@string/l_belleza" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipCalzado"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Calzado" />
+                    android:text="@string/l_calzado" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipElectronica"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Electrónica" />
+                    android:text="@string/l_electronica" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipFarmacia"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Farmacia" />
+                    android:text="@string/l_farmacia" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipFerreteria"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ferretería" />
+                    android:text="@string/l_ferreteria" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipHogar"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hogar" />
+                    android:text="@string/l_hogar" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipJugueteria"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Juguetería" />
+                    android:text="@string/l_jugueteria" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipLibreria"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Librería" />
+                    android:text="@string/l_libreria" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipMascotas"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Mascotas" />
+                    android:text="@string/l_mascotas" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipRegalos"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Regalos" />
+                    android:text="@string/l_regalos" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipRepuestos"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Repuestos" />
+                    android:text="@string/l_repuestos" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipRopa"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ropa" />
+                    android:text="@string/l_ropa" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
@@ -216,7 +216,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No se encontraron registros"
+                    android:text="@string/l_no_se_encontraron_registros"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="16sp" />
             </LinearLayout>

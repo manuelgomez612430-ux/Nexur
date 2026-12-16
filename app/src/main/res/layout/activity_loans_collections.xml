@@ -19,7 +19,7 @@
                 android:id="@+id/toolbarCollections"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Cobros del Día"
+                app:title="@string/l_cobros_del_dia"
                 app:titleTextColor="@color/slate_900"
                 app:navigationIcon="@android:drawable/ic_menu_revert"
                 app:navigationIconTint="@color/slate_900" />
@@ -34,7 +34,7 @@
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@android:drawable/stat_sys_download_done"
-                android:contentDescription="Estado de sincronización"
+                android:contentDescription="@string/l_estado_de_sincronizacion"
                 app:tint="@color/slate_400" />
         </FrameLayout>
     </com.google.android.material.appbar.AppBarLayout>
@@ -60,7 +60,7 @@
                 android:padding="4dp"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp"
-                android:hint="Buscar cliente..."
+                android:hint="@string/l_buscar_cliente"
                 app:startIconDrawable="@android:drawable/ic_menu_search"
                 app:endIconMode="clear_text">
                 <com.google.android.material.textfield.TextInputEditText
@@ -89,7 +89,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TOTAL POR COBRAR HOY"
+                    android:text="@string/l_total_por_cobrar_hoy"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:textColor="#B0FFFFFF"

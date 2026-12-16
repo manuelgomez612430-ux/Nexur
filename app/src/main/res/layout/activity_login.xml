@@ -57,7 +57,7 @@
                             android:scaleY="1.15"
                             android:src="@drawable/logotipo_con_fondo_de_gomezmart"
                             android:scaleType="centerCrop"
-                            android:contentDescription="Logo GoMezMart" />
+                            android:contentDescription="@string/l_logo_gomezmart" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView
@@ -65,7 +65,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="10dp"
-                        android:text="GoMezMart"
+                        android:text="@string/l_gomezmart"
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:textColor="@color/white"
@@ -82,7 +82,7 @@
                         android:background="@drawable/bg_login_glass_pill"
                         android:paddingHorizontal="11dp"
                         android:paddingVertical="5dp"
-                        android:text="🌐 ES"
+                        android:text="@string/l_es"
                         android:textColor="#E0E7FF"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -96,7 +96,7 @@
                         android:background="@drawable/bg_login_glass_pill"
                         android:paddingHorizontal="11dp"
                         android:paddingVertical="5dp"
-                        android:text="🇵🇪 PEN"
+                        android:text="@string/l_pen"
                         android:textColor="#E0E7FF"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -137,7 +137,7 @@
                             android:layout_gravity="center"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Nexi tu asistente de bienvenida" />
+                            android:contentDescription="@string/l_nexi_tu_asistente_de_bienvenida" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -174,7 +174,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="NEXI"
+                                android:text="@string/l_nexi"
                                 android:textColor="@color/purple_700"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -466,13 +466,13 @@
                                         android:layout_height="24dp"
                                         android:src="@drawable/ic_google_g"
                                         android:scaleType="fitCenter"
-                                        android:contentDescription="Google" />
+                                        android:contentDescription="@string/l_google" />
 
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="10dp"
-                                        android:text="Google"
+                                        android:text="@string/l_google"
                                         android:textColor="@color/slate_800"
                                         android:textSize="14sp"
                                         android:textStyle="bold" />
@@ -507,7 +507,7 @@
                                         android:layout_height="19dp"
                                         android:src="@drawable/ic_login_guest"
                                         android:scaleType="fitCenter"
-                                        android:contentDescription="Modo Invitado" />
+                                        android:contentDescription="@string/l_modo_invitado" />
 
                                     <TextView
                                         android:layout_width="wrap_content"
@@ -542,7 +542,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Entrar con una cuenta guardada"
+                    android:text="@string/l_entrar_con_una_cuenta_guardada"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700"

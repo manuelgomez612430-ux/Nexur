@@ -23,7 +23,7 @@
                 android:id="@+id/tvAccountDialogTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Registrar Cuenta 💳"
+                android:text="@string/l_registrar_cuenta"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface"
@@ -33,7 +33,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1. ¿A qué origen pertenece esta cuenta?"
+                android:text="@string/l_1_a_que_origen_pertenece_esta"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -54,7 +54,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="💼 Presupuesto (Negocio)"
+                    android:text="@string/l_presupuesto_negocio"
                     android:textSize="11sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -63,7 +63,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="👤 Bolsillo Personal"
+                    android:text="@string/l_bolsillo_personal_2"
                     android:textSize="11sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -71,7 +71,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2. Elige rápido el tipo o entidad:"
+                android:text="@string/l_2_elige_rapido_el_tipo_o"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -93,7 +93,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="💵 Efectivo"
+                        android:text="@string/l_efectivo_2"
                         android:textSize="12sp"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="10dp" />
@@ -103,7 +103,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="📱 Yape"
+                        android:text="@string/l_yape"
                         android:textSize="12sp"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="10dp" />
@@ -113,7 +113,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="⚡ Plin"
+                        android:text="@string/l_plin"
                         android:textSize="12sp"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="10dp" />
@@ -123,7 +123,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="🟦 BCP"
+                        android:text="@string/l_bcp"
                         android:textSize="12sp"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="10dp" />
@@ -133,7 +133,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="🔷 BBVA"
+                        android:text="@string/l_bbva"
                         android:textSize="12sp"
                         android:layout_marginEnd="6dp"
                         app:cornerRadius="10dp" />
@@ -143,7 +143,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
-                        android:text="🟩 Interbank"
+                        android:text="@string/l_interbank"
                         android:textSize="12sp"
                         app:cornerRadius="10dp" />
                 </LinearLayout>
@@ -154,7 +154,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nombre de la cuenta (Ej. Yape Principal, Caja)"
+                android:hint="@string/l_nombre_de_la_cuenta_ej_yape"
                 android:layout_marginBottom="12dp"
                 app:cornerRadius="12dp">
                 <com.google.android.material.textfield.TextInputEditText
@@ -171,7 +171,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Entidad (Ej. BCP, BBVA, Yape, Efectivo)"
+                android:hint="@string/l_entidad_ej_bcp_bbva_yape_efectivo"
                 android:layout_marginBottom="12dp"
                 app:cornerRadius="12dp">
                 <com.google.android.material.textfield.TextInputEditText
@@ -188,7 +188,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Número / celular / referencia (opcional)"
+                android:hint="@string/l_numero_celular_referencia_opcional"
                 android:layout_marginBottom="12dp"
                 app:cornerRadius="12dp">
                 <com.google.android.material.textfield.TextInputEditText
@@ -205,7 +205,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Saldo disponible ahora (S/)"
+                android:hint="@string/l_saldo_disponible_ahora_s"
                 app:prefixText="S/ "
                 android:layout_marginBottom="20dp"
                 app:cornerRadius="12dp">
@@ -230,7 +230,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.button.MaterialButton
@@ -238,7 +238,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Guardar Cuenta"
+                    android:text="@string/l_guardar_cuenta"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/purple_600" />
             </LinearLayout>

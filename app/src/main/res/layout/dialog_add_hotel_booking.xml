@@ -40,7 +40,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nueva Reserva"
+                        android:text="@string/l_nueva_reserva"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -48,7 +48,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Agenda la habitación y asegura la llegada del huésped."
+                        android:text="@string/l_agenda_la_habitacion_y_asegura_la"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="2dp" />
@@ -64,14 +64,14 @@
                     android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400"
-                    android:contentDescription="Cerrar" />
+                    android:contentDescription="@string/l_cerrar" />
             </LinearLayout>
 
             <!-- 1. HABITACIÓN A ASIGNAR -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HABITACIÓN A RESERVAR"
+                android:text="@string/l_habitacion_a_reservar"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -108,7 +108,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FECHA DE LLEGADA (CHECK-IN)"
+                android:text="@string/l_fecha_de_llegada_check_in"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -130,7 +130,7 @@
                     android:layout_height="38dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:text="📅 Hoy"
+                    android:text="@string/l_hoy_3"
                     android:textSize="11.5sp"
                     android:textColor="@color/purple_700"
                     app:backgroundTint="@color/purple_100"
@@ -146,7 +146,7 @@
                     android:layout_height="38dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:text="☀️ Mañana"
+                    android:text="@string/l_manana"
                     android:textSize="11.5sp"
                     android:textColor="@color/slate_700"
                     app:backgroundTint="@color/slate_100"
@@ -161,7 +161,7 @@
                     android:layout_width="0dp"
                     android:layout_height="38dp"
                     android:layout_weight="1"
-                    android:text="🗓️ Calendario"
+                    android:text="@string/l_calendario"
                     android:textSize="11.5sp"
                     android:textColor="@color/slate_700"
                     app:backgroundTint="@color/slate_100"
@@ -208,7 +208,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Fecha de Entrada"
+                                android:text="@string/l_fecha_de_entrada"
                                 android:textSize="10.5sp"
                                 android:textColor="@color/slate_500" />
 
@@ -249,7 +249,7 @@
                                 android:id="@+id/tvNightsBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1 Noche"
+                                android:text="@string/l_1_noche_2"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/purple_800"
@@ -284,7 +284,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
-                            android:text="1 Noche"
+                            android:text="@string/l_1_noche_2"
                             android:textAlignment="center"
                             android:textSize="11sp"
                             android:textColor="@color/purple_700"
@@ -299,7 +299,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
-                            android:text="2 Noches"
+                            android:text="@string/l_2_noches"
                             android:textAlignment="center"
                             android:textSize="11sp"
                             android:textColor="@color/slate_700"
@@ -315,7 +315,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
-                            android:text="3 Noches"
+                            android:text="@string/l_3_noches"
                             android:textAlignment="center"
                             android:textSize="11sp"
                             android:textColor="@color/slate_700"
@@ -330,7 +330,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="+ Más"
+                            android:text="@string/l_mas"
                             android:textAlignment="center"
                             android:textSize="11sp"
                             android:textColor="@color/slate_700"
@@ -356,7 +356,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="DATOS DEL HUÉSPED"
+                android:text="@string/l_datos_del_huesped"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -370,7 +370,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nombre completo del huésped *"
+                android:hint="@string/l_nombre_completo_del_huesped"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -404,7 +404,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:hint="DNI / Pasaporte"
+                    android:hint="@string/l_dni_pasaporte"
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxCornerRadiusBottomStart="16dp"
                     app:boxCornerRadiusTopEnd="16dp"
@@ -431,7 +431,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
-                    android:hint="Celular (WhatsApp)"
+                    android:hint="@string/l_celular_whatsapp"
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxCornerRadiusBottomStart="16dp"
                     app:boxCornerRadiusTopEnd="16dp"
@@ -458,7 +458,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Procedencia o ciudad (Opcional)"
+                android:hint="@string/l_procedencia_o_ciudad_opcional"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -481,7 +481,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TARIFA Y ADELANTO"
+                android:text="@string/l_tarifa_y_adelanto"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -515,7 +515,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Total Estadía Estimado:"
+                            android:text="@string/l_total_estadia_estimado"
                             android:textSize="13sp"
                             android:textColor="@color/slate_700" />
 
@@ -541,7 +541,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Adelanto / Seña recibida:"
+                            android:text="@string/l_adelanto_sena_recibida"
                             android:textSize="12.5sp"
                             android:textColor="@color/slate_600" />
 
@@ -571,7 +571,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Saldo pendiente a pagar al llegar:"
+                            android:text="@string/l_saldo_pendiente_a_pagar_al_llegar"
                             android:textSize="11.5sp"
                             android:textColor="@color/slate_500" />
 
@@ -594,7 +594,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:hint="Notas o pedidos (Ej: Cama adicional, llega tarde)"
+                android:hint="@string/l_notas_o_pedidos_ej_cama_adicional"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -625,7 +625,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="@color/slate_600"
                     android:textSize="14sp"
                     android:layout_marginEnd="8dp" />
@@ -635,7 +635,7 @@
                     style="@style/Widget.Material3.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="Confirmar Reserva"
+                    android:text="@string/l_confirmar_reserva"
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     android:textStyle="bold"

@@ -22,7 +22,7 @@
             android:layout_height="120dp"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="12dp"
-            android:contentDescription="Logo GoMezMart"
+            android:contentDescription="@string/l_logo_gomezmart"
             android:scaleType="fitCenter"
             android:src="@drawable/gomezmart_logo" />
 
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Verificando tus datos y sistemas..."
+                android:text="@string/l_verificando_tus_datos_y_sistemas"
                 android:textColor="@color/purple_700"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -54,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Sincronizando tu perfil y entornos activos"
+                android:text="@string/l_sincronizando_tu_perfil_y_entornos_activ"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -89,7 +89,7 @@
                         android:id="@+id/ivUserPhotoInline"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="Foto de perfil"
+                        android:contentDescription="@string/l_foto_de_perfil"
                         android:scaleType="centerCrop"
                         android:src="@drawable/gomezmart_icon" />
                 </com.google.android.material.card.MaterialCardView>
@@ -108,7 +108,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Usuario GoMezMart"
+                        android:text="@string/l_usuario_gomezmart"
                         android:textColor="@color/slate_900"
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
@@ -119,7 +119,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="usuario@email.com"
+                        android:text="@string/l_usuario_email_com"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
 
@@ -133,7 +133,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="🛒 COMPRADOR"
+                        android:text="@string/l_comprador"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -145,7 +145,7 @@
                     android:layout_height="38dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="10dp"
-                    android:text="Salir"
+                    android:text="@string/l_salir"
                     android:textColor="@color/red_600"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
@@ -166,7 +166,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_horizontal"
-                    android:text="¿A dónde quieres ir?"
+                    android:text="@string/l_a_donde_quieres_ir"
                     android:textColor="@color/slate_900"
                     android:textSize="22sp"
                     android:textStyle="bold" />
@@ -177,7 +177,7 @@
                     android:layout_marginTop="2dp"
                     android:layout_marginBottom="18dp"
                     android:gravity="center_horizontal"
-                    android:text="Entra al Mercado o abre uno de tus sistemas"
+                    android:text="@string/l_entra_al_mercado_o_abre_uno"
                     android:textColor="@color/slate_500"
                     android:textSize="13.5sp" />
 
@@ -223,7 +223,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Explorar el Mercado"
+                                android:text="@string/l_explorar_el_mercado"
                                 android:textColor="@color/slate_900"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -232,7 +232,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:text="Tiendas, pedidos, favoritos y mensajes"
+                                android:text="@string/l_tiendas_pedidos_favoritos_y_mensajes"
                                 android:textColor="@color/slate_600"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -244,7 +244,7 @@
                             android:backgroundTint="@color/purple_600"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="6dp"
-                            android:text="Ir ➔"
+                            android:text="@string/l_ir"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -265,7 +265,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
                         android:letterSpacing="0.06"
-                        android:text="TUS SISTEMAS ACTIVOS"
+                        android:text="@string/l_tus_sistemas_activos"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -291,7 +291,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
                         android:letterSpacing="0.06"
-                        android:text="EQUIPOS DONDE COLABORAS"
+                        android:text="@string/l_equipos_donde_colaboras"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -310,7 +310,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Unirme a un equipo con código"
+                    android:text="@string/l_unirme_a_un_equipo_con_codigo"
                     app:icon="@android:drawable/ic_input_add"
                     app:cornerRadius="14dp" />
 
@@ -328,7 +328,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
-                        android:text="EXPLORAR OTROS SISTEMAS"
+                        android:text="@string/l_explorar_otros_sistemas"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -338,7 +338,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:layout_marginBottom="10dp"
-                        android:text="Prueba sin cambiar tu perfil ni guardar nada hasta crear tu primer registro"
+                        android:text="@string/l_prueba_sin_cambiar_tu_perfil_ni"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
 
@@ -366,7 +366,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Antes de continuar..."
+                android:text="@string/l_antes_de_continuar"
                 android:textAlignment="center"
                 android:textColor="@color/slate_900"
                 android:textSize="22sp"
@@ -379,7 +379,7 @@
                 android:layout_marginBottom="24dp"
                 android:lineSpacingExtra="2dp"
                 android:paddingHorizontal="16dp"
-                android:text="Elige cómo deseas empezar en GoMezMart. Podrás cambiar entre el Mercado y los sistemas en cualquier momento."
+                android:text="@string/l_elige_como_deseas_empezar_en_gomezmart"
                 android:textAlignment="center"
                 android:textColor="@color/slate_500"
                 android:textSize="13sp" />
@@ -422,7 +422,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Gestionar mi Negocio"
+                            android:text="@string/l_gestionar_mi_negocio"
                             android:textColor="@color/slate_900"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -430,7 +430,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Vende, presta y controla tus gastos"
+                            android:text="@string/l_vende_presta_y_controla_tus_gastos"
                             android:textColor="@color/slate_500"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -475,7 +475,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Comprar en Tiendas"
+                            android:text="@string/l_comprar_en_tiendas"
                             android:textColor="@color/slate_900"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -483,7 +483,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Explora productos y haz tus pedidos"
+                            android:text="@string/l_explora_productos_y_haz_tus_pedidos"
                             android:textColor="@color/slate_500"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -498,7 +498,7 @@
                 android:layout_height="54dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp"
-                android:text="⬅️ VOLVER A MIS DATOS DE PERFIL"
+                android:text="@string/l_volver_a_mis_datos_de_perfil"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -512,7 +512,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="6dp"
-            android:text="GoMezMart · Acceso anticipado"
+            android:text="@string/l_gomezmart_acceso_anticipado"
             android:textColor="@color/slate_400"
             android:textSize="11sp" />
 

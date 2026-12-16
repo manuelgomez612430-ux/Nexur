@@ -21,7 +21,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Seleccionar Entorno 🏢"
+            android:text="@string/l_seleccionar_entorno"
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -29,7 +29,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Elige el sistema al que deseas acceder ahora"
+            android:text="@string/l_elige_el_sistema_al_que_deseas"
             android:textSize="14sp"
             android:textColor="@color/slate_500"
             android:layout_marginTop="2dp"
@@ -84,7 +84,7 @@
                         android:id="@+id/tvUserDialogName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Usuario GoMezMart"
+                        android:text="@string/l_usuario_gomezmart"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -93,7 +93,7 @@
                         android:id="@+id/tvUserDialogEmail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="usuario@email.com"
+                        android:text="@string/l_usuario_email_com"
                         android:textSize="12sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -101,7 +101,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Mercado 🛒"
+                    android:text="@string/l_mercado_2"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_600"
@@ -127,7 +127,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="➕ AÑADIR NUEVO SISTEMA"
+            android:text="@string/l_anadir_nuevo_sistema"
             android:textStyle="bold"
             android:textSize="12sp"
             app:cornerRadius="16dp" />
@@ -140,7 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
-            android:text="❌ Cancelar / Cambiar de Cuenta"
+            android:text="@string/l_cancelar_cambiar_de_cuenta"
             android:textColor="@color/red_600"
             android:textSize="13sp" />
 

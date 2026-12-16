@@ -27,7 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Registrar Gasto"
+                android:text="@string/l_registrar_gasto_2"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -35,7 +35,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Crea categorías y anota tus gastos"
+                android:text="@string/l_crea_categorias_y_anota_tus_gastos"
                 android:textSize="14sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="4dp" />
@@ -47,7 +47,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:hint="Escriba o elija una Categoría"
+                android:hint="@string/l_escriba_o_elija_una_categoria"
                 app:startIconDrawable="@android:drawable/ic_menu_sort_by_size">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -64,7 +64,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Concepto o detalle (Opcional)"
+                android:hint="@string/l_concepto_o_detalle_opcional"
                 app:startIconDrawable="@android:drawable/ic_menu_edit"
                 app:endIconMode="clear_text">
 
@@ -83,7 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Monto a gastar"
+                android:hint="@string/l_monto_a_gastar"
                 app:prefixText="S/ "
                 app:prefixTextColor="?attr/colorPrimary"
                 app:endIconMode="clear_text">
@@ -105,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Cuenta / Banco de origen"
+                android:hint="@string/l_cuenta_banco_de_origen"
                 app:startIconDrawable="@android:drawable/ic_menu_agenda">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -133,7 +133,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
@@ -141,7 +141,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Guardar Gasto"
+            android:text="@string/l_guardar_gasto"
             app:cornerRadius="12dp"
             app:backgroundTint="@color/red_600" />
     </LinearLayout>

@@ -17,7 +17,7 @@
             android:id="@+id/toolbarHistory"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Historial de navegación"
+            app:title="@string/l_historial_de_navegacion"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_900" />
@@ -52,7 +52,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Aún no tienes historial"
+            android:text="@string/l_aun_no_tienes_historial"
             android:textColor="@color/slate_500"
             android:textSize="16sp"
             android:layout_marginTop="16dp" />

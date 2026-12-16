@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="Sincronización con la nube"
+            android:text="@string/l_sincronizacion_con_la_nube"
             android:textColor="@color/slate_900"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -51,7 +51,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:gravity="center"
-            android:text="Nexi recupera tu historial en orden y lo guarda en tu teléfono"
+            android:text="@string/l_nexi_recupera_tu_historial_en_orden"
             android:textColor="@color/slate_500"
             android:textSize="12sp" />
 
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
-                android:text="¡Hola! Voy a revisar tus conversaciones en la nube, ordenarlas por fecha y dejarlas listas en tu dispositivo."
+                android:text="@string/l_hola_voy_a_revisar_tus_conversaciones"
                 android:textColor="@color/slate_800"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -91,7 +91,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Listo para iniciar..."
+                android:text="@string/l_listo_para_iniciar"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -158,7 +158,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Chats"
+                        android:text="@string/l_chats"
                         android:textColor="@color/slate_600"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -194,7 +194,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Mensajes"
+                        android:text="@string/l_mensajes"
                         android:textColor="@color/slate_600"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -230,7 +230,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fotos"
+                        android:text="@string/l_fotos"
                         android:textColor="@color/slate_600"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -244,7 +244,7 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="18dp"
-            android:text="Sincronizar con la nube"
+            android:text="@string/l_sincronizar_con_la_nube"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="14sp"
@@ -258,7 +258,7 @@
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:layout_marginTop="4dp"
-            android:text="Cerrar"
+            android:text="@string/l_cerrar"
             android:textAllCaps="false"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />

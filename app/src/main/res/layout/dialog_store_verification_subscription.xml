@@ -38,7 +38,7 @@
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:layout_marginEnd="10dp"
-                android:contentDescription="GoMezMart Planes"
+                android:contentDescription="@string/l_gomezmart_planes"
                 android:src="@drawable/ic_verified_official" />
 
             <LinearLayout
@@ -51,7 +51,7 @@
                     android:id="@+id/tvSubscriptionDialogTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Elige tu plan GoMezMart"
+                    android:text="@string/l_elige_tu_plan_gomezmart"
                     android:textColor="@color/slate_900"
                     android:textSize="18.5sp"
                     android:textStyle="bold" />
@@ -61,7 +61,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Sistemas base gratis. Mejora para ampliar nube, equipo e IA."
+                    android:text="@string/l_sistemas_base_gratis_mejora_para_ampliar"
                     android:textColor="@color/slate_500"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -72,7 +72,7 @@
                 android:layout_height="36dp"
                 android:layout_marginStart="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 android:src="@drawable/ic_close_rounded_24"
                 app:tint="@color/slate_400" />
         </LinearLayout>
@@ -108,7 +108,7 @@
                         android:id="@+id/tvFreePlanTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Plan Gratis · S/ 0"
+                        android:text="@string/l_plan_gratis_s_0"
                         android:textColor="@color/slate_800"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -118,7 +118,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Local · 20 MB nube · Tickets internos"
+                        android:text="@string/l_local_20_mb_nube_tickets_internos"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -132,7 +132,7 @@
                     android:includeFontPadding="false"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:text="PLAN ACTUAL"
+                    android:text="@string/l_plan_actual"
                     android:textColor="@color/slate_700"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
@@ -184,7 +184,7 @@
                             android:includeFontPadding="false"
                             android:paddingHorizontal="7dp"
                             android:paddingVertical="3dp"
-                            android:text="INICIO"
+                            android:text="@string/l_inicio_2"
                             android:textColor="@color/emerald_700"
                             android:textSize="9sp"
                             android:textStyle="bold" />
@@ -210,7 +210,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
-                        android:text="Básico"
+                        android:text="@string/l_basico"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -222,7 +222,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 19.90 / mes"
+                        android:text="@string/l_s_19_90_mes"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -234,7 +234,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="150 MB · Logo propio · 15 IA"
+                        android:text="@string/l_150_mb_logo_propio_15_ia"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -277,7 +277,7 @@
                             android:includeFontPadding="false"
                             android:paddingHorizontal="7dp"
                             android:paddingVertical="3dp"
-                            android:text="POPULAR"
+                            android:text="@string/l_popular"
                             android:textColor="#1D4ED8"
                             android:textSize="9sp"
                             android:textStyle="bold" />
@@ -303,7 +303,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
-                        android:text="Profesional"
+                        android:text="@string/l_profesional"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -315,7 +315,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 29.90 / mes"
+                        android:text="@string/l_s_29_90_mes"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -327,7 +327,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="500 MB · 2 colab · Sync · 40 IA"
+                        android:text="@string/l_500_mb_2_colab_sync_40"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -379,7 +379,7 @@
                             android:includeFontPadding="false"
                             android:paddingHorizontal="7dp"
                             android:paddingVertical="3dp"
-                            android:text="RECOMENDADO"
+                            android:text="@string/l_recomendado"
                             android:textColor="#92400E"
                             android:textSize="9sp"
                             android:textStyle="bold" />
@@ -404,7 +404,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
-                        android:text="👑 Empresarial"
+                        android:text="@string/l_empresarial"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -416,7 +416,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 89.90 / mes"
+                        android:text="@string/l_s_89_90_mes"
                         android:textColor="@color/amber_700"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -428,7 +428,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="1.5 GB · 5 colab · 100 IA"
+                        android:text="@string/l_1_5_gb_5_colab_100"
                         android:textColor="@color/slate_700"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -471,7 +471,7 @@
                             android:includeFontPadding="false"
                             android:paddingHorizontal="7dp"
                             android:paddingVertical="3dp"
-                            android:text="ALTO VOLUMEN"
+                            android:text="@string/l_alto_volumen"
                             android:textColor="@color/purple_700"
                             android:textSize="9sp"
                             android:textStyle="bold" />
@@ -497,7 +497,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
-                        android:text="💎 VIP"
+                        android:text="@string/l_vip_2"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -509,7 +509,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 179.90 / mes"
+                        android:text="@string/l_s_179_90_mes"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -521,7 +521,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="5 GB · 15 colab · 250 IA"
+                        android:text="@string/l_5_gb_15_colab_250_ia"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -551,7 +551,7 @@
                     android:id="@+id/tvSelectedPlanHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Incluido en Plan Empresarial"
+                    android:text="@string/l_incluido_en_plan_empresarial"
                     android:textColor="@color/slate_900"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -577,7 +577,7 @@
                         android:lineSpacingExtra="2dp"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="7dp"
-                        android:text="✨ 100 créditos IA/mes · 1.5 GB nube"
+                        android:text="@string/l_100_creditos_ia_mes_1_5"
                         android:textColor="#92400E"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -609,7 +609,7 @@
                             android:id="@+id/tvBenefit1Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Tickets y comprobantes internos con tu logo"
+                            android:text="@string/l_tickets_y_comprobantes_internos_con_tu"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -619,7 +619,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Tickets de venta con tu marca. Facturación electrónica SUNAT: próximamente."
+                            android:text="@string/l_tickets_de_venta_con_tu_marca"
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -652,7 +652,7 @@
                             android:id="@+id/tvBenefit2Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Marcos Empresariales"
+                            android:text="@string/l_marcos_empresariales"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -662,7 +662,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
+                            android:text="@string/l_marcos_exclusivos_para_tu_logo_y"
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -695,7 +695,7 @@
                             android:id="@+id/tvBenefit3Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Hasta 5 colaboradores en tiempo real"
+                            android:text="@string/l_hasta_5_colaboradores_en_tiempo_real"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -705,7 +705,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Sincronización instantánea de ventas, caja e inventario."
+                            android:text="@string/l_sincronizacion_instantanea_de_ventas_caj"
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -738,7 +738,7 @@
                             android:id="@+id/tvBenefit4Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="1.5 GB en la Nube + Logo propio en tickets"
+                            android:text="@string/l_1_5_gb_en_la_nube"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -748,7 +748,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Amplio respaldo para catálogo, galerías y Mi ticketera con tu marca."
+                            android:text="@string/l_amplio_respaldo_para_catalogo_galerias_y"
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -789,7 +789,7 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="☁️ Tu nube actual (Plan Gratuito)"
+                        android:text="@string/l_tu_nube_actual_plan_gratuito"
                         android:textColor="@color/slate_700"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -799,7 +799,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="1.2 MB / 20 MB"
+                        android:text="@string/l_1_2_mb_20_mb"
                         android:textColor="@color/slate_900"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -821,7 +821,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Espacio usado por tu catálogo, galerías y respaldo en línea."
+                    android:text="@string/l_espacio_usado_por_tu_catalogo_galerias"
                     android:textColor="@color/slate_500"
                     android:textSize="10.5sp"
                     android:visibility="gone" />
@@ -836,7 +836,7 @@
             android:layout_marginTop="13dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="👑 Activar Plan Empresarial · S/ 89.90/mes"
+            android:text="@string/l_activar_plan_empresarial_s_89_90"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="14.5sp"
@@ -851,7 +851,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Facturación mensual segura con Google Play · Cancela cuando quieras"
+            android:text="@string/l_facturacion_mensual_segura_con_google_pl"
             android:textColor="@color/slate_500"
             android:textSize="11sp" />
 

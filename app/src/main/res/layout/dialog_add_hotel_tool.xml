@@ -39,7 +39,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Registrar Activo o Herramienta"
+                        android:text="@string/l_registrar_activo_o_herramienta"
                         android:textSize="19sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -47,7 +47,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Controla la vida útil y ubicación de tus equipos."
+                        android:text="@string/l_controla_la_vida_util_y_ubicacion"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="2dp" />
@@ -63,14 +63,14 @@
                     android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400"
-                    android:contentDescription="Cerrar" />
+                    android:contentDescription="@string/l_cerrar" />
             </LinearLayout>
 
             <!-- PLANTILLAS RÁPIDAS (1 TOQUE) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PLANTILLAS RÁPIDAS (1 TOQUE)"
+                android:text="@string/l_plantillas_rapidas_1_toque"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -95,7 +95,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛏️ Sábanas"
+                        android:text="@string/l_sabanas"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -108,7 +108,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛁 Toallas"
+                        android:text="@string/l_toallas"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -121,7 +121,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🧹 Aspiradora"
+                        android:text="@string/l_aspiradora"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -134,7 +134,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📺 TV / Control"
+                        android:text="@string/l_tv_control"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -147,7 +147,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🔧 Herramienta"
+                        android:text="@string/l_herramienta"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -164,7 +164,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:hint="Nombre del Activo (Ej: Aspiradora, Sábanas)"
+                android:hint="@string/l_nombre_del_activo_ej_aspiradora_sabanas"
                 app:startIconDrawable="@android:drawable/ic_menu_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -189,7 +189,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Código Único (Ej: ASP-001)"
+                    android:hint="@string/l_codigo_unico_ej_asp_001"
                     app:startIconDrawable="@android:drawable/ic_menu_agenda">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -206,7 +206,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="52dp"
                     android:layout_marginStart="8dp"
-                    android:text="⚡ Auto"
+                    android:text="@string/l_auto"
                     android:textSize="12sp"
                     android:textColor="@color/purple_700"
                     app:backgroundTint="@color/purple_50"
@@ -215,14 +215,14 @@
                     app:iconTint="@color/purple_700"
                     app:iconGravity="textStart"
                     app:iconPadding="4dp"
-                    android:contentDescription="Generar código automático" />
+                    android:contentDescription="@string/l_generar_codigo_automatico" />
             </LinearLayout>
 
             <!-- VIDA ÚTIL ESTIMADA CON CHIPS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="VIDA ÚTIL ESTIMADA"
+                android:text="@string/l_vida_util_estimada"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -242,7 +242,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="♾️ Ilimitada"
+                    android:text="@string/l_ilimitada"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -250,7 +250,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="6 Meses"
+                    android:text="@string/l_6_meses"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -258,7 +258,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1 Año"
+                    android:text="@string/l_1_ano"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -266,7 +266,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2 Años"
+                    android:text="@string/l_2_anos"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -274,7 +274,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⚙️ Personalizar"
+                    android:text="@string/l_personalizar"
                     android:textSize="12sp" />
             </com.google.android.material.chip.ChipGroup>
 
@@ -293,7 +293,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Meses"
+                    android:hint="@string/l_meses"
                     android:layout_marginEnd="6dp"
                     app:startIconDrawable="@android:drawable/ic_menu_recent_history">
 
@@ -311,7 +311,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Días"
+                    android:hint="@string/l_dias"
                     android:layout_marginStart="6dp">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -347,7 +347,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="✓ Vida útil ilimitada (Sin fecha de vencimiento)"
+                    android:text="@string/l_vida_util_ilimitada_sin_fecha_de"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700" />
@@ -357,7 +357,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="UBICACIÓN / ASIGNACIÓN (OPCIONAL)"
+                android:text="@string/l_ubicacion_asignacion_opcional"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -376,7 +376,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📦 Almacén Central"
+                    android:text="@string/l_almacen_central"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -384,7 +384,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1️⃣ Piso 1"
+                    android:text="@string/l_1_piso_1"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -392,7 +392,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2️⃣ Piso 2"
+                    android:text="@string/l_2_piso_2"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -400,7 +400,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🛎️ Recepción"
+                    android:text="@string/l_recepcion"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -408,7 +408,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🏨 Uso General"
+                    android:text="@string/l_uso_general"
                     android:textSize="12sp" />
             </com.google.android.material.chip.ChipGroup>
 
@@ -425,7 +425,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="@color/slate_500" />
 
                 <com.google.android.material.button.MaterialButton
@@ -433,7 +433,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="12dp"
-                    android:text="Registrar Activo"
+                    android:text="@string/l_registrar_activo"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="22dp"

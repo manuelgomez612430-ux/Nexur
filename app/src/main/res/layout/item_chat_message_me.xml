@@ -55,7 +55,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:text="Reenviado"
+                        android:text="@string/l_reenviado"
                         android:textColor="#E9D5FF"
                         android:textSize="11sp"
                         android:textStyle="italic" />
@@ -97,7 +97,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Tú"
+                                android:text="@string/l_tu"
                                 android:textColor="@color/white"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -120,7 +120,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="2dp"
-                    android:text="Mensaje enviado"
+                    android:text="@string/l_mensaje_enviado"
                     android:textColor="@color/white"
                     android:textSize="14sp" />
 
@@ -137,7 +137,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="4dp"
-                        android:text="Editado ·"
+                        android:text="@string/l_editado"
                         android:textColor="#E9D5FF"
                         android:textSize="10sp"
                         android:textStyle="italic"
@@ -156,7 +156,7 @@
                         android:layout_width="16dp"
                         android:layout_height="14dp"
                         android:layout_marginStart="4dp"
-                        android:contentDescription="Estado del mensaje"
+                        android:contentDescription="@string/l_estado_del_mensaje"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_msg_status_clock" />
                 </LinearLayout>

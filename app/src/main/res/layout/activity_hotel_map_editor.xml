@@ -31,7 +31,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Editor - Piso 1"
+                    android:text="@string/l_editor_piso_1"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900"
                     android:textSize="15sp" />
@@ -71,7 +71,7 @@
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Guardar"
+                    android:text="@string/l_guardar"
                     android:textSize="12sp"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/emerald_600"
@@ -211,7 +211,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:text="HERRAMIENTAS"
+                    android:text="@string/l_herramientas"
                     android:textStyle="bold"
                     android:textColor="@color/white"
                     android:textSize="15sp"
@@ -269,9 +269,9 @@
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:paddingBottom="4dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Grosor" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/slate_500" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_grosor" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/slate_500" />
                         <com.google.android.material.slider.Slider android:id="@+id/sliderThickness" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:valueFrom="2.0" android:valueTo="40.0" android:stepSize="2.0" app:labelBehavior="gone" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnToggleHollow" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Relleno" android:textSize="11sp" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnToggleHollow" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_relleno" android:textSize="11sp" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -280,7 +280,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="40dp"
                         android:layout_marginTop="4dp"
-                        android:text="Sincronizar entre pisos"
+                        android:text="@string/l_sincronizar_entre_pisos"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         app:icon="@android:drawable/ic_popup_sync"
@@ -294,7 +294,7 @@
                         android:layout_height="48dp"
                         android:layout_marginTop="4dp"
                         android:layout_marginBottom="8dp"
-                        android:text="Duplicar como nueva habitación"
+                        android:text="@string/l_duplicar_como_nueva_habitacion"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         app:icon="@android:drawable/ic_menu_add"
@@ -327,7 +327,7 @@
                                 android:text="🖍️"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pared" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_pared" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
                     </LinearLayout>
 
                     <!-- Cuarto -->
@@ -346,7 +346,7 @@
                                 android:text="🏨"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Cuarto" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_cuarto" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
                     </LinearLayout>
 
                     <!-- Puerta -->
@@ -365,7 +365,7 @@
                                 android:text="🚪"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Puerta" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_puerta" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
                     </LinearLayout>
 
                     <!-- Rotar -->
@@ -384,7 +384,7 @@
                                 android:text="🔄"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Rotar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_rotar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
                     </LinearLayout>
 
                     <!-- Lado L/R -->
@@ -403,7 +403,7 @@
                                 android:text="↔️"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lado L/R" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/sky_600"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_lado_l_r" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/sky_600"/>
                     </LinearLayout>
 
                     <!-- Abrir In/Out -->
@@ -422,7 +422,7 @@
                                 android:text="🔃"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Abrir In/Out" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/sky_600"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_abrir_in_out" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/sky_600"/>
                     </LinearLayout>
 
                     <!-- Duplicar -->
@@ -441,7 +441,7 @@
                                 android:text="📑"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Duplicar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_duplicar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="@color/slate_700" />
                     </LinearLayout>
 
                     <!-- Borrar -->
@@ -460,7 +460,7 @@
                                 android:text="🗑️"
                                 android:textSize="24sp" />
                         </com.google.android.material.card.MaterialCardView>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Borrar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="#DC2626" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_borrar" android:textSize="11sp" android:textStyle="bold" android:layout_marginTop="4dp" android:textColor="#DC2626" />
                     </LinearLayout>
 
                 </GridLayout>

@@ -19,7 +19,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="?attr/actionBarSize"
-            app:title="Mis Sistemas de Gestión"
+            app:title="@string/l_mis_sistemas_de_gestion"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -38,7 +38,7 @@
                 android:id="@+id/tvSubtitleMyBusinesses"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Selecciona un sistema para trabajar o añade uno nuevo para expandir tu negocio."
+                android:text="@string/l_selecciona_un_sistema_para_trabajar_o"
                 android:textColor="@color/slate_500"
                 android:textSize="14sp"
                 android:layout_marginBottom="16dp" />
@@ -50,7 +50,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Buscar negocio o colaboración..."
+                android:hint="@string/l_buscar_negocio_o_colaboracion"
                 app:startIconDrawable="@android:drawable/ic_menu_search"
                 app:endIconMode="clear_text"
                 app:boxCornerRadiusTopStart="16dp"
@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
                 android:layout_marginTop="16dp"
-                android:text="➕ AÑADIR NUEVO SISTEMA"
+                android:text="@string/l_anadir_nuevo_sistema"
                 android:textStyle="bold"
                 app:cornerRadius="16dp" />
 
@@ -91,7 +91,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_marginTop="24dp"
-                android:text="Omitir, ir al Mercado en Línea"
+                android:text="@string/l_omitir_ir_al_mercado_en_linea"
                 android:textColor="@color/slate_400"
                 android:textSize="13sp"
                 android:visibility="gone" />

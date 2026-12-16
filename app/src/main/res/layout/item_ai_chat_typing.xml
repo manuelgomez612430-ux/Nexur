@@ -75,7 +75,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Nexi está pensando"
+                android:text="@string/l_nexi_esta_pensando"
                 android:textColor="#7C3AED"
                 android:textSize="12sp"
                 android:textStyle="bold"

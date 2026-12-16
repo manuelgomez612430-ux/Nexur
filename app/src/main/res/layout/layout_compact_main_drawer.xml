@@ -42,7 +42,7 @@
                         android:id="@+id/ivDrawerBusinessLogo"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="Logo del negocio"
+                        android:contentDescription="@string/l_logo_del_negocio"
                         android:padding="4dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/logotipo_de_gomezmart" />
@@ -75,7 +75,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="GoMezMart"
+                    android:text="@string/l_gomezmart"
                     android:textColor="@color/white"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -92,7 +92,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="2dp"
-                    android:text="Sistema · Productos"
+                    android:text="@string/l_sistema_productos"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -104,7 +104,7 @@
                 android:layout_height="36dp"
                 android:background="@drawable/bg_announcement_close_glass"
                 android:clickable="true"
-                android:contentDescription="Sincronizar datos"
+                android:contentDescription="@string/l_sincronizar_datos"
                 android:focusable="true"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
@@ -154,7 +154,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Mi cuenta de colaborador"
+                    android:text="@string/l_mi_cuenta_de_colaborador"
                     android:textColor="@color/white"
                     android:textSize="12sp" />
 
@@ -192,7 +192,7 @@
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="10dp"
                 android:letterSpacing="0.06"
-                android:text="HERRAMIENTAS RÁPIDAS"
+                android:text="@string/l_herramientas_rapidas"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -245,7 +245,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Asistente Nexi"
+                    android:text="@string/l_asistente_nexi"
                     android:textColor="@color/slate_800"
                     android:textSize="13.5sp" />
 
@@ -288,7 +288,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Equipo"
+                    android:text="@string/l_equipo"
                     android:textColor="@color/slate_800"
                     android:textSize="13.5sp" />
 
@@ -332,7 +332,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Tareas y pagos del equipo"
+                    android:text="@string/l_tareas_y_pagos_del_equipo"
                     android:textColor="@color/slate_800"
                     android:textSize="13.5sp" />
 
@@ -374,7 +374,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Ajustes de Cuenta"
+                    android:text="@string/l_ajustes_de_cuenta"
                     android:textColor="@color/slate_800"
                     android:textSize="13.5sp" />
 
@@ -416,7 +416,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Reportar un problema"
+                    android:text="@string/l_reportar_un_problema"
                     android:textColor="@color/slate_800"
                     android:textSize="13.5sp" />
 
@@ -462,14 +462,14 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_marginEnd="12dp"
-                android:contentDescription="Cambiar de cuenta"
+                android:contentDescription="@string/l_cambiar_de_cuenta"
                 android:src="@drawable/ic_switch_account_24"
                 app:tint="@color/purple_700" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cambiar de cuenta"
+                android:text="@string/l_cambiar_de_cuenta"
                 android:textColor="@color/slate_800"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
@@ -493,14 +493,14 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_marginEnd="12dp"
-                android:contentDescription="Cerrar sesión"
+                android:contentDescription="@string/l_cerrar_sesion_3"
                 android:src="@drawable/ic_door_exit_24"
                 app:tint="@color/red_600" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cerrar Sesión"
+                android:text="@string/l_cerrar_sesion"
                 android:textColor="@color/red_600"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />

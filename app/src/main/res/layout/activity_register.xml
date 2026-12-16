@@ -56,7 +56,7 @@
                 android:background="@drawable/bg_login_glass_pill"
                 android:paddingHorizontal="11dp"
                 android:paddingVertical="5dp"
-                android:text="🇵🇪 PEN"
+                android:text="@string/l_pen"
                 android:textColor="@color/white"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -74,7 +74,7 @@
                 android:background="@drawable/bg_login_glass_pill"
                 android:paddingHorizontal="11dp"
                 android:paddingVertical="5dp"
-                android:text="🌐 ES"
+                android:text="@string/l_es"
                 android:textColor="@color/white"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -236,7 +236,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/register_hint_phone"
-                            app:helperText="Opcional. Puedes continuar sin ingresar un número."
+                            app:helperText="@string/l_opcional_puedes_continuar_sin_ingresar_u"
                             android:layout_marginBottom="12dp"
                             app:startIconDrawable="@android:drawable/stat_sys_phone_call"
                             app:cornerRadius="16dp">
@@ -352,7 +352,7 @@
                                             android:id="@+id/tvConfirmFullName"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
-                                            android:text="Nombre Completo"
+                                            android:text="@string/l_nombre_completo"
                                             android:textColor="@color/slate_900"
                                             android:textSize="16sp"
                                             android:textStyle="bold" />
@@ -361,7 +361,7 @@
                                             android:id="@+id/tvConfirmEmail"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
-                                            android:text="correo@ejemplo.com"
+                                            android:text="@string/l_correo_ejemplo_com"
                                             android:textColor="@color/slate_600"
                                             android:textSize="13sp" />
                                     </LinearLayout>
@@ -377,7 +377,7 @@
                                     android:id="@+id/tvConfirmPhone"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="📱 Celular: No especificado (Opcional)"
+                                    android:text="@string/l_celular_no_especificado_opcional"
                                     android:textColor="@color/slate_600"
                                     android:textSize="13sp" />
 
@@ -386,7 +386,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
-                                    android:text="🪪 DNI: No especificado (Opcional)"
+                                    android:text="@string/l_dni_no_especificado_opcional"
                                     android:textColor="@color/slate_600"
                                     android:textSize="13sp"
                                     android:visibility="gone" />

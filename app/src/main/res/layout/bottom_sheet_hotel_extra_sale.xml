@@ -56,7 +56,7 @@
                         android:id="@+id/tvSaleSheetTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Cargar Producto a Cuenta"
+                        android:text="@string/l_cargar_producto_a_cuenta"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -65,7 +65,7 @@
                         android:id="@+id/tvSaleSheetSubtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Se sumará al saldo de la habitación o huésped"
+                        android:text="@string/l_se_sumara_al_saldo_de_la"
                         android:textSize="12sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -75,7 +75,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_500" />
             </LinearLayout>
@@ -99,7 +99,7 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="🥤 Del catálogo"
+                    android:text="@string/l_del_catalogo"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp" />
@@ -112,7 +112,7 @@
                     android:layout_weight="1"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="✏️ Cargo manual"
+                    android:text="@string/l_cargo_manual"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp" />
@@ -131,7 +131,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Concepto (Ej: Lavandería, Cama extra)"
+                    android:hint="@string/l_concepto_ej_lavanderia_cama_extra"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -151,7 +151,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Monto"
+                    android:hint="@string/l_monto"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -170,7 +170,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="16dp"
-                    android:text="Registrar cargo manual"
+                    android:text="@string/l_registrar_cargo_manual"
                     android:textStyle="bold"
                     app:backgroundTint="@color/emerald_600"
                     app:cornerRadius="16dp" />
@@ -203,7 +203,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="Buscar producto o código..."
+                            android:hint="@string/l_buscar_producto_o_codigo"
                             app:boxCornerRadiusTopStart="14dp"
                             app:boxCornerRadiusTopEnd="14dp"
                             app:boxCornerRadiusBottomStart="14dp"
@@ -225,7 +225,7 @@
                             android:layout_marginStart="8dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="QR"
+                            android:text="@string/l_qr"
                             android:textStyle="bold"
                             android:textColor="@color/emerald_800"
                             app:icon="@drawable/ic_qr_code_24"
@@ -255,7 +255,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🥤 Aún no tienes productos registrados"
+                            android:text="@string/l_aun_no_tienes_productos_registrados"
                             android:textStyle="bold"
                             android:textSize="14sp"
                             android:textColor="@color/slate_800" />
@@ -265,7 +265,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:gravity="center"
-                            android:text="Agrega gaseosas, agua, cepillos o snacks en Tienda / Extras para venderlos rápido."
+                            android:text="@string/l_agrega_gaseosas_agua_cepillos_o_snacks"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
 
@@ -275,7 +275,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="40dp"
                             android:layout_marginTop="12dp"
-                            android:text="+ Agregar primer producto"
+                            android:text="@string/l_agregar_primer_producto"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
@@ -343,7 +343,7 @@
                                     android:id="@+id/tvSelectedProductName"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="Inca Kola 500ml"
+                                    android:text="@string/l_inca_kola_500ml"
                                     android:textSize="15sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_900" />
@@ -352,7 +352,7 @@
                                     android:id="@+id/tvSelectedProductPriceStock"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="S/ 5.00 c/u · Stock: 12"
+                                    android:text="@string/l_s_5_00_c_u_stock"
                                     android:textSize="12sp"
                                     android:textColor="@color/emerald_800"
                                     android:layout_marginTop="2dp" />
@@ -365,7 +365,7 @@
                                 android:layout_height="34dp"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="8dp"
-                                android:text="Cambiar"
+                                android:text="@string/l_cambiar_3"
                                 android:textSize="12sp"
                                 android:textColor="@color/emerald_700" />
                         </LinearLayout>
@@ -381,7 +381,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Cantidad:"
+                                android:text="@string/l_cantidad"
                                 android:textSize="13sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_700" />
@@ -449,7 +449,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Sin stock disponible"
+                            android:text="@string/l_sin_stock_disponible"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/red_600"
@@ -469,7 +469,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="¿A qué habitación o huésped se cargará?"
+                        android:text="@string/l_a_que_habitacion_o_huesped_se"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_800"
@@ -480,7 +480,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="Buscar por N° habitación o nombre..."
+                        android:hint="@string/l_buscar_por_n_habitacion_o_nombre"
                         app:boxCornerRadiusTopStart="14dp"
                         app:boxCornerRadiusTopEnd="14dp"
                         app:boxCornerRadiusBottomStart="14dp"
@@ -507,7 +507,7 @@
                         android:layout_height="wrap_content"
                         android:padding="14dp"
                         android:gravity="center"
-                        android:text="No hay habitaciones ocupadas en este momento para cargar consumos."
+                        android:text="@string/l_no_hay_habitaciones_ocupadas_en_este"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:visibility="gone" />
@@ -519,7 +519,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="16dp"
-                    android:text="Cargar a cuenta"
+                    android:text="@string/l_cargar_a_cuenta"
                     android:textStyle="bold"
                     android:visibility="gone"
                     app:backgroundTint="@color/emerald_600"

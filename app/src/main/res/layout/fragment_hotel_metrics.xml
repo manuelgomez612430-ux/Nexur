@@ -16,7 +16,7 @@
             android:id="@+id/toolbarMetrics"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Rendimiento y Metas"
+            app:title="@string/l_rendimiento_y_metas"
             app:titleTextColor="@color/slate_900" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -50,26 +50,26 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hoy"
+                        android:text="@string/l_hoy_2"
                         android:checked="true" />
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipYesterday"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ayer" />
+                        android:text="@string/l_ayer" />
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipMonth"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Este Mes" />
+                        android:text="@string/l_este_mes_2" />
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipCustom"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Elegir Fecha"
+                        android:text="@string/l_elegir_fecha"
                         app:chipIcon="@android:drawable/ic_menu_my_calendar" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
@@ -103,7 +103,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🎯 META MENSUAL"
+                            android:text="@string/l_meta_mensual"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_600"
@@ -115,7 +115,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:text="• Noviembre"
+                            android:text="@string/l_noviembre"
                             android:textSize="11sp"
                             android:textColor="@color/slate_400" />
 
@@ -123,7 +123,7 @@
                             android:id="@+id/btnSetGoal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="✏️ Fijar Meta"
+                            android:text="@string/l_fijar_meta"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_600"
@@ -167,7 +167,7 @@
                                 android:layout_weight="1"
                                 android:layout_marginStart="6dp"
                                 android:layout_marginBottom="3dp"
-                                android:text="de S/ 0.00"
+                                android:text="@string/l_de_s_0_00"
                                 android:textSize="13sp"
                                 android:textColor="@color/slate_400" />
 
@@ -197,7 +197,7 @@
                             android:id="@+id/tvGoalMotivational"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="🌟 Te faltan S/ 0.00 para alcanzar tu objetivo del mes"
+                            android:text="@string/l_te_faltan_s_0_00_para"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -216,7 +216,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No se estableció ninguna meta este mes"
+                            android:text="@string/l_no_se_establecio_ninguna_meta_este"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_700"
@@ -225,7 +225,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Define un objetivo de ingresos mensual para medir el avance de tu hotel."
+                            android:text="@string/l_define_un_objetivo_de_ingresos_mensual"
                             android:textSize="12sp"
                             android:textColor="@color/slate_400"
                             android:gravity="center"
@@ -235,7 +235,7 @@
                             android:id="@+id/btnSetGoalEmpty"
                             android:layout_width="wrap_content"
                             android:layout_height="42dp"
-                            android:text="🎯 Establecer Meta Mensual"
+                            android:text="@string/l_establecer_meta_mensual"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/white"
@@ -288,7 +288,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ocupación"
+                            android:text="@string/l_ocupacion"
                             android:textSize="11sp"
                             android:textColor="@color/slate_500"
                             android:layout_marginTop="1dp" />
@@ -329,7 +329,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Noches"
+                            android:text="@string/l_noches"
                             android:textSize="11sp"
                             android:textColor="@color/slate_500"
                             android:layout_marginTop="1dp" />
@@ -370,7 +370,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Por Cobrar"
+                            android:text="@string/l_por_cobrar"
                             android:textSize="11sp"
                             android:textColor="@color/slate_500"
                             android:layout_marginTop="1dp" />
@@ -406,7 +406,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="UTILIDAD NETA"
+                            android:text="@string/l_utilidad_neta_2"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_400"
@@ -416,7 +416,7 @@
                             android:id="@+id/tvProfitMarginBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="100% Margen"
+                            android:text="@string/l_100_margen"
                             android:textColor="@color/emerald_700"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -456,7 +456,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="↗ INGRESOS"
+                                android:text="@string/l_ingresos"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/emerald_600" />
@@ -481,7 +481,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="↘ GASTOS"
+                                android:text="@string/l_gastos_2"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/red_600" />
@@ -520,7 +520,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="COMPARATIVA FINANCIERA"
+                        android:text="@string/l_comparativa_financiera"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
                         android:textSize="11sp"
@@ -546,7 +546,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sin movimientos en este período"
+                            android:text="@string/l_sin_movimientos_en_este_periodo"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_700"
@@ -555,7 +555,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Registra check-ins, cobros o gastos para ver la comparativa en vivo."
+                            android:text="@string/l_registra_check_ins_cobros_o_gastos"
                             android:textSize="12sp"
                             android:textColor="@color/slate_400"
                             android:textAlignment="center"
@@ -574,7 +574,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="DETALLE DE OPERACIONES"
+                android:text="@string/l_detalle_de_operaciones"
                 android:textStyle="bold"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
@@ -621,7 +621,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Sin operaciones registradas"
+                            android:text="@string/l_sin_operaciones_registradas"
                             android:textColor="@color/slate_700"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -630,7 +630,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Los cobros de huéspedes y gastos operativos se listarán aquí en orden cronológico."
+                            android:text="@string/l_los_cobros_de_huespedes_y_gastos"
                             android:textAlignment="center"
                             android:textColor="@color/slate_400"
                             android:textSize="12sp" />

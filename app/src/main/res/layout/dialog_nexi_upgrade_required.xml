@@ -34,7 +34,7 @@
                 android:layout_width="54dp"
                 android:layout_height="54dp"
                 android:layout_gravity="center"
-                android:contentDescription="Nexi" />
+                android:contentDescription="@string/l_nexi_2" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Insignia de cuota / plan -->
@@ -46,7 +46,7 @@
             android:backgroundTint="#FEF3C7"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
-            android:text="🔒 Exclusivo de Planes de Pago"
+            android:text="@string/l_exclusivo_de_planes_de_pago"
             android:textColor="#B45309"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="Desbloquea a Nexi con un Plan"
+            android:text="@string/l_desbloquea_a_nexi_con_un_plan"
             android:textColor="#0F172A"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -71,7 +71,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:lineSpacingExtra="3dp"
-            android:text="Nexi es tu copiloto inteligente para el hotel. Te ayuda a responder consultas, registrar gastos y gestionar habitaciones."
+            android:text="@string/l_nexi_es_tu_copiloto_inteligente_para"
             android:textColor="#475569"
             android:textSize="13sp" />
 
@@ -81,7 +81,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="20dp"
-            android:text="Ver Planes Profesionales ⭐"
+            android:text="@string/l_ver_planes_profesionales"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textStyle="bold"
@@ -95,7 +95,7 @@
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:layout_marginTop="4dp"
-            android:text="Entendido, cerrar"
+            android:text="@string/l_entendido_cerrar"
             android:textAllCaps="false"
             android:textColor="#64748B"
             android:textSize="12.5sp" />

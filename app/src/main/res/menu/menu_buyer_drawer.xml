@@ -4,26 +4,26 @@
     <group android:checkableBehavior="single">
         <item
             android:id="@+id/buyer_menu_bookings"
-            android:title="📅   Mis reservas" />
+            android:title="@string/l_mis_reservas_2" />
         <item
             android:id="@+id/buyer_menu_orders"
-            android:title="📦   Mis pedidos / Delivery"
+            android:title="@string/l_mis_pedidos_delivery"
             app:actionLayout="@layout/layout_drawer_orders_badge" />
         <item
             android:id="@+id/buyer_menu_cart"
-            android:title="🛒   Carrito de compras" />
+            android:title="@string/l_carrito_de_compras" />
         <item
             android:id="@+id/buyer_menu_categories"
-            android:title="🏷️   Categorías" />
+            android:title="@string/l_categorias" />
         <item
             android:id="@+id/buyer_menu_nexi_tour"
-            android:title="🤖   Tour guiado con Nexi"
+            android:title="@string/l_tour_guiado_con_nexi"
             android:visible="true" />
         <item
             android:id="@+id/buyer_menu_join_team"
-            android:title="👥   Unirme a un equipo" />
+            android:title="@string/l_unirme_a_un_equipo_2" />
         <item
             android:id="@+id/buyer_menu_report_error"
-            android:title="🛠️   Reportar errores" />
+            android:title="@string/l_reportar_errores" />
     </group>
 </menu>

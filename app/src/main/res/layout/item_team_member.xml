@@ -75,7 +75,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Nombre del colaborador"
+                android:text="@string/l_nombre_del_colaborador_3"
                 android:textColor="@color/slate_900"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -87,7 +87,7 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="correo@ejemplo.com"
+                android:text="@string/l_correo_ejemplo_com"
                 android:textColor="@color/slate_500"
                 android:textSize="12.5sp" />
 
@@ -114,7 +114,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="9dp"
                         android:paddingVertical="3dp"
-                        android:text="Recepción"
+                        android:text="@string/l_recepcion_3"
                         android:textColor="@color/purple_700"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -136,7 +136,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
-                        android:text="4 permisos"
+                        android:text="@string/l_4_permisos"
                         android:textColor="@color/slate_600"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -148,7 +148,7 @@
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_marginStart="6dp"
-            android:contentDescription="Opciones del colaborador"
+            android:contentDescription="@string/l_opciones_del_colaborador"
             android:src="@drawable/ic_more_vert_24"
             app:tint="@color/slate_400" />
     </LinearLayout>

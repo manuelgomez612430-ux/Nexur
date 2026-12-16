@@ -39,7 +39,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Más opciones"
+                    android:contentDescription="@string/l_mas_opciones"
                     android:padding="6dp"
                     android:src="@drawable/ic_more_vert_24"
                     app:tint="@color/slate_600"
@@ -51,7 +51,7 @@
                     android:layout_height="34dp"
                     android:layout_marginStart="2dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:padding="6dp"
                     android:src="@drawable/ic_close_rounded_24"
                     app:tint="@color/slate_500" />
@@ -156,7 +156,7 @@
                 android:id="@+id/tvPreviewUserName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Usuario"
+                android:text="@string/l_nombre_del_usuario"
                 android:textColor="@color/slate_900"
                 android:textSize="19.5sp"
                 android:textStyle="bold"
@@ -170,7 +170,7 @@
                 android:layout_height="18dp"
                 android:layout_marginStart="5dp"
                 android:src="@drawable/ic_verified_official"
-                android:contentDescription="Usuario verificado"
+                android:contentDescription="@string/l_usuario_verificado"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -197,7 +197,7 @@
                 android:id="@+id/tvPreviewUserRole"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🛒 Comprador"
+                android:text="@string/l_comprador_2"
                 android:textColor="@color/emerald_700"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
@@ -213,7 +213,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="🛡️ Pro"
+                android:text="@string/l_pro_2"
                 android:textColor="@color/purple_700"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
@@ -228,7 +228,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="✓ Amigos"
+                android:text="@string/l_amigos"
                 android:textColor="@color/emerald_700"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
@@ -261,7 +261,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🤝 Te envió una solicitud de amistad"
+                    android:text="@string/l_te_envio_una_solicitud_de_amistad"
                     android:textColor="@color/purple_800"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -287,7 +287,7 @@
                         android:layout_width="0dp"
                         android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:text="Aceptar"
+                        android:text="@string/l_aceptar"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         app:cornerRadius="12dp"
@@ -300,7 +300,7 @@
                         android:layout_height="42dp"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
-                        android:text="Rechazar"
+                        android:text="@string/l_rechazar"
                         android:textColor="@color/red_600"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -325,7 +325,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:text="Abrir chat"
+                android:text="@string/l_abrir_chat"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
@@ -353,7 +353,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:text="Agregar amigo"
+                android:text="@string/l_agregar_amigo"
                 android:textColor="@color/purple_800"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -423,7 +423,7 @@
                         android:id="@+id/tvPreviewBusinessName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nombre del Negocio"
+                        android:text="@string/l_nombre_del_negocio_2"
                         android:textColor="@color/purple_800"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -434,7 +434,7 @@
                         android:id="@+id/tvPreviewBusinessCta"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Visitar página en el Mercado"
+                        android:text="@string/l_visitar_pagina_en_el_mercado"
                         android:textColor="@color/purple_600"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -471,7 +471,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="9dp"
-                    android:text="CONTACTO AUTORIZADO"
+                    android:text="@string/l_contacto_autorizado"
                     android:textColor="@color/slate_500"
                     android:textSize="10sp"
                     android:textStyle="bold"
@@ -512,7 +512,7 @@
                             android:id="@+id/tvPreviewPhoneLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Teléfono · Toca para copiar"
+                            android:text="@string/l_telefono_toca_para_copiar"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp" />
 
@@ -533,7 +533,7 @@
                         android:layout_width="36dp"
                         android:layout_height="36dp"
                         android:background="@drawable/bg_pill_emerald_light"
-                        android:contentDescription="WhatsApp"
+                        android:contentDescription="@string/l_whatsapp"
                         android:padding="8dp"
                         android:src="@drawable/ic_whatsapp_24"
                         app:tint="@color/emerald_700" />
@@ -544,7 +544,7 @@
                         android:layout_height="36dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_pill_purple_light"
-                        android:contentDescription="Llamar"
+                        android:contentDescription="@string/l_llamar"
                         android:padding="8dp"
                         android:src="@drawable/ic_phone_24"
                         app:tint="@color/purple_700" />
@@ -592,7 +592,7 @@
                             android:id="@+id/tvPreviewEmailLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Correo · Toca para copiar"
+                            android:text="@string/l_correo_toca_para_copiar"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp" />
 
@@ -633,7 +633,7 @@
                     android:id="@+id/tvSharedPhotosTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Fotos compartidas"
+                    android:text="@string/l_fotos_compartidas"
                     android:textColor="@color/slate_800"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -680,7 +680,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="9dp"
-                        android:text="Sin archivos multimedia locales"
+                        android:text="@string/l_sin_archivos_multimedia_locales"
                         android:textColor="@color/slate_600"
                         android:textSize="12sp" />
 
@@ -691,7 +691,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
                         android:background="@drawable/bg_pill_purple_light"
-                        android:text="Limpiar"
+                        android:text="@string/l_limpiar"
                         android:textColor="@color/purple_700"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
@@ -723,7 +723,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"
-                android:text="Contacto privado · Comunicación por chat seguro"
+                android:text="@string/l_contacto_privado_comunicacion_por_chat_s"
                 android:textColor="@color/slate_400"
                 android:textSize="11.5sp" />
         </LinearLayout>

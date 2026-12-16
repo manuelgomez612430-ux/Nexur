@@ -28,7 +28,7 @@
                 android:id="@+id/tvCustomerName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Cliente"
+                android:text="@string/l_nombre_del_cliente_2"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -49,7 +49,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_send"
             app:tint="#25D366"
-            android:contentDescription="WhatsApp" />
+            android:contentDescription="@string/l_whatsapp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

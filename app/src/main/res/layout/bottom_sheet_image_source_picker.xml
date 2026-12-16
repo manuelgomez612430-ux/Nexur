@@ -34,7 +34,7 @@
                 android:id="@+id/tvImageSourceTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Subir imagen"
+                android:text="@string/l_subir_imagen"
                 android:textColor="#0F172A"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -43,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Elige cómo deseas cargar la foto"
+                android:text="@string/l_elige_como_deseas_cargar_la_foto"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -53,7 +53,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:src="@drawable/ic_close_rounded_24"
             app:tint="#64748B" />
     </LinearLayout>
@@ -109,7 +109,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Galería"
+                    android:text="@string/l_galeria_2"
                     android:textColor="#0F172A"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -120,7 +120,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center"
-                    android:text="Desde tu teléfono"
+                    android:text="@string/l_desde_tu_telefono"
                     android:textColor="#64748B"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -169,7 +169,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Cámara"
+                    android:text="@string/l_camara_2"
                     android:textColor="#0F172A"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -179,7 +179,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center"
-                    android:text="Tomar foto ahora"
+                    android:text="@string/l_tomar_foto_ahora"
                     android:textColor="#64748B"
                     android:textSize="11.5sp" />
             </LinearLayout>

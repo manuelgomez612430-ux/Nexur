@@ -38,7 +38,7 @@
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
-                android:contentDescription="Foto del cliente" />
+                android:contentDescription="@string/l_foto_del_cliente" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
@@ -51,7 +51,7 @@
                 android:id="@+id/tvClientName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Cliente"
+                android:text="@string/l_nombre_del_cliente_2"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 android:textColor="?attr/colorOnSurface" />
@@ -66,14 +66,14 @@
                 android:id="@+id/tvClientInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="DNI: 12345678 | 📱 987654321"
+                android:text="@string/l_dni_12345678_987654321"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
             <TextView
                 android:id="@+id/tvClientPendingBalance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Deuda: S/ 0.00"
+                android:text="@string/l_deuda_s_0_00"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:textColor="@color/red_600"
@@ -84,7 +84,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="💼 Presupuesto"
+                android:text="@string/l_presupuesto_2"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:paddingHorizontal="8dp"
@@ -97,7 +97,7 @@
             android:id="@+id/chipClientScore"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="100 pts"
+            android:text="@string/l_100_pts"
             android:textSize="10sp"
             app:chipMinHeight="24dp"
             app:chipBackgroundColor="@color/emerald_50"

@@ -17,7 +17,7 @@
             android:id="@+id/tvPaySheetTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Registrar abono"
+            android:text="@string/l_registrar_abono"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -37,7 +37,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="¿Quién te paga?"
+            android:hint="@string/l_quien_te_paga"
             android:visibility="gone"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
@@ -59,7 +59,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Monto del abono"
+            android:hint="@string/l_monto_del_abono"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -95,7 +95,7 @@
         <TextView
             style="@style/CajaSectionTitle"
             android:layout_marginTop="12dp"
-            android:text="¿CÓMO TE PAGÓ?" />
+            android:text="@string/l_como_te_pago" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/togglePayMethod"
@@ -112,7 +112,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Efectivo"
+                android:text="@string/l_efectivo"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -121,7 +121,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Yape / Plin"
+                android:text="@string/l_yape_plin"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -130,7 +130,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Otro"
+                android:text="@string/l_otro"
                 android:textAllCaps="false" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -140,7 +140,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Nota (opcional)"
+            android:hint="@string/l_nota_opcional"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -160,7 +160,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:checked="true"
-            android:text="Sumarlo a la caja abierta"
+            android:text="@string/l_sumarlo_a_la_caja_abierta"
             android:textColor="@color/slate_700"
             android:visibility="gone" />
 
@@ -180,7 +180,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="14dp"
-            android:text="Registrar abono"
+            android:text="@string/l_registrar_abono"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/emerald_600"

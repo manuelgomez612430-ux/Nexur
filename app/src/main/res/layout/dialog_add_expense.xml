@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Registrar Gasto"
+            android:text="@string/l_registrar_gasto_2"
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/red_600"
@@ -28,7 +28,7 @@
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Concepto del gasto"
+            android:hint="@string/l_concepto_del_gasto"
             app:startIconDrawable="@android:drawable/ic_menu_edit"
             app:endIconMode="custom"
             app:endIconDrawable="@android:drawable/ic_btn_speak_now"
@@ -45,7 +45,7 @@
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Monto a pagar"
+            android:hint="@string/l_monto_a_pagar"
             app:startIconDrawable="@android:drawable/ic_menu_send"
             app:prefixText="S/ "
             app:endIconMode="clear_text"
@@ -63,7 +63,7 @@
             style="?attr/textInputOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Categoría"
+            android:hint="@string/l_categoria_2"
             app:startIconDrawable="@android:drawable/ic_menu_agenda"
             android:layout_marginBottom="16dp"
             app:endIconMode="clear_text">
@@ -80,7 +80,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tipo de Gasto:"
+            android:text="@string/l_tipo_de_gasto"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/slate_500"
@@ -100,7 +100,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Del Negocio"
+                android:text="@string/l_del_negocio"
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnExpensePersonal"
@@ -108,7 +108,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Personal"
+                android:text="@string/l_personal"
                 android:textSize="12sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -116,7 +116,7 @@
             android:id="@+id/switchFutureExpense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Programar pago futuro"
+            android:text="@string/l_programar_pago_futuro"
             android:layout_marginBottom="8dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -124,7 +124,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="📅 Seleccionar fecha de pago"
+            android:text="@string/l_seleccionar_fecha_de_pago"
             android:visibility="gone"
             app:icon="@android:drawable/ic_menu_my_calendar"
             android:layout_marginBottom="24dp" />
@@ -140,14 +140,14 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="56dp"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:layout_marginEnd="8dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveExpense"
                 android:layout_width="wrap_content"
                 android:layout_height="56dp"
-                android:text="Guardar Gasto"
+                android:text="@string/l_guardar_gasto"
                 android:textStyle="bold"
                 app:backgroundTint="@color/red_600"
                 app:cornerRadius="16dp" />

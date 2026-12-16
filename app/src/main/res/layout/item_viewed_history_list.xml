@@ -44,7 +44,7 @@
                 android:id="@+id/tvHistoryProductName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Producto"
+                android:text="@string/l_nombre_del_producto_2"
                 android:textColor="@color/slate_900"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -55,7 +55,7 @@
                 android:id="@+id/tvHistoryProductStore"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Tienda GoMezMart"
+                android:text="@string/l_tienda_gomezmart"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:layout_marginTop="2dp" />

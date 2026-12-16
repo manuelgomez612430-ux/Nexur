@@ -47,7 +47,7 @@
                     android:id="@+id/ivCartRowPhoto"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Foto del producto"
+                    android:contentDescription="@string/l_foto_del_producto"
                     android:scaleType="fitCenter"
                     android:visibility="gone" />
             </FrameLayout>
@@ -183,7 +183,7 @@
                 android:layout_height="34dp"
                 android:layout_marginStart="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Quitar producto"
+                android:contentDescription="@string/l_quitar_producto"
                 android:src="@android:drawable/ic_menu_delete"
                 app:tint="@color/red_500" />
         </LinearLayout>

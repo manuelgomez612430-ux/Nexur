@@ -18,7 +18,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="?attr/actionBarSize"
-            app:title="Editar mi Información"
+            app:title="@string/l_editar_mi_informacion"
             app:titleCentered="true"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_900" />
@@ -92,7 +92,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="40dp"
-                android:text="DATOS PERSONALES"
+                android:text="@string/l_datos_personales"
                 android:textColor="@color/slate_400"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -104,7 +104,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Nombre Completo"
+                android:hint="@string/l_nombre_completo"
                 app:startIconDrawable="@android:drawable/ic_menu_edit">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditFullName"
@@ -118,7 +118,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="DNI (Opcional)"
+                android:hint="@string/l_dni_opcional"
                 app:startIconDrawable="@android:drawable/ic_menu_edit">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditDni"
@@ -132,7 +132,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Número de Celular"
+                android:hint="@string/l_numero_de_celular"
                 app:startIconDrawable="@android:drawable/stat_sys_phone_call">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditPhone"
@@ -147,7 +147,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Ciudad / Residencia"
+                android:hint="@string/l_ciudad_residencia"
                 app:startIconDrawable="@android:drawable/ic_menu_directions"
                 app:endIconMode="custom"
                 app:endIconDrawable="@android:drawable/ic_menu_mylocation"
@@ -164,7 +164,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:text="CUENTAS VINCULADAS"
+                android:text="@string/l_cuentas_vinculadas"
                 android:textColor="@color/slate_400"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -210,7 +210,7 @@
                             android:id="@+id/tvEditAccountEmail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="correo@gmail.com"
+                            android:text="@string/l_correo_gmail_com"
                             android:textColor="@color/slate_700"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -219,7 +219,7 @@
                             android:id="@+id/tvEditGoogleStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Vinculado con Google"
+                            android:text="@string/l_vinculado_con_google"
                             android:textColor="@color/emerald_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -229,7 +229,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vincular con Google"
+                        android:text="@string/l_vincular_con_google"
                         android:textSize="12sp"
                         android:textColor="@color/purple_600"
                         app:cornerRadius="8dp"
@@ -252,7 +252,7 @@
                 android:layout_height="60dp"
                 android:layout_marginTop="32dp"
                 android:layout_marginBottom="32dp"
-                android:text="GUARDAR CAMBIOS"
+                android:text="@string/l_guardar_cambios"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:backgroundTint="@color/purple_600" />

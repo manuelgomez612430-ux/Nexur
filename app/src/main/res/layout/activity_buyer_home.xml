@@ -141,7 +141,7 @@
                                     android:layout_gravity="center"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_gm3d_market"
-                                    android:contentDescription="Mercado" />
+                                    android:contentDescription="@string/l_mercado" />
 
                                 <TextView
                                     android:id="@+id/tvActiveOrdersBadge"
@@ -167,7 +167,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:text="Mercado"
+                                android:text="@string/l_mercado"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/purple_700" />
@@ -200,7 +200,7 @@
                                     android:layout_gravity="center"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_gm3d_messages"
-                                    android:contentDescription="Mensajes" />
+                                    android:contentDescription="@string/l_mensajes" />
 
                                 <TextView
                                     android:id="@+id/tvUnreadBadgeChats"
@@ -226,7 +226,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:text="Mensajes"
+                                android:text="@string/l_mensajes"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_500" />
@@ -251,13 +251,13 @@
                                 android:layout_height="28dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_profile"
-                                android:contentDescription="Cuenta" />
+                                android:contentDescription="@string/l_cuenta" />
                             <TextView
                                 android:id="@+id/tvLabelAccount"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Cuenta"
+                                android:text="@string/l_cuenta"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_500" />
@@ -281,13 +281,13 @@
                                 android:layout_height="28dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_reorganize"
-                                android:contentDescription="Ajustes" />
+                                android:contentDescription="@string/l_ajustes" />
                             <TextView
                                 android:id="@+id/tvLabelSettings"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Ajustes"
+                                android:text="@string/l_ajustes"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_500" />
@@ -313,13 +313,13 @@
                                 android:layout_height="28dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_interface"
-                                android:contentDescription="Interfaz" />
+                                android:contentDescription="@string/l_interfaz" />
                             <TextView
                                 android:id="@+id/tvLabelGestion"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Interfaz"
+                                android:text="@string/l_interfaz"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_500" />

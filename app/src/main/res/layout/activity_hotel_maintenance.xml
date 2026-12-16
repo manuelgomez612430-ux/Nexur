@@ -14,7 +14,7 @@
             android:id="@+id/toolbarMaintenance"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Fallas y Mantenimiento"
+            app:title="@string/l_fallas_y_mantenimiento"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -47,7 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="¡Todo en perfecto estado!"
+            android:text="@string/l_todo_en_perfecto_estado"
             android:textColor="@color/slate_800"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -56,7 +56,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="No tienes reportes de averías o mantenimiento pendientes en las habitaciones del hotel."
+            android:text="@string/l_no_tienes_reportes_de_averias_o"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="14sp" />
@@ -67,7 +67,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Reportar Avería o Falla"
+            android:text="@string/l_reportar_averia_o_falla"
             app:backgroundTint="@color/orange_600"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add"

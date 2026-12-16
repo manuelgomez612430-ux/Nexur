@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="¿Cómo lo recibes?"
+            android:text="@string/l_como_lo_recibes"
             android:textColor="@color/slate_900"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -49,21 +49,21 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🏪 Retiro en tienda" />
+                android:text="@string/l_retiro_en_tienda" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipStoreDelivery"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🛵 Delivery" />
+                android:text="@string/l_delivery_2" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipStoreShipping"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📦 Envío" />
+                android:text="@string/l_envio_3" />
         </com.google.android.material.chip.ChipGroup>
 
         <TextView
@@ -91,7 +91,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Envío"
+                android:text="@string/l_envio_2"
                 android:textColor="@color/slate_600"
                 android:textSize="13sp" />
 
@@ -113,7 +113,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Total de esta tienda"
+                android:text="@string/l_total_de_esta_tienda"
                 android:textColor="@color/slate_900"
                 android:textSize="13sp"
                 android:textStyle="bold" />

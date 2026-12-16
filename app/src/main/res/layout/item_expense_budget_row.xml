@@ -40,7 +40,7 @@
                     android:layout_height="18dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_exp_food"
-                    android:contentDescription="Categoría" />
+                    android:contentDescription="@string/l_categoria_2" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
@@ -54,7 +54,7 @@
                     android:id="@+id/tvBudgetCatName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Comida"
+                    android:text="@string/l_comida"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface" />
@@ -63,7 +63,7 @@
                     android:id="@+id/tvBudgetCatStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sin tope · Toca para definir presupuesto"
+                    android:text="@string/l_sin_tope_toca_para_definir_presupuesto"
                     android:textSize="11.5sp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>

@@ -14,7 +14,7 @@
             android:id="@+id/toolbarMetricsFrag"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Rendimiento Financiero"
+            app:title="@string/l_rendimiento_financiero"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_sort_by_size"
             app:navigationIconTint="@color/slate_900"
@@ -35,7 +35,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Análisis de Cartera 📈"
+                android:text="@string/l_analisis_de_cartera"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -72,7 +72,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Total Cobrado"
+                            android:text="@string/l_total_cobrado_2"
                             android:textSize="10sp"
                             android:textColor="#B0FFFFFF" />
                     </LinearLayout>
@@ -102,7 +102,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ganancia Neta"
+                            android:text="@string/l_ganancia_neta_2"
                             android:textSize="10sp"
                             android:textColor="#B0FFFFFF" />
                     </LinearLayout>
@@ -136,7 +136,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Distribución de Mi Capital"
+                            android:text="@string/l_distribucion_de_mi_capital"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
@@ -186,7 +186,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Cobros Semanales (S/)"
+                            android:text="@string/l_cobros_semanales_s"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"

@@ -17,7 +17,7 @@
             android:id="@+id/tvChargeSheetTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nuevo fiado"
+            android:text="@string/l_nuevo_fiado"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Escribe a quién le fías. Si ya te debe, se suma a su cuenta."
+            android:text="@string/l_escribe_a_quien_le_fias_si"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
 
@@ -43,7 +43,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Nombre del cliente"
+                android:hint="@string/l_nombre_del_cliente"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -86,7 +86,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Celular (para WhatsApp)"
+                    android:hint="@string/l_celular_para_whatsapp"
                     app:boxCornerRadiusBottomEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
@@ -106,7 +106,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Contactos"
+                    android:text="@string/l_contactos"
                     android:textAllCaps="false"
                     app:icon="@drawable/ic_person_24" />
             </LinearLayout>
@@ -124,7 +124,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="¿Cuánto le fías?"
+                android:hint="@string/l_cuanto_le_fias"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -156,7 +156,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:hint="¿Qué se llevó? (opcional)"
+                android:hint="@string/l_que_se_llevo_opcional"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -174,7 +174,7 @@
         <TextView
             style="@style/CajaSectionTitle"
             android:layout_marginTop="14dp"
-            android:text="¿CUÁNDO TE PAGA?" />
+            android:text="@string/l_cuando_te_paga" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -204,7 +204,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="16dp"
-            android:text="Guardar fiado"
+            android:text="@string/l_guardar_fiado"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/purple_600"

@@ -28,7 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Filtrar y ordenar"
+            android:text="@string/l_filtrar_y_ordenar"
             android:textColor="@color/slate_900"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="Cerrar filtros"
+            android:contentDescription="@string/l_cerrar_filtros"
             android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_close_rounded_24"
@@ -71,7 +71,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:text="Ordenar por"
+                android:text="@string/l_ordenar_por"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -100,7 +100,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Relevancia"
+                        android:text="@string/l_relevancia"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -116,7 +116,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Menor precio"
+                        android:text="@string/l_menor_precio"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -132,7 +132,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Mayor precio"
+                        android:text="@string/l_mayor_precio"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -147,7 +147,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Mejor calificados"
+                        android:text="@string/l_mejor_calificados"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -159,7 +159,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="10dp"
-                android:text="Rango de precio"
+                android:text="@string/l_rango_de_precio"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -185,7 +185,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@null"
-                        android:hint="Mínimo"
+                        android:hint="@string/l_minimo"
                         android:imeOptions="actionNext"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
@@ -219,7 +219,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@null"
-                        android:hint="Máximo"
+                        android:hint="@string/l_maximo"
                         android:imeOptions="actionDone"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
@@ -256,7 +256,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Hasta 50"
+                        android:text="@string/l_hasta_50"
                         android:textColor="@color/slate_700"
                         android:textSize="12.5sp" />
 
@@ -287,7 +287,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Más de 100"
+                        android:text="@string/l_mas_de_100"
                         android:textColor="@color/slate_700"
                         android:textSize="12.5sp" />
                 </LinearLayout>
@@ -299,7 +299,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="10dp"
-                android:text="Modalidad de entrega"
+                android:text="@string/l_modalidad_de_entrega"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -328,7 +328,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Todas"
+                        android:text="@string/l_todas"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -344,7 +344,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Delivery"
+                        android:text="@string/l_delivery"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -360,7 +360,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Envíos nacionales"
+                        android:text="@string/l_envios_nacionales"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -376,7 +376,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Retiro en local"
+                        android:text="@string/l_retiro_en_local"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
 
@@ -391,7 +391,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="8dp"
-                        android:text="Envío gratis"
+                        android:text="@string/l_envio_gratis"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -410,7 +410,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    android:text="Categoría"
+                    android:text="@string/l_categoria_2"
                     android:textColor="@color/slate_800"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -460,7 +460,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
-                            android:text="Solo tiendas verificadas"
+                            android:text="@string/l_solo_tiendas_verificadas"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -469,7 +469,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Muestra negocios con insignia de verificación"
+                            android:text="@string/l_muestra_negocios_con_insignia_de_verific"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -507,7 +507,7 @@
             android:layout_weight="1"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Limpiar"
+            android:text="@string/l_limpiar"
             android:textColor="@color/slate_700"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -523,7 +523,7 @@
             android:layout_weight="1.4"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Aplicar filtros"
+            android:text="@string/l_aplicar_filtros"
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold"

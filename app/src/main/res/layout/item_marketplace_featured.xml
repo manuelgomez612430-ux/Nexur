@@ -118,7 +118,7 @@
                     android:layout_width="13dp"
                     android:layout_height="13dp"
                     android:layout_marginStart="4dp"
-                    android:contentDescription="Tienda Verificada"
+                    android:contentDescription="@string/l_tienda_verificada"
                     android:src="@drawable/ic_verified_official"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="@id/tvFeaturedStore"

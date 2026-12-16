@@ -48,7 +48,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
             app:tint="@color/red_600"
-            android:contentDescription="Quitar" />
+            android:contentDescription="@string/l_quitar_2" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

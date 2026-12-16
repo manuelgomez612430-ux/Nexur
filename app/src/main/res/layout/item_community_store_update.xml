@@ -74,7 +74,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Tienda GoMezMart"
+                    android:text="@string/l_tienda_gomezmart"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -83,7 +83,7 @@
                     android:id="@+id/tvFeedTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hace 2h"
+                    android:text="@string/l_hace_2h"
                     android:textColor="@color/slate_400"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -95,7 +95,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="9dp"
                 android:paddingVertical="4dp"
-                android:text="📢 Anuncio"
+                android:text="@string/l_anuncio"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -108,7 +108,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Título de la novedad"
+            android:text="@string/l_titulo_de_la_novedad"
             android:textColor="@color/slate_900"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -121,7 +121,7 @@
             android:lineSpacingExtra="2dp"
             android:maxLines="4"
             android:ellipsize="end"
-            android:text="Descripción de la novedad..."
+            android:text="@string/l_descripcion_de_la_novedad"
             android:textColor="@color/slate_600"
             android:textSize="13.5sp" />
 
@@ -141,7 +141,7 @@
                 android:id="@+id/ivFeedImage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Imagen de la publicación"
+                android:contentDescription="@string/l_imagen_de_la_publicacion"
                 android:scaleType="centerCrop" />
         </com.google.android.material.card.MaterialCardView>
 
@@ -178,7 +178,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
-                android:text="Ver tienda ›"
+                android:text="@string/l_ver_tienda"
                 android:textColor="@color/purple_700"
                 android:textSize="12sp"
                 android:textStyle="bold" />

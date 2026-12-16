@@ -44,7 +44,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="8dp"
-                android:text="Negocio"
+                android:text="@string/l_negocio"
                 android:textAllCaps="false"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -58,7 +58,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="8dp"
-                android:text="Personal"
+                android:text="@string/l_personal"
                 android:textAllCaps="false"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -84,7 +84,7 @@
                 android:layout_gravity="center"
                 android:src="@drawable/ic_exp_mic"
                 app:tint="@color/purple_700"
-                android:contentDescription="Dictar gasto por voz" />
+                android:contentDescription="@string/l_dictar_gasto_por_voz" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Botón Escáner Ticket / Yape IA -->
@@ -107,7 +107,7 @@
                 android:layout_gravity="center"
                 android:src="@drawable/ic_exp_camera"
                 app:tint="@color/sky_700"
-                android:contentDescription="Escanear boleta o captura con IA" />
+                android:contentDescription="@string/l_escanear_boleta_o_captura_con_ia" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Analizando boleta con Nexi IA..."
+            android:text="@string/l_analizando_boleta_con_nexi_ia"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700" />
@@ -181,7 +181,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:text="Tienda"
+                android:text="@string/l_tienda"
                 android:textSize="11.5sp"
                 app:chipMinHeight="32dp" />
 
@@ -191,7 +191,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:text="Efectivo"
+                android:text="@string/l_efectivo"
                 android:textSize="11.5sp"
                 app:chipMinHeight="32dp" />
 
@@ -201,7 +201,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:text="Hoy"
+                android:text="@string/l_hoy_2"
                 android:textSize="11.5sp"
                 app:chipIcon="@drawable/ic_exp_calendar"
                 app:chipIconSize="15dp"
@@ -212,7 +212,7 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Programar"
+                android:text="@string/l_programar"
                 android:textSize="11.5sp"
                 app:chipMinHeight="32dp" />
         </LinearLayout>
@@ -233,7 +233,7 @@
             android:layout_height="40dp"
             android:layout_weight="1"
             android:background="@drawable/bg_expense_calc_key"
-            android:hint="Nota o detalle (opcional)..."
+            android:hint="@string/l_nota_o_detalle_opcional"
             android:inputType="textCapSentences"
             android:imeOptions="actionDone"
             android:maxLines="1"
@@ -250,7 +250,7 @@
             android:background="@drawable/bg_expense_calc_key"
             android:gravity="center"
             android:paddingHorizontal="10dp"
-            android:text="📎 Ticket"
+            android:text="@string/l_ticket"
             android:textSize="11.5sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700"
@@ -277,7 +277,7 @@
                 android:id="@+id/tvSelectedCategoryLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Comida · Negocio"
+                android:text="@string/l_comida_negocio"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_600" />
@@ -364,7 +364,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="6dp"
-                android:text="✓ Listo"
+                android:text="@string/l_listo_2"
                 android:textAllCaps="false"
                 android:textSize="14sp"
                 android:textStyle="bold"

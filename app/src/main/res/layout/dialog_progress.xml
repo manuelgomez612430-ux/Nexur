@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Por favor, espere un momento..."
+        android:text="@string/l_por_favor_espere_un_momento"
         android:textSize="14sp"
         android:textColor="?attr/colorOnSurfaceVariant" />
 

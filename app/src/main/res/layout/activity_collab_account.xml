@@ -13,7 +13,7 @@
             android:id="@+id/toolbarCollabAccount"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Mi Cuenta"
+            app:title="@string/l_mi_cuenta"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -65,7 +65,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Nombre del Colaborador"
+                        android:text="@string/l_nombre_del_colaborador"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -75,7 +75,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="RECEPCIONISTA"
+                        android:text="@string/l_recepcionista"
                         android:textColor="@color/purple_600"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -86,7 +86,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="correo@ejemplo.com"
+                        android:text="@string/l_correo_ejemplo_com"
                         android:textColor="@color/slate_500"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -95,7 +95,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MIS PERMISOS CONCEDIDOS"
+                android:text="@string/l_mis_permisos_concedidos"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -123,7 +123,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="32dp"
-                android:text="EDITAR MIS DATOS"
+                android:text="@string/l_editar_mis_datos"
                 app:cornerRadius="12dp" />
 
         </LinearLayout>

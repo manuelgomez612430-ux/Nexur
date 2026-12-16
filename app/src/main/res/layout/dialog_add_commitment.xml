@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Nuevo Compromiso"
+        android:text="@string/l_nuevo_compromiso"
         android:textColor="?attr/colorOnSurface"
         android:textSize="20sp"
         android:textStyle="bold" />
@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Anota y programa tus pagos pendientes"
+        android:text="@string/l_anota_y_programa_tus_pagos_pendientes"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:hint="¿Qué compromiso deseas anotar?"
+        android:hint="@string/l_que_compromiso_deseas_anotar"
         app:startIconDrawable="@android:drawable/ic_menu_edit">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -43,7 +43,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:hint="Monto Estimado"
+        android:hint="@string/l_monto_estimado"
         app:prefixText="S/ "
         app:prefixTextColor="?attr/colorPrimary">
 
@@ -61,7 +61,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:hint="Frecuencia del pago"
+        android:hint="@string/l_frecuencia_del_pago"
         app:startIconDrawable="@android:drawable/ic_menu_sort_by_size">
 
         <AutoCompleteTextView
@@ -77,7 +77,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="16dp"
-        android:text="📅 Seleccionar Fecha / Día"
+        android:text="@string/l_seleccionar_fecha_dia"
         android:textColor="?attr/colorPrimary"
         app:backgroundTint="?attr/colorSurfaceContainerHigh"
         app:cornerRadius="12dp"
@@ -97,7 +97,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
@@ -105,7 +105,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Guardar"
+            android:text="@string/l_guardar"
             android:textStyle="bold"
             app:backgroundTint="?attr/colorPrimary"
             app:cornerRadius="12dp"

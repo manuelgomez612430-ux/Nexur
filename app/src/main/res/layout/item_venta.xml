@@ -31,7 +31,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="12:00 PM"
+                android:text="@string/l_12_00_pm"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurfaceVariant" />
@@ -53,7 +53,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_agenda"
                 app:tint="?attr/colorPrimary"
-                android:contentDescription="Emitir Comprobante" />
+                android:contentDescription="@string/l_emitir_comprobante" />
 
             <ImageButton
                 android:id="@+id/btnShareSaleTicket"
@@ -64,7 +64,7 @@
                 android:src="@android:drawable/ic_menu_share"
                 app:tint="?attr/colorOnSurfaceVariant"
                 android:alpha="0.6"
-                android:contentDescription="Compartir Boleta" />
+                android:contentDescription="@string/l_compartir_boleta" />
         </LinearLayout>
 
         <!-- Contenedor para la lista de productos de esta transacción -->

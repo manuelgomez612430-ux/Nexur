@@ -65,7 +65,7 @@
                 style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 app:icon="@drawable/ic_close_rounded_24"
                 app:iconTint="@color/slate_500" />
         </LinearLayout>
@@ -92,7 +92,7 @@
                 android:layout_height="72dp"
                 android:layout_gravity="center"
                 android:alpha="0.3"
-                android:contentDescription="Sin foto"
+                android:contentDescription="@string/l_sin_foto"
                 android:src="@drawable/gomezmart_icon"
                 android:visibility="gone" />
 
@@ -142,7 +142,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Precio"
+                    android:text="@string/l_precio_2"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp" />
 
@@ -169,7 +169,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Stock"
+                    android:text="@string/l_stock"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp" />
 
@@ -196,7 +196,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ganancia"
+                    android:text="@string/l_ganancia"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp" />
 
@@ -232,7 +232,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Código"
+                android:text="@string/l_codigo"
                 android:textColor="@color/slate_900"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -251,7 +251,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:minWidth="0dp"
-                    android:text="QR"
+                    android:text="@string/l_qr"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -260,7 +260,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:minWidth="0dp"
-                    android:text="Barras"
+                    android:text="@string/l_barras"
                     android:textSize="13sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
         </LinearLayout>
@@ -286,7 +286,7 @@
                     android:id="@+id/ivQvCode"
                     android:layout_width="match_parent"
                     android:layout_height="170dp"
-                    android:contentDescription="Código del producto"
+                    android:contentDescription="@string/l_codigo_del_producto"
                     android:scaleType="fitCenter" />
 
                 <LinearLayout
@@ -313,7 +313,7 @@
                         android:layout_height="40dp"
                         android:layout_marginStart="4dp"
                         android:minWidth="0dp"
-                        android:text="Copiar"
+                        android:text="@string/l_copiar"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -322,7 +322,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Este producto no tiene código: se genera con su nombre."
+                    android:text="@string/l_este_producto_no_tiene_codigo_se"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp"
                     android:visibility="gone" />
@@ -335,7 +335,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Códigos vinculados"
+            android:text="@string/l_codigos_vinculados"
             android:textColor="@color/slate_900"
             android:textSize="15sp"
             android:textStyle="bold"
@@ -354,7 +354,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Descripción"
+            android:text="@string/l_descripcion_3"
             android:textColor="@color/slate_900"
             android:textSize="15sp"
             android:textStyle="bold"
@@ -377,7 +377,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="24dp"
-            android:text="Editar producto"
+            android:text="@string/l_editar_producto"
             android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/purple_600"
@@ -391,7 +391,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="Compartir ficha"
+            android:text="@string/l_compartir_ficha"
             android:textSize="14sp"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_export_24"

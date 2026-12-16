@@ -112,7 +112,7 @@
                                 android:id="@+id/tvChatHeaderName"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Cargando..."
+                                android:text="@string/l_cargando"
                                 android:textColor="@color/slate_900"
                                 android:textSize="15.5sp"
                                 android:textStyle="bold"
@@ -132,7 +132,7 @@
                                 android:layout_height="15dp"
                                 android:layout_marginStart="4dp"
                                 android:src="@drawable/ic_verified_official"
-                                android:contentDescription="Usuario verificado"
+                                android:contentDescription="@string/l_usuario_verificado"
                                 android:visibility="gone"
                                 app:layout_constraintStart_toEndOf="@id/tvChatHeaderName"
                                 app:layout_constraintEnd_toStartOf="@id/tvChatHeaderPlanBadge"
@@ -147,7 +147,7 @@
                                 android:paddingHorizontal="6dp"
                                 android:paddingVertical="1.5dp"
                                 android:background="@drawable/bg_pill_pro_blue"
-                                android:text="PRO"
+                                android:text="@string/l_pro"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold"
                                 android:textColor="#1D4ED8"
@@ -164,7 +164,7 @@
                             android:id="@+id/tvChatHeaderRole"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Usuario"
+                            android:text="@string/l_usuario"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp"
                             android:maxLines="1"
@@ -191,7 +191,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cancelar selección"
+                    android:contentDescription="@string/l_cancelar_seleccion"
                     android:padding="9dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_close_rounded_24"
@@ -213,7 +213,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Responder"
+                    android:contentDescription="@string/l_responder"
                     android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_reply_24"
@@ -224,7 +224,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Editar mensaje"
+                    android:contentDescription="@string/l_editar_mensaje"
                     android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_edit_24"
@@ -236,7 +236,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Copiar texto"
+                    android:contentDescription="@string/l_copiar_texto"
                     android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_copy_24"
@@ -247,7 +247,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Reenviar"
+                    android:contentDescription="@string/l_reenviar"
                     android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_forward_24"
@@ -281,7 +281,7 @@
                 android:id="@+id/tvMessageRequestTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📩 Solicitud de mensaje"
+                android:text="@string/l_solicitud_de_mensaje"
                 android:textColor="@color/purple_800"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -291,7 +291,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Acepta para responder y mover este chat a tu bandeja principal."
+                android:text="@string/l_acepta_para_responder_y_mover_este"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp" />
 
@@ -308,7 +308,7 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:text="Aceptar"
+                    android:text="@string/l_aceptar"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/emerald_600"
@@ -321,7 +321,7 @@
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
-                    android:text="Rechazar"
+                    android:text="@string/l_rechazar"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/red_600"
@@ -334,7 +334,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginStart="4dp"
-                    android:text="Bloquear"
+                    android:text="@string/l_bloquear"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/red_700" />
@@ -397,7 +397,7 @@
                         android:id="@+id/tvComposeContextTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Respondiendo"
+                        android:text="@string/l_respondiendo"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -422,7 +422,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_close_rounded_24"
                     app:tint="@color/slate_500"
-                    android:contentDescription="Cancelar" />
+                    android:contentDescription="@string/l_cancelar" />
             </LinearLayout>
 
             <View
@@ -450,14 +450,14 @@
                     android:src="@android:drawable/ic_menu_share"
                     app:tint="@color/purple_600"
                     android:visibility="gone"
-                    android:contentDescription="Compartir" />
+                    android:contentDescription="@string/l_compartir" />
 
                 <EditText
                     android:id="@+id/etChatMessage"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Escribe un mensaje..."
+                    android:hint="@string/l_escribe_un_mensaje"
                     android:background="@drawable/bg_rounded_emerald_light"
                     android:backgroundTint="@color/slate_100"
                     android:paddingHorizontal="16dp"
@@ -473,7 +473,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_menu_send"
                     app:tint="?attr/colorPrimary"
-                    android:contentDescription="Enviar" />
+                    android:contentDescription="@string/l_enviar" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

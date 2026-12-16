@@ -39,7 +39,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Reportar Falla o Avería"
+                        android:text="@string/l_reportar_falla_o_averia"
                         android:textSize="19sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -47,7 +47,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Registra el problema para que el equipo lo repare pronto."
+                        android:text="@string/l_registra_el_problema_para_que_el"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="2dp" />
@@ -63,14 +63,14 @@
                     android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400"
-                    android:contentDescription="Cerrar" />
+                    android:contentDescription="@string/l_cerrar" />
             </LinearLayout>
 
             <!-- HABITACIÓN AFECTADA -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HABITACIÓN AFECTADA"
+                android:text="@string/l_habitacion_afectada"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -91,7 +91,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="none"
-                    android:text="Selecciona una habitación"
+                    android:text="@string/l_selecciona_una_habitacion"
                     android:textSize="14sp"
                     android:textColor="@color/slate_900" />
             </com.google.android.material.textfield.TextInputLayout>
@@ -100,7 +100,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FALLAS FRECUENTES (1 TOQUE)"
+                android:text="@string/l_fallas_frecuentes_1_toque"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -125,7 +125,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🚿 Ducha / Fuga"
+                        android:text="@string/l_ducha_fuga"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -138,7 +138,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="💡 Foco / Luz"
+                        android:text="@string/l_foco_luz"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -151,7 +151,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📺 TV / Control"
+                        android:text="@string/l_tv_control"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -164,7 +164,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="❄️ Aire / Clima"
+                        android:text="@string/l_aire_clima"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -177,7 +177,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🚪 Chapa / Puerta"
+                        android:text="@string/l_chapa_puerta"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -190,7 +190,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🚽 Inodoro / Baño"
+                        android:text="@string/l_inodoro_bano"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -203,7 +203,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🔌 Enchufe"
+                        android:text="@string/l_enchufe"
                         android:textSize="12sp"
                         app:chipCornerRadius="16dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -217,7 +217,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="DESCRIPCIÓN DE LA FALLA"
+                android:text="@string/l_descripcion_de_la_falla"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -230,7 +230,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="¿Qué está fallando en la habitación?"
+                android:hint="@string/l_que_esta_fallando_en_la_habitacion"
                 app:startIconDrawable="@android:drawable/ic_menu_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -247,7 +247,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="NIVEL DE PRIORIDAD"
+                android:text="@string/l_nivel_de_prioridad"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -267,7 +267,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="🟡 Normal (Atender hoy)"
+                    android:text="@string/l_normal_atender_hoy"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -275,7 +275,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🔴 Urgente (Impide hospedar)"
+                    android:text="@string/l_urgente_impide_hospedar"
                     android:textSize="12sp" />
             </com.google.android.material.chip.ChipGroup>
 
@@ -283,7 +283,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FOTO DE EVIDENCIA (OPCIONAL)"
+                android:text="@string/l_foto_de_evidencia_opcional"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"
@@ -328,7 +328,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tomar Foto de Evidencia"
+                            android:text="@string/l_tomar_foto_de_evidencia"
                             android:textColor="@color/purple_700"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -336,7 +336,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ayuda a ver el problema claramente"
+                            android:text="@string/l_ayuda_a_ver_el_problema_claramente"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -371,7 +371,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
-                        android:contentDescription="Foto de la avería" />
+                        android:contentDescription="@string/l_foto_de_la_averia" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRemoveMaintPhoto"
@@ -380,7 +380,7 @@
                         android:layout_height="36dp"
                         android:layout_gravity="top|end"
                         android:layout_margin="8dp"
-                        android:text="✕ Quitar"
+                        android:text="@string/l_quitar"
                         android:textSize="11sp"
                         app:cornerRadius="10dp"
                         app:backgroundTint="#D9000000"
@@ -401,7 +401,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="@color/slate_500" />
 
                 <com.google.android.material.button.MaterialButton
@@ -409,7 +409,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginStart="12dp"
-                    android:text="Enviar Reporte"
+                    android:text="@string/l_enviar_reporte"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:paddingHorizontal="22dp"

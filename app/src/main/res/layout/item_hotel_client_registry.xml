@@ -32,7 +32,7 @@
             android:background="@drawable/bg_circle_light_green"
             android:backgroundTint="#EDE9FE"
             android:gravity="center"
-            android:text="JP"
+            android:text="@string/l_jp"
             android:textColor="#5B21B6"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -59,7 +59,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Juan Pérez"
+                    android:text="@string/l_juan_perez"
                     android:textColor="#0F172A"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -73,7 +73,7 @@
                     android:backgroundTint="#FEF3C7"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1.5dp"
-                    android:text="⭐ VIP"
+                    android:text="@string/l_vip"
                     android:textColor="#B45309"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
@@ -87,7 +87,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="DNI 45891234 · Lima"
+                android:text="@string/l_dni_45891234_lima"
                 android:textColor="#64748B"
                 android:textSize="11.5sp" />
         </LinearLayout>
@@ -107,7 +107,7 @@
                 android:backgroundTint="#F3E8FF"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:text="2 visitas"
+                android:text="@string/l_2_visitas"
                 android:textColor="#6D28D9"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
@@ -117,7 +117,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="23 Nov"
+                android:text="@string/l_23_nov"
                 android:textColor="#94A3B8"
                 android:textSize="10.5sp" />
         </LinearLayout>

@@ -26,7 +26,7 @@
                 android:id="@+id/tvTitleDialog"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nueva Habitación"
+                android:text="@string/l_nueva_habitacion"
                 android:textColor="@color/slate_900"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="14dp"
-                android:text="Agrega los datos básicos y una foto para el Mercado"
+                android:text="@string/l_agrega_los_datos_basicos_y_una"
                 android:textColor="@color/slate_500"
                 android:textSize="13sp" />
 
@@ -83,7 +83,7 @@
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="1 Habitación"
+                        android:text="@string/l_1_habitacion"
                         android:textAllCaps="false"
                         android:textColor="@color/toggle_text_color"
                         android:textSize="13sp"
@@ -99,7 +99,7 @@
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="Varias (Rango)"
+                        android:text="@string/l_varias_rango"
                         android:textAllCaps="false"
                         android:textColor="@color/toggle_text_color"
                         android:textSize="13sp"
@@ -129,7 +129,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
-                        android:text="Piso"
+                        android:text="@string/l_piso"
                         android:textColor="@color/slate_600"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -205,7 +205,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:layout_weight="1"
-                    android:hint="N° Habitación"
+                    android:hint="@string/l_n_habitacion"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -234,7 +234,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rango en este piso"
+                        android:text="@string/l_rango_en_este_piso"
                         android:textColor="@color/slate_800"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -244,7 +244,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Ej: 101 al 105"
+                        android:text="@string/l_ej_101_al_105"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -273,7 +273,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:hint="Del N°"
+                        android:hint="@string/l_del_n"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -296,7 +296,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:hint="Al N°"
+                        android:hint="@string/l_al_n"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -321,7 +321,7 @@
                     android:background="@color/purple_50"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
-                    android:text="Ingresa el rango inicial y final"
+                    android:text="@string/l_ingresa_el_rango_inicial_y_final"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -335,7 +335,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="⚡ ¿Pisos con distinta cantidad? Configurar por pisos →"
+                    android:text="@string/l_pisos_con_distinta_cantidad_configurar_p"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_600"
                     android:textSize="12sp"
@@ -347,7 +347,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:text="Tipo de habitación"
+                android:text="@string/l_tipo_de_habitacion"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -374,7 +374,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Simple"
+                        android:text="@string/l_simple"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -387,7 +387,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Doble"
+                        android:text="@string/l_doble"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -400,7 +400,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Matrimonial"
+                        android:text="@string/l_matrimonial"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -413,7 +413,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Suite"
+                        android:text="@string/l_suite"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -428,7 +428,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Precio por Noche"
+                android:hint="@string/l_precio_por_noche"
                 app:boxCornerRadiusBottomEnd="12dp"
                 app:boxCornerRadiusBottomStart="12dp"
                 app:boxCornerRadiusTopEnd="12dp"
@@ -510,7 +510,7 @@
                             android:id="@+id/tvPhotoTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Foto de la habitación"
+                            android:text="@string/l_foto_de_la_habitacion"
                             android:textColor="@color/slate_800"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -520,7 +520,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Recomendada para mostrarla en el Mercado"
+                            android:text="@string/l_recomendada_para_mostrarla_en_el_mercado"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -532,7 +532,7 @@
                         android:background="@color/purple_100"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="Subir"
+                        android:text="@string/l_subir_2"
                         android:textColor="@color/purple_700"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -543,7 +543,7 @@
                         android:layout_height="30dp"
                         android:layout_marginStart="4dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Quitar foto"
+                        android:contentDescription="@string/l_quitar_foto"
                         android:src="@android:drawable/ic_menu_close_clear_cancel"
                         android:visibility="gone"
                         app:tint="@color/slate_400" />
@@ -565,7 +565,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Más fotos\nMínimo 2 en total para el Mercado"
+                    android:text="@string/l_mas_fotos_nminimo_2_en_total"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp" />
 
@@ -590,7 +590,7 @@
                             android:id="@+id/ivExtraPhoto1"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Foto 2"
+                            android:contentDescription="@string/l_foto_2"
                             android:padding="18dp"
                             android:scaleType="centerInside"
                             android:src="@android:drawable/ic_input_add"
@@ -603,7 +603,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="top|end"
                         android:background="@drawable/bg_circle_surface"
-                        android:contentDescription="Quitar foto 2"
+                        android:contentDescription="@string/l_quitar_foto_2"
                         android:src="@android:drawable/ic_menu_close_clear_cancel"
                         android:visibility="gone"
                         app:tint="@color/slate_500" />
@@ -630,7 +630,7 @@
                             android:id="@+id/ivExtraPhoto2"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Foto 3"
+                            android:contentDescription="@string/l_foto_3"
                             android:padding="18dp"
                             android:scaleType="centerInside"
                             android:src="@android:drawable/ic_input_add"
@@ -643,7 +643,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="top|end"
                         android:background="@drawable/bg_circle_surface"
-                        android:contentDescription="Quitar foto 3"
+                        android:contentDescription="@string/l_quitar_foto_3"
                         android:src="@android:drawable/ic_menu_close_clear_cancel"
                         android:visibility="gone"
                         app:tint="@color/slate_500" />
@@ -675,7 +675,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="💡 Copiamos tipo, precio y características. Sube fotos propias de esta habitación: aunque se parezca a otra, fotos distintas (mismo ángulo, otros detalles) ayudan a que tus clientes noten la diferencia."
+                        android:text="@string/l_copiamos_tipo_precio_y_caracteristicas_s"
                         android:textColor="@color/white"
                         android:textSize="11.5sp" />
 
@@ -684,7 +684,7 @@
                         style="@style/App.InfoPanelHideButton"
                         android:layout_width="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:contentDescription="Ocultar consejo" />
+                        android:contentDescription="@string/l_ocultar_consejo" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -697,7 +697,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:text="💡 Consejo de fotos · Mostrar ▴"
+                android:text="@string/l_consejo_de_fotos_mostrar"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -730,7 +730,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="✨ Comodidades y detalles (Opcional)"
+                        android:text="@string/l_comodidades_y_detalles_opcional"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -739,7 +739,7 @@
                         android:id="@+id/tvOptionalToggleAction"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Agregar +"
+                        android:text="@string/l_agregar"
                         android:textColor="@color/purple_600"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -759,7 +759,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="6dp"
-                    android:text="Comodidades rápidas"
+                    android:text="@string/l_comodidades_rapidas"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -778,7 +778,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Wi-Fi"
+                        android:text="@string/l_wi_fi"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -791,7 +791,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="TV"
+                        android:text="@string/l_tv"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -804,7 +804,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Baño privado"
+                        android:text="@string/l_bano_privado"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -817,7 +817,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Agua caliente"
+                        android:text="@string/l_agua_caliente"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -830,7 +830,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Aire acond."
+                        android:text="@string/l_aire_acond"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -843,7 +843,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checkable="true"
-                        android:text="Balcón"
+                        android:text="@string/l_balcon"
                         android:textColor="@color/chip_room_text"
                         app:checkedIconVisible="false"
                         app:chipBackgroundColor="@color/chip_room_bg"
@@ -856,7 +856,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    android:hint="Comodidades / Descripción general"
+                    android:hint="@string/l_comodidades_descripcion_general"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -874,7 +874,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:hint="Detalle propio de esta habitación"
+                    android:hint="@string/l_detalle_propio_de_esta_habitacion"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -918,7 +918,7 @@
                     android:layout_height="wrap_content"
                     android:minWidth="0dp"
                     android:paddingHorizontal="8dp"
-                    android:text="⧉ Duplicar"
+                    android:text="@string/l_duplicar_2"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_700"
                     android:visibility="gone" />
@@ -935,7 +935,7 @@
                     android:layout_height="wrap_content"
                     android:minWidth="0dp"
                     android:paddingHorizontal="10dp"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textAllCaps="false"
                     android:textColor="@color/slate_500" />
 
@@ -946,7 +946,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Guardar y otra"
+                    android:text="@string/l_guardar_y_otra"
                     android:textAllCaps="false"
                     app:cornerRadius="14dp" />
 
@@ -956,7 +956,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:paddingHorizontal="16dp"
-                    android:text="Guardar"
+                    android:text="@string/l_guardar"
                     android:textAllCaps="false"
                     app:cornerRadius="14dp" />
             </LinearLayout>

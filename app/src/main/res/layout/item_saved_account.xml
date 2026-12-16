@@ -72,7 +72,7 @@
         android:paddingTop="3dp"
         android:paddingEnd="10dp"
         android:paddingBottom="3dp"
-        android:text="Activa"
+        android:text="@string/l_activa"
         android:textColor="@color/white"
         android:textSize="11sp"
         android:textStyle="bold"
@@ -84,7 +84,7 @@
         android:layout_height="36dp"
         android:layout_marginStart="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Opciones de la cuenta"
+        android:contentDescription="@string/l_opciones_de_la_cuenta"
         android:padding="8dp"
         android:src="@drawable/ic_more_vert_24"
         app:tint="@color/slate_500" />

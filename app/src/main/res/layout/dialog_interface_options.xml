@@ -36,7 +36,7 @@
                 android:id="@+id/tvInterfaceMenuTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Opciones de Interfaz"
+                android:text="@string/l_opciones_de_interfaz"
                 android:gravity="center"
                 android:textSize="19sp"
                 android:textStyle="bold"
@@ -93,7 +93,7 @@
                         android:scaleType="fitCenter"
                         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
                         android:src="@drawable/logo_mercado_en_linea"
-                        android:contentDescription="Mercado en línea" />
+                        android:contentDescription="@string/l_mercado_en_linea" />
 
                     <TextView
                         android:id="@+id/tvOption1Emoji"
@@ -116,7 +116,7 @@
                         android:id="@+id/tvOption1Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Mercado en Línea"
+                        android:text="@string/l_mercado_en_linea_2"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -126,7 +126,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Descubre y compra productos"
+                        android:text="@string/l_descubre_y_compra_productos"
                         android:textSize="13sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -142,7 +142,7 @@
                         android:layout_gravity="center"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/purple_700"
-                        android:contentDescription="Ir" />
+                        android:contentDescription="@string/l_ir_2" />
                 </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -184,7 +184,7 @@
                         android:scaleType="fitCenter"
                         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
                         android:src="@drawable/logo_sistema_gestion"
-                        android:contentDescription="Gestión" />
+                        android:contentDescription="@string/l_gestion" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -198,7 +198,7 @@
                         android:id="@+id/tvSwitchSystemTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Gestión"
+                        android:text="@string/l_gestion"
                         android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -208,7 +208,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Ver sistemas de negocio"
+                        android:text="@string/l_ver_sistemas_de_negocio"
                         android:textSize="13sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -224,7 +224,7 @@
                         android:layout_gravity="center"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/purple_700"
-                        android:contentDescription="Ir" />
+                        android:contentDescription="@string/l_ir_2" />
                 </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -236,7 +236,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="Gestionar módulos"
+            android:text="@string/l_gestionar_modulos"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700"
@@ -251,7 +251,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mis Colaboraciones" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/l_mis_colaboraciones" />
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
@@ -268,7 +268,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Sistemas Disponibles"
+            android:text="@string/l_sistemas_disponibles"
             android:gravity="center"
             android:textSize="19sp"
             android:textStyle="bold"
@@ -279,7 +279,7 @@
             android:id="@+id/tvDownloadedSystemsSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Selecciona el sistema al que deseas acceder:"
+            android:text="@string/l_selecciona_el_sistema_al_que_deseas"
             android:gravity="center"
             android:textSize="13sp"
             android:textColor="@color/slate_500"
@@ -289,7 +289,7 @@
             android:id="@+id/tvNoInstalledSystems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Aún no tienes sistemas descargados en tu dispositivo."
+            android:text="@string/l_aun_no_tienes_sistemas_descargados_en"
             android:gravity="center"
             android:paddingVertical="18dp"
             android:textSize="13sp"
@@ -337,7 +337,7 @@
                             android:layout_gravity="center"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_productos"
-                            android:contentDescription="Venta de Productos" />
+                            android:contentDescription="@string/l_venta_de_productos" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -351,7 +351,7 @@
                             android:id="@+id/tvSystemProductsTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Venta de Productos"
+                            android:text="@string/l_venta_de_productos"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -360,7 +360,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Tiendas, bodegas y almacenes"
+                            android:text="@string/l_tiendas_bodegas_y_almacenes"
                             android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -379,7 +379,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Entrar ➔"
+                            android:text="@string/l_entrar"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_700" />
@@ -421,7 +421,7 @@
                             android:layout_gravity="center"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_prestamos"
-                            android:contentDescription="Gestión de Préstamos" />
+                            android:contentDescription="@string/l_gestion_de_prestamos" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -435,7 +435,7 @@
                             android:id="@+id/tvSystemLoansTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Gestión de Préstamos"
+                            android:text="@string/l_gestion_de_prestamos"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -444,7 +444,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Cobros, moras y cronogramas"
+                            android:text="@string/l_cobros_moras_y_cronogramas"
                             android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -463,7 +463,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Entrar ➔"
+                            android:text="@string/l_entrar"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_700" />
@@ -505,7 +505,7 @@
                             android:layout_gravity="center"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_hoteles"
-                            android:contentDescription="Gestión de Hotel" />
+                            android:contentDescription="@string/l_gestion_de_hotel" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -519,7 +519,7 @@
                             android:id="@+id/tvSystemHotelTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Gestión de Hotel"
+                            android:text="@string/l_gestion_de_hotel"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -528,7 +528,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Habitaciones y reservaciones"
+                            android:text="@string/l_habitaciones_y_reservaciones"
                             android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -547,7 +547,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Entrar ➔"
+                            android:text="@string/l_entrar"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_700" />
@@ -564,7 +564,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="Obtener más sistemas 📥"
+            android:text="@string/l_obtener_mas_sistemas"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700"
@@ -580,7 +580,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="6dp"
-            android:text="Atrás"
+            android:text="@string/l_atras_2"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700"

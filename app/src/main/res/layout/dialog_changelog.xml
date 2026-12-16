@@ -41,7 +41,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Registro de Cambios"
+                android:text="@string/l_registro_de_cambios"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -50,7 +50,7 @@
                 android:id="@+id/tvChangelogSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Novedades de esta versión"
+                android:text="@string/l_novedades_de_esta_version"
                 android:textSize="12sp"
                 android:textColor="@color/purple_700"
                 android:textStyle="bold" />
@@ -66,7 +66,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:id="@+id/tvChangelogVersion"
-                android:text="Acceso anticipado"
+                android:text="@string/l_acceso_anticipado"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -107,7 +107,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✨ CRÉDITOS IA (NUEVO)"
+                    android:text="@string/l_creditos_ia_nuevo"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_800"
@@ -116,7 +116,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• El Estudio Fotográfico IA ahora está abierto para todos los negocios: Productos, Hospedaje y Préstamos.\n• Paquetes de créditos que no caducan: 30, 90 y 210 créditos, pagados con Google Play.\n• Cada producto usa 3 créditos (1 por foto lograda); si una foto falla, el crédito vuelve a tu saldo.\n• Mira tu saldo en el chip ✨ de la pantalla de inicio y tu historial en la tienda de créditos."
+                    android:text="@string/l_el_estudio_fotografico_ia_ahora_esta"
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -134,7 +134,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🎁 REGALOS DE LOS PLANES"
+                    android:text="@string/l_regalos_de_los_planes"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/emerald_700"
@@ -143,7 +143,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Plan Pro: 18 créditos de bienvenida y 6 cada mes.\n• Plan Empresarial: 45 créditos de bienvenida y 15 cada mes.\n• Primero se usan los créditos del plan y después los que compraste."
+                    android:text="@string/l_plan_pro_18_creditos_de_bienvenida"
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -161,7 +161,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📸 ESTUDIO DE FOTOS MÁS CLARO"
+                    android:text="@string/l_estudio_de_fotos_mas_claro"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/sky_700"
@@ -170,7 +170,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Antes de generar, un aviso te muestra cuántas fotos se crearán, el costo, tu saldo y cuánto te quedará.\n• Elige el tamaño de las fotos: Cuadrada 1:1 u Horizontal 16:9 (resolución 1K).\n• Usa hasta 3 fotos de referencia de tu producto para un resultado más fiel.\n• Toca o mantén presionada una foto del producto para verla en grande con zoom."
+                    android:text="@string/l_antes_de_generar_un_aviso_te"
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -187,7 +187,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🛡️ COMPRAS SEGURAS"
+                    android:text="@string/l_compras_seguras"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700"
@@ -196,7 +196,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Cada compra se verifica con Google Play antes de sumar créditos, y nunca se cobra dos veces.\n• Si una compra queda pendiente o se corta el internet, los créditos se acreditan solos al volver a abrir la app."
+                    android:text="@string/l_cada_compra_se_verifica_con_google"
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -211,7 +211,7 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="12dp"
-        android:text="Entendido"
+        android:text="@string/l_entendido"
         android:textAllCaps="false"
         android:textSize="15sp"
         android:textStyle="bold"

@@ -17,7 +17,7 @@
             android:id="@+id/tvMovSheetTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Registrar movimiento"
+            android:text="@string/l_registrar_movimiento"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -36,7 +36,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Ingreso" />
+                android:text="@string/l_ingreso" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTypeOut"
@@ -44,7 +44,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Egreso" />
+                android:text="@string/l_egreso" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTypeWithdraw"
@@ -52,7 +52,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Retiro" />
+                android:text="@string/l_retiro" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView
@@ -69,7 +69,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Monto"
+            android:hint="@string/l_monto"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -98,7 +98,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:hint="Motivo"
+            android:hint="@string/l_motivo"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -117,7 +117,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Guardarlo también en Gastos del negocio"
+            android:text="@string/l_guardarlo_tambien_en_gastos_del_negocio"
             android:textColor="@color/slate_700" />
 
         <com.google.android.material.button.MaterialButton
@@ -125,7 +125,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="14dp"
-            android:text="Guardar"
+            android:text="@string/l_guardar"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/purple_600"

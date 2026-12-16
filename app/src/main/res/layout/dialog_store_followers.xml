@@ -36,7 +36,7 @@
                 android:id="@+id/tvFollowersDialogTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Lista de seguidores"
+                android:text="@string/l_lista_de_seguidores"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -45,7 +45,7 @@
                 android:id="@+id/tvFollowersDialogCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0 seguidores"
+                android:text="@string/l_0_seguidores_2"
                 android:textColor="@color/purple_600"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -57,7 +57,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:contentDescription="Cerrar lista de seguidores"
+            android:contentDescription="@string/l_cerrar_lista_de_seguidores"
             app:tint="@color/slate_500" />
     </LinearLayout>
 
@@ -86,7 +86,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@android:drawable/ic_menu_search"
-                android:contentDescription="Buscar seguidor"
+                android:contentDescription="@string/l_buscar_seguidor"
                 app:tint="@color/slate_400" />
 
             <EditText
@@ -94,7 +94,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@null"
-                android:hint="Buscar seguidor..."
+                android:hint="@string/l_buscar_seguidor_2"
                 android:paddingHorizontal="12dp"
                 android:textSize="14sp"
                 android:textColor="@color/slate_900"
@@ -116,7 +116,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="32dp"
-        android:text="Aún no hay seguidores. ¡Sé el primero en seguir esta tienda! ✨"
+        android:text="@string/l_aun_no_hay_seguidores_se_el"
         android:textColor="@color/slate_400"
         android:textSize="14sp"
         android:visibility="gone" />

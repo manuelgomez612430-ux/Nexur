@@ -52,7 +52,7 @@
                         android:id="@+id/ivPreviewHotelCover"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="Portada del hospedaje"
+                        android:contentDescription="@string/l_portada_del_hospedaje"
                         android:scaleType="centerCrop" />
 
                     <View
@@ -90,7 +90,7 @@
                                 android:id="@+id/ivPreviewHotelLogo"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
-                                android:contentDescription="Logo del hospedaje"
+                                android:contentDescription="@string/l_logo_del_hospedaje"
                                 android:scaleType="centerCrop" />
                         </com.google.android.material.card.MaterialCardView>
 
@@ -101,7 +101,7 @@
                             android:layout_gravity="bottom|end"
                             android:layout_marginEnd="1dp"
                             android:layout_marginBottom="1dp"
-                            android:contentDescription="Hospedaje verificado"
+                            android:contentDescription="@string/l_hospedaje_verificado"
                             android:elevation="5dp"
                             android:src="@drawable/ic_verified_official"
                             android:visibility="gone" />
@@ -120,7 +120,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:maxLines="2"
-                android:text="Hospedaje"
+                android:text="@string/l_hospedaje"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -144,7 +144,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Disponible"
+                    android:text="@string/l_disponible"
                     android:textColor="@color/emerald_700"
                     android:textSize="12.5sp" />
 
@@ -177,7 +177,7 @@
                     android:layout_marginBottom="8dp"
                     android:fontFamily="sans-serif-medium"
                     android:letterSpacing="0.06"
-                    android:text="TIPOS DE HABITACIÓN"
+                    android:text="@string/l_tipos_de_habitacion"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -228,7 +228,7 @@
                                     android:id="@+id/ivRoomPhoto1"
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
-                                    android:contentDescription="Foto referencial de habitación"
+                                    android:contentDescription="@string/l_foto_referencial_de_habitacion"
                                     android:scaleType="centerCrop" />
 
                                 <LinearLayout
@@ -250,7 +250,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="3dp"
                                         android:fontFamily="sans-serif-medium"
-                                        android:text="Sin foto referencial"
+                                        android:text="@string/l_sin_foto_referencial"
                                         android:textColor="@color/slate_400"
                                         android:textSize="10.5sp" />
                                 </LinearLayout>
@@ -270,7 +270,7 @@
                                     android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
-                                    android:text="Matrimonial"
+                                    android:text="@string/l_matrimonial"
                                     android:textColor="@color/slate_900"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -283,7 +283,7 @@
                                     android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
-                                    android:text="S/ 80 / noche"
+                                    android:text="@string/l_s_80_noche"
                                     android:textColor="@color/purple_700"
                                     android:textSize="12.5sp" />
                             </LinearLayout>
@@ -326,7 +326,7 @@
                                     android:id="@+id/ivRoomPhoto2"
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
-                                    android:contentDescription="Foto referencial de habitación"
+                                    android:contentDescription="@string/l_foto_referencial_de_habitacion"
                                     android:scaleType="centerCrop" />
 
                                 <LinearLayout
@@ -348,7 +348,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="3dp"
                                         android:fontFamily="sans-serif-medium"
-                                        android:text="Sin foto referencial"
+                                        android:text="@string/l_sin_foto_referencial"
                                         android:textColor="@color/slate_400"
                                         android:textSize="10.5sp" />
                                 </LinearLayout>
@@ -368,7 +368,7 @@
                                     android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
-                                    android:text="Simple"
+                                    android:text="@string/l_simple"
                                     android:textColor="@color/slate_900"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -381,7 +381,7 @@
                                     android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
-                                    android:text="S/ 50 / noche"
+                                    android:text="@string/l_s_50_noche"
                                     android:textColor="@color/purple_700"
                                     android:textSize="12.5sp" />
                             </LinearLayout>
@@ -424,7 +424,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="Ver página"
+                        android:text="@string/l_ver_pagina"
                         android:textAllCaps="false"
                         android:textColor="@color/slate_900"
                         android:textSize="14sp"
@@ -444,7 +444,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="💬 Consultar"
+                        android:text="@string/l_consultar"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="14sp"
@@ -461,7 +461,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Cerrar"
+                    android:text="@string/l_cerrar"
                     android:textAllCaps="false"
                     android:textColor="@color/slate_600"
                     android:textSize="13.5sp"

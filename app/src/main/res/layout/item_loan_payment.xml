@@ -22,7 +22,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:src="@android:drawable/ic_menu_save"
-            android:contentDescription="Icono de Pago"
+            android:contentDescription="@string/l_icono_de_pago"
             app:tint="@color/emerald_600" />
 
         <LinearLayout
@@ -35,7 +35,7 @@
                 android:id="@+id/tvPaymentAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Abono de S/ 50.00"
+                android:text="@string/l_abono_de_s_50_00"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 android:textColor="@color/emerald_600" />
@@ -50,7 +50,7 @@
                 android:id="@+id/tvPaymentDetail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Incluye mora"
+                android:text="@string/l_incluye_mora"
                 android:textSize="10sp"
                 android:textColor="@color/slate_400"
                 android:visibility="gone" />
@@ -82,7 +82,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="RECIBO"
+            android:text="@string/l_recibo"
             android:textSize="10sp"
             app:cornerRadius="18dp"
             app:icon="@android:drawable/ic_menu_share"
@@ -96,7 +96,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:contentDescription="Deshacer cobro"
+            android:contentDescription="@string/l_deshacer_cobro"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:padding="0dp"

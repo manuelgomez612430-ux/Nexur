@@ -53,7 +53,7 @@
                 android:layout_width="15dp"
                 android:layout_height="13dp"
                 android:layout_marginStart="4dp"
-                android:contentDescription="Estado del mensaje"
+                android:contentDescription="@string/l_estado_del_mensaje"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_msg_status_clock"
                 android:visibility="gone" />

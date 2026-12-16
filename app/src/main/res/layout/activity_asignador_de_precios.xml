@@ -91,7 +91,7 @@
             android:id="@+id/tvHelperMargen"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="El margen de ganancia se asigna según la categoría."
+            android:text="@string/l_el_margen_de_ganancia_se_asigna"
             android:textSize="11sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="20dp"
@@ -127,7 +127,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 style="?attr/textInputOutlinedStyle"
-                app:suffixText=" uds">
+                app:suffixText="@string/l_uds_2">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etCantidadUnidades"
                     android:layout_width="match_parent"
@@ -236,7 +236,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="ESCENARIO DE VENTA"
+                    android:text="@string/l_escenario_de_venta"
                     android:textSize="11sp"
                     android:letterSpacing="0.05"
                     android:textColor="?attr/colorOnSurfaceVariant"
@@ -258,7 +258,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Mínimo"
+                        android:text="@string/l_minimo"
                         android:textSize="12sp" />
 
                     <Button
@@ -266,7 +266,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sugerido"
+                        android:text="@string/l_sugerido"
                         android:textSize="12sp" />
 
                     <Button
@@ -274,7 +274,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Máximo"
+                        android:text="@string/l_maximo"
                         android:textSize="12sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -292,7 +292,7 @@
                     android:id="@+id/tvPrecioExacto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Exacto: S/ 0.00"
+                    android:text="@string/l_exacto_s_0_00"
                     android:textSize="12sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:gravity="center"
@@ -302,7 +302,7 @@
                     android:id="@+id/tvMargenGanancia"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Margen objetivo: 0%"
+                    android:text="@string/l_margen_objetivo_0"
                     android:textSize="14sp"
                     android:textColor="@color/emerald_600"
                     android:gravity="center"
@@ -366,7 +366,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:minHeight="52dp"
-                android:text="Añadir al Inventario"
+                android:text="@string/l_anadir_al_inventario"
                 android:textColor="?attr/colorPrimary"
                 app:cornerRadius="8dp" />
         </LinearLayout>

@@ -27,7 +27,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Volver"
+            android:contentDescription="@string/l_volver"
             android:padding="10dp"
             android:src="@drawable/ic_arrow_back" />
 
@@ -36,7 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
-            android:text="Detalle de Rendimiento"
+            android:text="@string/l_detalle_de_rendimiento"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -83,7 +83,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="10dp"
-                        android:text="Estás viendo el detalle completo. Aquí tienes cada cifra desglosada."
+                        android:text="@string/l_estas_viendo_el_detalle_completo_aqui"
                         android:textSize="12sp"
                         android:textColor="@color/purple_800" />
                 </LinearLayout>
@@ -93,7 +93,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Resumen del negocio"
+                android:text="@string/l_resumen_del_negocio"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -134,7 +134,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Total cobrado"
+                            android:text="@string/l_total_cobrado"
                             android:textSize="10sp"
                             android:textColor="@color/emerald_600" />
                     </LinearLayout>
@@ -169,7 +169,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ganancia neta"
+                            android:text="@string/l_ganancia_neta"
                             android:textSize="10sp"
                             android:textColor="@color/purple_600" />
                     </LinearLayout>
@@ -196,7 +196,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Distribución de Mi Capital"
+                        android:text="@string/l_distribucion_de_mi_capital"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
@@ -206,7 +206,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="¿En qué está tu dinero ahora mismo?"
+                        android:text="@string/l_en_que_esta_tu_dinero_ahora"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -252,7 +252,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Cobros Semanales (S/)"
+                        android:text="@string/l_cobros_semanales_s"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
@@ -262,7 +262,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Últimos 7 días: cobrado vs gastado"
+                        android:text="@string/l_ultimos_7_dias_cobrado_vs_gastado"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -308,7 +308,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Indicadores Clave"
+                        android:text="@string/l_indicadores_clave"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
@@ -318,7 +318,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Los números que de verdad importan"
+                        android:text="@string/l_los_numeros_que_de_verdad_importan"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 

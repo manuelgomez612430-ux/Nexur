@@ -56,7 +56,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Gestión de Habitaciones"
+            android:text="@string/l_gestion_de_habitaciones"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -66,7 +66,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Configurar por pisos"
+            android:contentDescription="@string/l_configurar_por_pisos"
             android:src="@android:drawable/ic_menu_manage"
             app:tint="@color/white" />
 
@@ -75,7 +75,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Eliminación masiva"
+            android:contentDescription="@string/l_eliminacion_masiva"
             android:src="@android:drawable/ic_menu_delete"
             app:tint="@color/white" />
     </LinearLayout>
@@ -109,7 +109,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:paddingHorizontal="24dp"
-                android:text="Lista"
+                android:text="@string/l_lista"
                 android:textColor="@color/toggle_text_color"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -125,7 +125,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:paddingHorizontal="24dp"
-                android:text="Mapa"
+                android:text="@string/l_mapa"
                 android:textColor="@color/toggle_text_color"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -165,7 +165,7 @@
                 android:id="@+id/tvPhotoBannerTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📸 Habitaciones sin foto"
+                android:text="@string/l_habitaciones_sin_foto"
                 android:textColor="@color/amber_700"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
@@ -175,7 +175,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Sube fotos para mostrarlas en el Mercado"
+                android:text="@string/l_sube_fotos_para_mostrarlas_en_el"
                 android:textColor="@color/slate_700"
                 android:textSize="11.5sp" />
 
@@ -196,7 +196,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Agregar luego"
+                    android:text="@string/l_agregar_luego"
                     android:textAllCaps="false"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp"
@@ -212,7 +212,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="14dp"
-                    android:text="Subir fotos"
+                    android:text="@string/l_subir_fotos"
                     android:textAllCaps="false"
                     android:textColor="@color/amber_700"
                     android:textSize="12sp"
@@ -263,7 +263,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Registra tus habitaciones"
+            android:text="@string/l_registra_tus_habitaciones"
             android:textColor="@color/slate_800"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -272,7 +272,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Organiza tu hotel por pisos, define tarifas y agrega fotos para atraer clientes en el Mercado."
+            android:text="@string/l_organiza_tu_hotel_por_pisos_define"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="14sp" />
@@ -283,7 +283,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="⚡ Configurar por Pisos"
+            android:text="@string/l_configurar_por_pisos_2"
             android:textAllCaps="false"
             app:backgroundTint="@color/purple_600"
             app:cornerRadius="20dp" />
@@ -294,7 +294,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Registrar 1 Habitación"
+            android:text="@string/l_registrar_1_habitacion"
             android:textAllCaps="false"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add" />
@@ -374,7 +374,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Piso sin diseño"
+                android:text="@string/l_piso_sin_diseno"
                 android:textColor="@color/slate_400"
                 android:textStyle="bold" />
 
@@ -384,7 +384,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Crear mapa"
+                android:text="@string/l_crear_mapa"
                 app:cornerRadius="16dp" />
         </LinearLayout>
 
@@ -395,7 +395,7 @@
             android:layout_height="56dp"
             android:layout_marginBottom="24dp"
             android:paddingHorizontal="32dp"
-            android:text="Editar Pisos"
+            android:text="@string/l_editar_pisos"
             app:cornerRadius="28dp"
             app:icon="@android:drawable/ic_menu_edit"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -422,7 +422,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="24dp"
-        android:text="Nueva Habitación"
+        android:text="@string/l_nueva_habitacion"
         android:textAllCaps="false"
         android:textColor="@color/white"
         android:textStyle="bold"

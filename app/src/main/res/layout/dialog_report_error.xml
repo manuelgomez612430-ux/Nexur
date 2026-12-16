@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Reportar un Error o Sugerencia 🛠️"
+            android:text="@string/l_reportar_un_error_o_sugerencia"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -37,7 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Escribe los detalles de lo sucedido e incluye capturas para ayudarte a solucionarlo."
+            android:text="@string/l_escribe_los_detalles_de_lo_sucedido"
             android:textColor="@color/slate_500"
             android:textSize="13sp"
             android:gravity="center" />
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:layout_gravity="start"
-            android:text="TIPO DE REPORTE"
+            android:text="@string/l_tipo_de_reporte"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/slate_400"
@@ -67,7 +67,7 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🐛 Error / Fallo"
+                android:text="@string/l_error_fallo"
                 android:checked="true" />
 
             <com.google.android.material.chip.Chip
@@ -75,14 +75,14 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="💡 Sugerencia" />
+                android:text="@string/l_sugerencia" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipReportQuestion"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="❓ Consulta" />
+                android:text="@string/l_consulta" />
         </com.google.android.material.chip.ChipGroup>
 
         <!-- CAJA DE TEXTO DESCRIPCIÓN -->
@@ -91,7 +91,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Cuéntanos detalladamente qué sucedió..."
+            android:hint="@string/l_cuentanos_detalladamente_que_sucedio"
             app:boxCornerRadiusTopStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -111,7 +111,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:layout_gravity="start"
-            android:text="CAPTURAS O FOTOS (OPCIONAL)"
+            android:text="@string/l_capturas_o_fotos_opcional"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/slate_400"
@@ -178,7 +178,7 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="52dp"
-                android:text="🖼️ Adjuntar Captura o Foto"
+                android:text="@string/l_adjuntar_captura_o_foto"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
@@ -196,7 +196,7 @@
                 android:id="@+id/btnSendReport"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="ENVIAR REPORTE A SOPORTE 🚀"
+                android:text="@string/l_enviar_reporte_a_soporte"
                 android:textStyle="bold"
                 android:textSize="14sp"
                 app:cornerRadius="16dp"
@@ -217,7 +217,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="6dp"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="@color/slate_400" />
 
     </LinearLayout>

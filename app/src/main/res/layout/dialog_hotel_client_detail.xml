@@ -36,7 +36,7 @@
                 android:background="@drawable/bg_circle_light_green"
                 android:backgroundTint="#EDE9FE"
                 android:gravity="center"
-                android:text="JP"
+                android:text="@string/l_jp"
                 android:textColor="#5B21B6"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -52,7 +52,7 @@
                     android:id="@+id/tvDetailName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Nombre del Cliente"
+                    android:text="@string/l_nombre_del_cliente_2"
                     android:textColor="#0F172A"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -72,7 +72,7 @@
                         android:backgroundTint="#F3E8FF"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="Nacional"
+                        android:text="@string/l_nacional"
                         android:textColor="#6D28D9"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -86,7 +86,7 @@
                         android:backgroundTint="#ECFDF5"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="☁️ En la nube"
+                        android:text="@string/l_en_la_nube"
                         android:textColor="#059669"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -100,7 +100,7 @@
                         android:backgroundTint="#FEF3C7"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="⭐ VIP"
+                        android:text="@string/l_vip"
                         android:textColor="#B45309"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
@@ -113,7 +113,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Editar cliente"
+                android:contentDescription="@string/l_editar_cliente"
                 android:src="@android:drawable/ic_menu_edit"
                 app:tint="@color/purple_600" />
         </LinearLayout>
@@ -137,7 +137,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="9dp"
-                android:text="⚠️ Cliente con alerta: revisar notas antes de hospedar."
+                android:text="@string/l_cliente_con_alerta_revisar_notas_antes"
                 android:textColor="#B91C1C"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -180,7 +180,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Visitas"
+                        android:text="@string/l_visitas"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -216,7 +216,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Noches"
+                        android:text="@string/l_noches"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -252,7 +252,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total gastado"
+                        android:text="@string/l_total_gastado_2"
                         android:textColor="#047857"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -292,7 +292,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DNI / DOCUMENTO"
+                            android:text="@string/l_dni_documento_2"
                             android:textColor="#94A3B8"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -302,7 +302,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="No registrado"
+                            android:text="@string/l_no_registrado"
                             android:textColor="#0F172A"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -315,7 +315,7 @@
                         android:layout_height="34dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="Copiar"
+                        android:text="@string/l_copiar"
                         android:textAllCaps="false"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -342,7 +342,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TELÉFONO / CELULAR"
+                            android:text="@string/l_telefono_celular"
                             android:textColor="#94A3B8"
                             android:textSize="10sp"
                             android:textStyle="bold" />
@@ -352,7 +352,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="No registrado"
+                            android:text="@string/l_no_registrado"
                             android:textColor="#0F172A"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -368,7 +368,7 @@
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
-                        android:text="Llamar"
+                        android:text="@string/l_llamar"
                         android:textAllCaps="false"
                         android:textSize="11.5sp" />
 
@@ -381,7 +381,7 @@
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="10dp"
-                        android:text="WhatsApp"
+                        android:text="@string/l_whatsapp"
                         android:textAllCaps="false"
                         android:textColor="#047857"
                         android:textSize="11.5sp"
@@ -398,7 +398,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PROCEDENCIA"
+                    android:text="@string/l_procedencia_2"
                     android:textColor="#94A3B8"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -408,7 +408,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="No especificada"
+                    android:text="@string/l_no_especificada"
                     android:textColor="#0F172A"
                     android:textSize="14sp" />
 
@@ -422,7 +422,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="DESCRIPCIÓN / NOTAS"
+                    android:text="@string/l_descripcion_notas"
                     android:textColor="#94A3B8"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -432,7 +432,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Sin descripción o notas adicionales"
+                    android:text="@string/l_sin_descripcion_o_notas_adicionales"
                     android:textColor="#334155"
                     android:textSize="13.5sp" />
             </LinearLayout>
@@ -444,7 +444,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="HISTORIAL DE ESTADÍAS"
+            android:text="@string/l_historial_de_estadias"
             android:textColor="#64748B"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -462,7 +462,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="16dp"
-            android:text="🏨 Hospedar ahora (Check-In rápido)"
+            android:text="@string/l_hospedar_ahora_check_in_rapido"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textStyle="bold"
@@ -483,7 +483,7 @@
                 android:layout_height="46dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Exportar PDF"
+                android:text="@string/l_exportar_pdf"
                 android:textAllCaps="false"
                 android:textStyle="bold"
                 app:cornerRadius="12dp" />
@@ -493,7 +493,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
-                android:text="Eliminar"
+                android:text="@string/l_eliminar"
                 android:textAllCaps="false"
                 android:textColor="#DC2626"
                 app:cornerRadius="12dp"

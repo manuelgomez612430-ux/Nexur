@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
-                    android:text="SALDO PENDIENTE"
+                    android:text="@string/l_saldo_pendiente"
                     android:textColor="#C4B5FD"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -115,17 +115,17 @@
 
                     <LinearLayout style="@style/CajaHeroStat">
                         <TextView android:id="@+id/tvDetailCharged" style="@style/CajaHeroStatValue" tools:text="S/ 300" />
-                        <TextView style="@style/CajaHeroStatLabel" android:text="Le fiaste" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="@string/l_le_fiaste" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/CajaHeroStat" android:layout_marginHorizontal="8dp">
                         <TextView android:id="@+id/tvDetailPaid" style="@style/CajaHeroStatValue" tools:text="S/ 180" />
-                        <TextView style="@style/CajaHeroStatLabel" android:text="Te abonó" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="@string/l_te_abono" />
                     </LinearLayout>
 
                     <LinearLayout style="@style/CajaHeroStat">
                         <TextView android:id="@+id/tvDetailAge" style="@style/CajaHeroStatValue" tools:text="45 días" />
-                        <TextView style="@style/CajaHeroStatLabel" android:text="Debe desde" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="@string/l_debe_desde" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -190,7 +190,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cambiar"
+                android:text="@string/l_cambiar_3"
                 android:textAllCaps="false"
                 android:textColor="@color/purple_600" />
         </LinearLayout>
@@ -211,7 +211,7 @@
 
                 <LinearLayout style="@style/CajaActionInner">
                     <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_green" android:text="✓" />
-                    <TextView style="@style/CajaActionLabel" android:text="Abonar" android:textColor="@color/emerald_700" />
+                    <TextView style="@style/CajaActionLabel" android:text="@string/l_abonar" android:textColor="@color/emerald_700" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -224,7 +224,7 @@
 
                 <LinearLayout style="@style/CajaActionInner">
                     <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_purple" android:text="+" />
-                    <TextView style="@style/CajaActionLabel" android:text="Fiar más" android:textColor="@color/purple_700" />
+                    <TextView style="@style/CajaActionLabel" android:text="@string/l_fiar_mas" android:textColor="@color/purple_700" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -242,7 +242,7 @@
                         android:padding="6dp"
                         android:src="@drawable/ic_whatsapp_24"
                         app:tint="@color/emerald_600" />
-                    <TextView style="@style/CajaActionLabel" android:text="Recordar" android:textColor="@color/slate_700" />
+                    <TextView style="@style/CajaActionLabel" android:text="@string/l_recordar" android:textColor="@color/slate_700" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -260,7 +260,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Estado de cuenta"
+                android:text="@string/l_estado_de_cuenta"
                 android:textAllCaps="false"
                 android:textColor="@color/purple_600"
                 app:icon="@drawable/ic_share_24"
@@ -271,7 +271,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Editar"
+                android:text="@string/l_editar"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_700"
                 app:icon="@drawable/ic_edit_24"
@@ -282,7 +282,7 @@
                 style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:contentDescription="Eliminar cliente"
+                android:contentDescription="@string/l_eliminar_cliente"
                 app:icon="@drawable/ic_delete_outline_24"
                 app:iconTint="@color/red_600" />
         </LinearLayout>
@@ -292,7 +292,7 @@
             android:id="@+id/tvDetailHistoryTitle"
             style="@style/CajaSectionTitle"
             android:layout_marginTop="12dp"
-            android:text="HISTORIAL" />
+            android:text="@string/l_historial_2" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/CajaCard"
@@ -317,7 +317,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Ver todo"
+                    android:text="@string/l_ver_todo"
                     android:textColor="@color/purple_600"
                     android:visibility="gone" />
             </LinearLayout>
@@ -329,7 +329,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Mantén presionado un fiado o abono para anularlo."
+            android:text="@string/l_manten_presionado_un_fiado_o_abono"
             android:textColor="@color/slate_400"
             android:textSize="11sp" />
     </LinearLayout>

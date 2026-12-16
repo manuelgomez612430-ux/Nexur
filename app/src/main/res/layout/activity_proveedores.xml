@@ -24,7 +24,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 app:tint="@android:color/white"
-                android:contentDescription="Volver" />
+                android:contentDescription="@string/l_volver" />
             <ImageButton
                 android:id="@+id/btnSyncIndicator"
                 android:layout_width="40dp"
@@ -33,7 +33,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/stat_notify_sync"
                 app:tint="@android:color/white"
-                android:contentDescription="Sincronización" />
+                android:contentDescription="@string/l_sincronizacion" />
             <ImageButton
                 android:id="@+id/btnHelpProveedores"
                 android:layout_width="40dp"
@@ -42,14 +42,14 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_help"
                 app:tint="@android:color/white"
-                android:contentDescription="Ayuda" />
+                android:contentDescription="@string/l_ayuda" />
         </RelativeLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Mis Proveedores"
+            android:text="@string/l_mis_proveedores"
             android:textColor="@android:color/white"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -57,7 +57,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Contactos comerciales a la mano"
+            android:text="@string/l_contactos_comerciales_a_la_mano"
             android:textColor="#E0E0E0"
             android:textSize="14sp" />
     </LinearLayout>
@@ -79,7 +79,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:tint="@android:color/white"
         app:backgroundTint="?attr/colorPrimary"
-        android:contentDescription="Añadir Proveedor" />
+        android:contentDescription="@string/l_anadir_proveedor" />
 
     <LinearLayout
         android:id="@+id/layoutEmptyProveedores"
@@ -104,7 +104,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="No tienes proveedores registrados"
+            android:text="@string/l_no_tienes_proveedores_registrados"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textStyle="bold" />
     </LinearLayout>

@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tipo de Aumento 📈"
+        android:text="@string/l_tipo_de_aumento"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />
@@ -18,7 +18,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Selecciona cómo deseas incrementar la deuda de este cliente"
+        android:text="@string/l_selecciona_como_deseas_incrementar_la_de"
         android:textSize="13sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_marginTop="4dp"
@@ -65,7 +65,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Aumento Directo"
+                    android:text="@string/l_aumento_directo"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -73,7 +73,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Suma directa al saldo sin intereses adicionales"
+                    android:text="@string/l_suma_directa_al_saldo_sin_intereses"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500"
                     android:layout_marginTop="2dp" />
@@ -128,7 +128,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Deuda Estructurada"
+                    android:text="@string/l_deuda_estructurada"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -136,7 +136,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Configura intereses, cuotas y fechas de pago"
+                    android:text="@string/l_configura_intereses_cuotas_y_fechas_de"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500"
                     android:layout_marginTop="2dp" />
@@ -156,7 +156,7 @@
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:text="Cancelar"
+        android:text="@string/l_cancelar"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
 </LinearLayout>

@@ -3,17 +3,17 @@
     <item
         android:id="@+id/nav_inicio"
         android:icon="@android:drawable/ic_menu_directions"
-        android:title="Inicio" />
+        android:title="@string/l_inicio" />
     <item
         android:id="@+id/nav_stock"
         android:icon="@android:drawable/ic_menu_save"
-        android:title="Inventario" />
+        android:title="@string/l_inventario" />
     <item
         android:id="@+id/nav_metricas"
         android:icon="@android:drawable/ic_menu_compass"
-        android:title="Rendimiento" />
+        android:title="@string/l_rendimiento_2" />
     <item
         android:id="@+id/nav_config"
         android:icon="@android:drawable/ic_menu_manage"
-        android:title="Ajustes" />
+        android:title="@string/l_ajustes" />
 </menu>

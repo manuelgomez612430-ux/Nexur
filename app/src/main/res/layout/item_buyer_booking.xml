@@ -25,7 +25,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Nombre de Habitación"
+                android:text="@string/l_nombre_de_habitacion"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -33,7 +33,7 @@
                 android:id="@+id/chipBookingStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PENDIENTE"
+                android:text="@string/l_pendiente_2"
                 android:textSize="10sp"
                 app:chipCornerRadius="8dp"
                 app:chipBackgroundColor="@color/orange_50"
@@ -45,7 +45,7 @@
             android:id="@+id/tvBookingStay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Estadía: 2 noches"
+            android:text="@string/l_estadia_2_noches"
             android:textSize="14sp"
             android:textColor="@color/slate_600"
             android:layout_marginTop="4dp" />
@@ -54,7 +54,7 @@
             android:id="@+id/tvBookingDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Fecha: 01/01/2024"
+            android:text="@string/l_fecha_01_01_2024"
             android:textSize="13sp"
             android:textColor="@color/slate_500"
             android:layout_marginTop="4dp" />

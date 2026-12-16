@@ -37,7 +37,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Dashboard Financiero"
+                        android:text="@string/l_dashboard_financiero"
                         android:textSize="12sp"
                         android:textColor="@color/slate_500"
                         android:textStyle="bold"
@@ -46,7 +46,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rendimiento"
+                        android:text="@string/l_rendimiento_2"
                         android:textSize="28sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -95,7 +95,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
-                    android:text="Filtro: Hoy"
+                    android:text="@string/l_filtro_hoy"
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:textStyle="bold" />
@@ -125,7 +125,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ventas"
+                            android:text="@string/l_ventas"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                         <TextView
@@ -155,7 +155,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Utilidad Neta"
+                            android:text="@string/l_utilidad_neta"
                             android:textSize="12sp"
                             android:textColor="@color/emerald_700" />
                         <TextView
@@ -193,7 +193,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Gastos"
+                            android:text="@string/l_gastos"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                         <TextView
@@ -223,7 +223,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ticket Promedio"
+                            android:text="@string/l_ticket_promedio"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                         <TextView
@@ -242,7 +242,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="DETALLES DE OPERACIÓN"
+                android:text="@string/l_detalles_de_operacion"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
@@ -272,7 +272,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Costo de Ventas (COGS)"
+                            android:text="@string/l_costo_de_ventas_cogs"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
                         <TextView
@@ -299,7 +299,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Ganancia Bruta"
+                            android:text="@string/l_ganancia_bruta"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
                         <TextView
@@ -326,7 +326,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Valor del Inventario"
+                            android:text="@string/l_valor_del_inventario"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
                         <TextView
@@ -353,7 +353,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Capital Invertido"
+                            android:text="@string/l_capital_invertido"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
                         <TextView
@@ -396,7 +396,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Por Cobrar"
+                            android:text="@string/l_por_cobrar"
                             android:textSize="12sp"
                             android:textColor="@color/emerald_600" />
                         <TextView
@@ -432,7 +432,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Por Pagar"
+                            android:text="@string/l_por_pagar"
                             android:textSize="12sp"
                             android:textColor="@color/red_600" />
                         <TextView
@@ -463,7 +463,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tendencia Semanal"
+                        android:text="@string/l_tendencia_semanal"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
@@ -491,7 +491,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Distribución por Categoría"
+                        android:text="@string/l_distribucion_por_categoria"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
@@ -519,7 +519,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Productos Estrella (Top 3)"
+                        android:text="@string/l_productos_estrella_top_3"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
@@ -532,7 +532,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Analizando ventas..."
+                            android:text="@string/l_analizando_ventas"
                             android:textColor="@color/slate_500"
                             android:textSize="13sp"
                             android:gravity="center"

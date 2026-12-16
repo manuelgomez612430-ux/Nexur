@@ -4,7 +4,7 @@
     <item
         android:id="@+id/action_mailbox"
         android:icon="@android:drawable/ic_dialog_email"
-        android:title="Buzón de Mensajes"
+        android:title="@string/l_buzon_de_mensajes"
         app:showAsAction="ifRoom"
         app:iconTint="?attr/colorOnSurface" />
 </menu>

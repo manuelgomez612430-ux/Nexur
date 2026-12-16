@@ -19,7 +19,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Publicar novedad 📢"
+        android:text="@string/l_publicar_novedad"
         android:textColor="@color/slate_900"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Tus seguidores verán este aviso en su feed y recibirán una notificación."
+        android:text="@string/l_tus_seguidores_veran_este_aviso_en"
         android:textColor="@color/slate_500"
         android:textSize="13sp" />
 
@@ -46,14 +46,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="📢 Anuncio" />
+            android:text="@string/l_anuncio" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipTypePromo"
             style="@style/Widget.Material3.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🏷️ Promoción / Oferta" />
+            android:text="@string/l_promocion_oferta" />
     </com.google.android.material.chip.ChipGroup>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -61,7 +61,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="Título corto (ej. 20% dto. hoy)">
+        android:hint="@string/l_titulo_corto_ej_20_dto_hoy">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etUpdateTitle"
             android:layout_width="match_parent"
@@ -75,7 +75,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Detalle de la novedad para tus clientes...">
+        android:hint="@string/l_detalle_de_la_novedad_para_tus">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etUpdateMessage"
             android:layout_width="match_parent"
@@ -91,7 +91,7 @@
         android:layout_width="match_parent"
         android:layout_height="54dp"
         android:layout_marginTop="16dp"
-        android:text="PUBLICAR NOVEDAD"
+        android:text="@string/l_publicar_novedad_2"
         android:textStyle="bold"
         app:backgroundTint="@color/purple_600"
         app:cornerRadius="14dp" />

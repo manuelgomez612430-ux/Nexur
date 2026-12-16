@@ -42,7 +42,7 @@
                     android:id="@+id/tvAiStudioTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Estudio Fotográfico IA"
+                    android:text="@string/l_estudio_fotografico_ia"
                     android:textColor="@color/slate_900"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -56,7 +56,7 @@
                     android:maxLines="1"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="✨ CRÉDITOS IA"
+                    android:text="@string/l_creditos_ia_2"
                     android:textColor="@color/amber_700"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Transforma tu foto real en fotos comerciales fieles listas para el Mercado."
+                android:text="@string/l_transforma_tu_foto_real_en_fotos"
                 android:textColor="@color/slate_500"
                 android:textSize="12.5sp" />
         </LinearLayout>
@@ -88,7 +88,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 android:src="@drawable/ic_close_rounded_24"
                 app:tint="@color/slate_600" />
         </com.google.android.material.card.MaterialCardView>
@@ -110,7 +110,7 @@
             android:id="@+id/nexiAiStudioAvatar"
             android:layout_width="96dp"
             android:layout_height="96dp"
-            android:contentDescription="Nexi está creando tus fotos" />
+            android:contentDescription="@string/l_nexi_esta_creando_tus_fotos" />
 
         <TextView
             android:id="@+id/tvAiStudioLoadingTitle"
@@ -118,7 +118,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="Creando tus 3 fotos comerciales..."
+            android:text="@string/l_creando_tus_3_fotos_comerciales"
             android:textColor="@color/slate_900"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -129,7 +129,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Manteniendo fielmente la forma, color y etiqueta de tu producto real (6-12 seg)."
+            android:text="@string/l_manteniendo_fielmente_la_forma_color_y"
             android:textColor="@color/slate_500"
             android:textSize="12sp" />
     </LinearLayout>
@@ -197,7 +197,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="Nexi reconoció tu producto"
+                            android:text="@string/l_nexi_reconocio_tu_producto"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -208,7 +208,7 @@
                             android:background="@drawable/bg_pill_emerald_light"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
-                            android:text="Gratis"
+                            android:text="@string/l_gratis"
                             android:textColor="@color/emerald_700"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -222,7 +222,7 @@
                         android:layout_marginTop="10dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="Perfume Dendur Yanbal 75 ml"
+                        android:text="@string/l_perfume_dendur_yanbal_75_ml"
                         android:textColor="@color/slate_900"
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
@@ -282,7 +282,7 @@
                             android:background="@drawable/bg_pill_emerald_light"
                             android:paddingHorizontal="9dp"
                             android:paddingVertical="4dp"
-                            android:text="Ref: S/ 120.00"
+                            android:text="@string/l_ref_s_120_00"
                             android:textColor="@color/emerald_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -312,7 +312,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Descripción sugerida"
+                            android:text="@string/l_descripcion_sugerida"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -337,7 +337,7 @@
                         android:lineSpacingExtra="1dp"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="7dp"
-                        android:text="📦 Solo se ve la caja: las fotos mostrarán la caja fielmente, sin inventar el envase."
+                        android:text="@string/l_solo_se_ve_la_caja_las"
                         android:textColor="@color/amber_700"
                         android:textSize="11.5sp"
                         android:visibility="gone" />
@@ -388,7 +388,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Completar ficha del producto automáticamente"
+                                    android:text="@string/l_completar_ficha_del_producto_automaticam"
                                     android:textColor="@color/slate_800"
                                     android:textSize="12.5sp"
                                     android:textStyle="bold" />
@@ -396,7 +396,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Nombre, categoría, descripción y precio"
+                                    android:text="@string/l_nombre_categoria_descripcion_y_precio"
                                     android:textColor="@color/slate_500"
                                     android:textSize="11.5sp" />
                             </LinearLayout>
@@ -443,7 +443,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="¿Cuántas fotos quieres?"
+                        android:text="@string/l_cuantas_fotos_quieres"
                         android:textColor="@color/slate_900"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -451,7 +451,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="1 crédito por foto"
+                        android:text="@string/l_1_credito_por_foto"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -491,7 +491,7 @@
                                 android:id="@+id/tvCount1Title"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="1 foto"
+                                android:text="@string/l_1_foto"
                                 android:textColor="@color/slate_800"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -501,7 +501,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="1 crédito"
+                                android:text="@string/l_1_credito"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -535,7 +535,7 @@
                                 android:id="@+id/tvCount2Title"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="2 fotos"
+                                android:text="@string/l_2_fotos"
                                 android:textColor="@color/slate_800"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -545,7 +545,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="2 créditos"
+                                android:text="@string/l_2_creditos"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -578,7 +578,7 @@
                                 android:id="@+id/tvCount3Title"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="3 fotos"
+                                android:text="@string/l_3_fotos"
                                 android:textColor="@color/purple_700"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -588,7 +588,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="3 créditos"
+                                android:text="@string/l_3_creditos"
                                 android:textColor="@color/purple_600"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -608,7 +608,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Tamaño de las fotos"
+                        android:text="@string/l_tamano_de_las_fotos"
                         android:textColor="@color/slate_900"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -616,7 +616,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="1024 px · mismo costo"
+                        android:text="@string/l_1024_px_mismo_costo"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -674,7 +674,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
-                                    android:text="Cuadrada"
+                                    android:text="@string/l_cuadrada"
                                     android:textColor="@color/purple_700"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -684,7 +684,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
-                                    android:text="1:1 · Catálogo"
+                                    android:text="@string/l_1_1_catalogo"
                                     android:textColor="@color/purple_600"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -736,7 +736,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
-                                    android:text="Horizontal"
+                                    android:text="@string/l_horizontal"
                                     android:textColor="@color/slate_800"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -746,7 +746,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
-                                    android:text="16:9 · Panorámica"
+                                    android:text="@string/l_16_9_panoramica"
                                     android:textColor="@color/slate_500"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -784,7 +784,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Costo: 3 créditos"
+                                android:text="@string/l_costo_3_creditos"
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -796,7 +796,7 @@
                                 android:background="@drawable/bg_pill_amber_light"
                                 android:paddingHorizontal="9dp"
                                 android:paddingVertical="3dp"
-                                android:text="Te faltan 3"
+                                android:text="@string/l_te_faltan_3"
                                 android:textColor="@color/amber_700"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -807,7 +807,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Tu saldo: 0 créditos (plan 0 · comprados 0)"
+                            android:text="@string/l_tu_saldo_0_creditos_plan_0"
                             android:textColor="@color/slate_700"
                             android:textSize="12sp" />
 
@@ -815,7 +815,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Solo pagas por foto lograda; si alguna falla, se te devuelve."
+                            android:text="@string/l_solo_pagas_por_foto_lograda_si"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -835,7 +835,7 @@
                     android:layout_height="52dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="✨ Generar 3 fotos"
+                    android:text="@string/l_generar_3_fotos"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14.5sp"
@@ -851,7 +851,7 @@
                     android:layout_marginTop="8dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Solo llenar datos (sin gastar créditos)"
+                    android:text="@string/l_solo_llenar_datos_sin_gastar_creditos"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_700"
                     android:textSize="13sp"
@@ -886,7 +886,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="No se pudieron generar las fotos."
+            android:text="@string/l_no_se_pudieron_generar_las_fotos"
             android:textColor="@color/slate_700"
             android:textSize="13sp" />
 
@@ -896,14 +896,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Reintentar" />
+            android:text="@string/l_reintentar" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAiStudioBuyCredits"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="✨ Conseguir créditos"
+            android:text="@string/l_conseguir_creditos"
             android:textAllCaps="false"
             android:visibility="gone"
             app:backgroundTint="@color/amber_600"
@@ -924,7 +924,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:text="Toca las fotos que deseas subir (puedes elegir 1, 2 o las 3):"
+            android:text="@string/l_toca_las_fotos_que_deseas_subir"
             android:textColor="@color/slate_700"
             android:textSize="12.5sp"
             android:textStyle="bold" />
@@ -949,7 +949,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="👁 Ver original"
+                android:text="@string/l_ver_original"
                 android:textColor="@color/purple_700" />
 
             <com.google.android.material.button.MaterialButton
@@ -958,7 +958,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="Descartar"
+                android:text="@string/l_descartar"
                 android:textColor="@color/slate_500" />
         </LinearLayout>
 
@@ -975,7 +975,7 @@
                 android:layout_height="50dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Regenerar"
+                android:text="@string/l_regenerar"
                 app:cornerRadius="14dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -983,7 +983,7 @@
                 android:layout_width="0dp"
                 android:layout_height="50dp"
                 android:layout_weight="1.5"
-                android:text="Usar 3 fotos"
+                android:text="@string/l_usar_3_fotos"
                 android:textStyle="bold"
                 app:backgroundTint="@color/purple_600"
                 app:cornerRadius="14dp" />

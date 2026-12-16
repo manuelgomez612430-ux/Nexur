@@ -86,7 +86,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Imagen de portada en blanco"
+                                android:text="@string/l_imagen_de_portada_en_blanco"
                                 android:textColor="@color/slate_500"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
@@ -101,7 +101,7 @@
                             android:layout_marginEnd="16dp"
                             android:layout_marginBottom="16dp"
                             android:paddingHorizontal="14dp"
-                            android:text="📷 Subir portada"
+                            android:text="@string/l_subir_portada"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -160,7 +160,7 @@
                                 app:strokeWidth="0dp"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:contentDescription="Reportar tienda"
+                                android:contentDescription="@string/l_reportar_tienda"
                                 android:foreground="?attr/selectableItemBackground">
                                 <TextView
                                     android:layout_width="match_parent"
@@ -184,7 +184,7 @@
                                 app:strokeWidth="0dp"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:contentDescription="Más opciones de la página"
+                                android:contentDescription="@string/l_mas_opciones_de_la_pagina"
                                 android:foreground="?attr/selectableItemBackground">
                                 <TextView
                                     android:layout_width="match_parent"
@@ -270,7 +270,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Subir logo"
+                                        android:text="@string/l_subir_logo"
                                         android:textColor="@color/slate_500"
                                         android:textSize="10sp"
                                         android:textStyle="bold" />
@@ -294,7 +294,7 @@
                             android:layout_marginBottom="4dp"
                             android:elevation="12dp"
                             android:src="@drawable/ic_verified_official_outlined"
-                            android:contentDescription="Tienda Oficial Verificada"
+                            android:contentDescription="@string/l_tienda_oficial_verificada"
                             android:visibility="gone" />
 
                         <com.google.android.material.card.MaterialCardView
@@ -373,7 +373,7 @@
                             android:id="@+id/tvLiveBuilderBannerTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Construye tu página en vivo"
+                            android:text="@string/l_construye_tu_pagina_en_vivo"
                             android:textColor="@color/purple_700"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -381,7 +381,7 @@
                             android:id="@+id/tvLiveBuilderBannerSub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Toca el botón editar (✏️) al costado de cada sección para personalizar cómo te verán en el mercado."
+                            android:text="@string/l_toca_el_boton_editar_al_costado"
                             android:textColor="@color/slate_600"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -444,7 +444,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_horizontal"
                                 android:layout_marginBottom="2dp"
-                                android:text="CATEGORÍA"
+                                android:text="@string/l_categoria_3"
                                 android:textColor="@color/purple_600"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
@@ -465,7 +465,7 @@
                                     android:layout_height="wrap_content"
                                     android:paddingHorizontal="8dp"
                                     android:gravity="center"
-                                    android:text="Nombre del negocio"
+                                    android:text="@string/l_nombre_del_negocio"
                                     android:textAlignment="center"
                                     android:textColor="@color/slate_900"
                                     android:textSize="26sp"
@@ -479,7 +479,7 @@
                                     android:clickable="true"
                                     android:focusable="true"
                                     android:src="@drawable/ic_verified_official"
-                                    android:contentDescription="Tienda Oficial Verificada"
+                                    android:contentDescription="@string/l_tienda_oficial_verificada"
                                     android:visibility="gone" />
                             </LinearLayout>
 
@@ -500,7 +500,7 @@
                                     android:background="@drawable/bg_pill_pro_blue"
                                     android:paddingHorizontal="11dp"
                                     android:paddingVertical="4dp"
-                                    android:text="Plan Pro"
+                                    android:text="@string/l_plan_pro"
                                     android:textColor="#1D4ED8"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold"
@@ -532,7 +532,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="5dp"
-                                        android:text="Tienda Verificada por GoMezMart"
+                                        android:text="@string/l_tienda_verificada_por_gomezmart"
                                         android:textColor="#1D4ED8"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -558,7 +558,7 @@
                                     android:layout_height="wrap_content"
                                     android:paddingHorizontal="4dp"
                                     android:paddingVertical="4dp"
-                                    android:text="☆ Sé el primero en calificar"
+                                    android:text="@string/l_se_el_primero_en_calificar"
                                     android:textColor="#B45309"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -613,7 +613,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:gravity="center"
-                                        android:text="Habitaciones disponibles"
+                                        android:text="@string/l_habitaciones_disponibles"
                                         android:textColor="#16A34A"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -635,7 +635,7 @@
                                     android:layout_height="34dp"
                                     android:layout_marginEnd="8dp"
                                     android:paddingHorizontal="12dp"
-                                    android:text="✏️ Nombre"
+                                    android:text="@string/l_nombre_2"
                                     android:textColor="@color/purple_700"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold"
@@ -649,7 +649,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="34dp"
                                     android:paddingHorizontal="12dp"
-                                    android:text="🎨 Fondo"
+                                    android:text="@string/l_fondo"
                                     android:textColor="@color/purple_700"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold"
@@ -663,7 +663,7 @@
                                 style="@style/Widget.Material3.Button.TonalButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="EDITAR"
+                                android:text="@string/l_editar_2"
                                 android:textSize="12sp"
                                 android:visibility="gone"
                                 app:cornerRadius="12dp"
@@ -691,7 +691,7 @@
                                     android:foreground="?attr/selectableItemBackground"
                                     android:paddingHorizontal="12dp"
                                     android:paddingVertical="6dp"
-                                    android:text="👥 0 seguidores"
+                                    android:text="@string/l_0_seguidores"
                                     android:textColor="@color/purple_700"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold" />
@@ -709,7 +709,7 @@
                                     android:insetTop="0dp"
                                     android:insetBottom="0dp"
                                     android:paddingHorizontal="14dp"
-                                    android:text="+ Seguir"
+                                    android:text="@string/l_seguir"
                                     android:textColor="@color/white"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
@@ -749,7 +749,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NUESTROS PRODUCTOS"
+                    android:text="@string/l_nuestros_productos"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -785,7 +785,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Tienes habitaciones libres que tus clientes no ven"
+                                android:text="@string/l_tienes_habitaciones_libres_que_tus_clien"
                                 android:textColor="@color/white"
                                 android:textSize="12.5sp" />
 
@@ -794,7 +794,7 @@
                                 style="@style/App.InfoPanelHideButton"
                                 android:layout_width="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:contentDescription="Ocultar aviso" />
+                                android:contentDescription="@string/l_ocultar_aviso" />
                         </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
@@ -804,7 +804,7 @@
                             android:layout_marginTop="6dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="📸 Completar habitaciones"
+                            android:text="@string/l_completar_habitaciones"
                             android:textAllCaps="false"
                             android:textSize="12.5sp"
                             app:backgroundTint="@color/purple_600"
@@ -820,7 +820,7 @@
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="⚠️ Habitaciones que tus clientes no ven · Mostrar ▴"
+                    android:text="@string/l_habitaciones_que_tus_clientes_no_ven"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -840,7 +840,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:text="No hay productos disponibles por ahora"
+                    android:text="@string/l_no_hay_productos_disponibles_por_ahora"
                     android:textColor="@color/slate_400"
                     android:textSize="14sp"
                     android:visibility="gone" />
@@ -864,7 +864,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:letterSpacing="0.05"
-                    android:text="Acerca de nosotros"
+                    android:text="@string/l_acerca_de_nosotros_2"
                     android:textColor="@color/slate_400"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -875,7 +875,7 @@
                     android:layout_height="34dp"
                     android:layout_marginEnd="6dp"
                     android:paddingHorizontal="10dp"
-                    android:text="✏️ Texto"
+                    android:text="@string/l_texto"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -888,7 +888,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:paddingHorizontal="10dp"
-                    android:text="🎨 Fondo"
+                    android:text="@string/l_fondo"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -940,7 +940,7 @@
                             android:id="@+id/tvProfileStoreDesc"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Agrega una descripción de tu negocio..."
+                            android:text="@string/l_agrega_una_descripcion_de_tu_negocio"
                             android:textColor="@color/slate_700"
                             android:textSize="15sp"
                             android:lineSpacingExtra="4dp" />
@@ -954,7 +954,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:paddingVertical="4dp"
-                            android:text="Ver más"
+                            android:text="@string/l_ver_mas"
                             android:textColor="@color/purple_600"
                             android:textSize="13sp"
                             android:textStyle="bold"
@@ -981,7 +981,7 @@
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Dirección y ubicación de tu negocio"
+                    android:text="@string/l_direccion_y_ubicacion_de_tu_negocio"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
                 <com.google.android.material.button.MaterialButton
@@ -991,7 +991,7 @@
                     android:layout_height="34dp"
                     android:layout_marginStart="6dp"
                     android:paddingHorizontal="12dp"
-                    android:text="✏️ Ubicación"
+                    android:text="@string/l_ubicacion"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -1041,7 +1041,7 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="📍 ¿Cómo llegar? Ver en mapa"
+                        android:text="@string/l_como_llegar_ver_en_mapa"
                         android:textColor="@color/sky_600"
                         android:textStyle="bold"
                         android:textSize="12sp"
@@ -1063,7 +1063,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.1"
-                    android:text="SECCIONES Y GALERÍAS DE TU PÁGINA"
+                    android:text="@string/l_secciones_y_galerias_de_tu_pagina"
                     android:textColor="@color/slate_400"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -1084,7 +1084,7 @@
                 android:layout_height="48dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="8dp"
-                android:text="➕ Agregar nueva sección a mi página"
+                android:text="@string/l_agregar_nueva_seccion_a_mi_pagina"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -1112,7 +1112,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:letterSpacing="0.1"
-                        android:text="MÉTODOS DE PAGO QUE ACEPTAMOS"
+                        android:text="@string/l_metodos_de_pago_que_aceptamos"
                         android:textColor="@color/slate_400"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -1122,7 +1122,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:paddingHorizontal="10dp"
-                        android:text="✏️ Editar pagos"
+                        android:text="@string/l_editar_pagos"
                         android:textColor="@color/purple_700"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -1175,7 +1175,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fundador / Dueño"
+                        android:text="@string/l_fundador_dueno"
                         android:textColor="@color/slate_400"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -1183,7 +1183,7 @@
                         android:id="@+id/tvProfileOwnerName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nombre del Fundador / Dueño"
+                        android:text="@string/l_nombre_del_fundador_dueno"
                         android:textColor="@color/slate_800"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -1194,7 +1194,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:paddingHorizontal="12dp"
-                    android:text="✏️ Editar"
+                    android:text="@string/l_editar_3"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -1208,7 +1208,7 @@
                     android:layout_height="38dp"
                     android:layout_marginStart="8dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Chat 💬"
+                    android:text="@string/l_chat"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -1228,7 +1228,7 @@
                 android:id="@+id/tvReviewsSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="RESEÑAS Y COMENTARIOS"
+                android:text="@string/l_resenas_y_comentarios"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -1253,7 +1253,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
                         android:layout_marginBottom="6dp"
-                        android:text="¿Cómo calificas esta tienda?"
+                        android:text="@string/l_como_calificas_esta_tienda"
                         android:textColor="@color/slate_700"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -1271,7 +1271,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Escribe tu opinión (opcional)..."
+                        android:hint="@string/l_escribe_tu_opinion_opcional"
                         app:boxCornerRadiusTopStart="16dp"
                         app:boxCornerRadiusTopEnd="16dp"
                         app:boxCornerRadiusBottomStart="16dp"
@@ -1294,7 +1294,7 @@
                             android:layout_width="0dp"
                             android:layout_height="54dp"
                             android:layout_weight="1"
-                            android:text="CANCELAR"
+                            android:text="@string/l_cancelar_2"
                             android:textColor="@color/slate_400"
                             android:visibility="gone" />
                         <com.google.android.material.button.MaterialButton
@@ -1302,7 +1302,7 @@
                             android:layout_width="0dp"
                             android:layout_height="54dp"
                             android:layout_weight="2"
-                            android:text="PUBLICAR CALIFICACIÓN"
+                            android:text="@string/l_publicar_calificacion"
                             android:textStyle="bold"
                             app:cornerRadius="12dp"
                             app:backgroundTint="@color/purple_600" />
@@ -1342,7 +1342,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:text="Sé el primero en calificar este negocio ✨"
+                        android:text="@string/l_se_el_primero_en_calificar_este_2"
                         android:textColor="@color/slate_700"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -1353,7 +1353,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:gravity="center"
-                        android:text="Tu opinión ayuda a otros compradores a elegir con confianza."
+                        android:text="@string/l_tu_opinion_ayuda_a_otros_compradores"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
 
@@ -1364,7 +1364,7 @@
                         android:layout_height="38dp"
                         android:layout_marginTop="12dp"
                         android:paddingHorizontal="16dp"
-                        android:text="⭐ Escribir reseña"
+                        android:text="@string/l_escribir_resena"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -1393,7 +1393,7 @@
                     android:id="@+id/tvLabelRecommendations"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="OTROS NEGOCIOS RECOMENDADOS"
+                    android:text="@string/l_otros_negocios_recomendados"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -1433,7 +1433,7 @@
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="86dp"
         android:paddingHorizontal="16dp"
-        android:text="🛡️ Obtener insignia de Tienda Oficial"
+        android:text="@string/l_obtener_insignia_de_tienda_oficial"
         android:textColor="@color/sky_700"
         android:textSize="12sp"
         android:textStyle="bold"
@@ -1454,7 +1454,7 @@
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="140dp"
         android:paddingHorizontal="16dp"
-        android:text="⭐ Destacar y rendimiento"
+        android:text="@string/l_destacar_y_rendimiento"
         android:textColor="@color/purple_700"
         android:textSize="12sp"
         android:textStyle="bold"
@@ -1513,7 +1513,7 @@
                     android:id="@+id/tvPreviewButtonText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Vista previa"
+                    android:text="@string/l_vista_previa"
                     android:textColor="@color/purple_700"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
@@ -1557,7 +1557,7 @@
                     android:ellipsize="end"
                     android:letterSpacing="0.03"
                     android:maxLines="1"
-                    android:text="VER CATÁLOGO VIRTUAL"
+                    android:text="@string/l_ver_catalogo_virtual"
                     android:textColor="@color/white"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
@@ -1615,7 +1615,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="👁️ Estás viendo tu negocio como lo ven tus clientes"
+                    android:text="@string/l_estas_viendo_tu_negocio_como_lo"
                     android:textColor="@color/white"
                     android:textSize="13.5sp"
                     android:textStyle="bold" />
@@ -1626,7 +1626,7 @@
                     style="@style/App.InfoPanelHideButton"
                     android:layout_width="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:contentDescription="Ocultar aviso" />
+                    android:contentDescription="@string/l_ocultar_aviso" />
             </LinearLayout>
 
             <TextView
@@ -1634,7 +1634,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Es tu propio negocio: seguir, comprar, reservar y calificar están desactivados."
+                android:text="@string/l_es_tu_propio_negocio_seguir_comprar"
                 android:textColor="@color/slate_300"
                 android:textSize="11.5sp" />
 
@@ -1654,7 +1654,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:maxLines="1"
-                    android:text="🛍️ Ver catálogo"
+                    android:text="@string/l_ver_catalogo_2"
                     android:textColor="@color/white"
                     android:textSize="12.5sp"
                     app:cornerRadius="22dp"
@@ -1668,7 +1668,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:maxLines="1"
-                    android:text="✏️ Editar mi negocio"
+                    android:text="@string/l_editar_mi_negocio"
                     android:textColor="@color/white"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
@@ -1700,7 +1700,7 @@
             android:layout_height="36dp"
             android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:text="👁️ Vista de cliente · Mostrar ▴"
+            android:text="@string/l_vista_de_cliente_mostrar"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -1749,7 +1749,7 @@
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
                     android:src="@drawable/logo_editor_negocio_virtual"
-                    android:contentDescription="Editor de Negocio Virtual" />
+                    android:contentDescription="@string/l_editor_de_negocio_virtual" />
             </com.google.android.material.card.MaterialCardView>
 
             <!-- TÍTULO DE CARGA -->
@@ -1759,7 +1759,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="Cargando Editor de Negocio Virtual"
+                android:text="@string/l_cargando_editor_de_negocio_virtual"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -1771,7 +1771,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Sincronizando secciones y datos con la nube ☁️"
+                android:text="@string/l_sincronizando_secciones_y_datos_con_la"
                 android:textColor="@color/slate_500"
                 android:textSize="13sp" />
 
@@ -1791,7 +1791,7 @@
                 android:layout_height="44dp"
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="20dp"
-                android:text="🔄 Reintentar conexión"
+                android:text="@string/l_reintentar_conexion"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
                 android:textStyle="bold"

@@ -13,7 +13,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/white"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:title="Tu perfil de comprador"
+        app:title="@string/l_tu_perfil_de_comprador"
         app:titleTextColor="@color/slate_900" />
 
     <LinearLayout
@@ -28,7 +28,7 @@
             android:id="@+id/tvBuyerStep"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Paso 1 de 3"
+            android:text="@string/l_paso_1_de_3"
             android:textColor="@color/purple_700"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -67,7 +67,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="¿Quién recibe tus pedidos?"
+                    android:text="@string/l_quien_recibe_tus_pedidos"
                     android:textColor="@color/slate_900"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -77,7 +77,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="14dp"
-                    android:text="Lo pedimos una sola vez. Los negocios atienden más rápido los pedidos de compradores verificados."
+                    android:text="@string/l_lo_pedimos_una_sola_vez_los"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
 
@@ -106,7 +106,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:lineSpacingExtra="2dp"
-                            android:text="🔒 Tus datos (Ley 29733): tu nombre real, tu contacto (correo o celular) y tu dirección solo los ve el negocio al que le haces un pedido, dentro de ese pedido. En listas y chats se ve tu apodo. 30 días después de cerrar el pedido borramos tu celular y la dirección exacta del pedido (queda el distrito). Puedes borrar tu perfil de comprador en Ajustes."
+                            android:text="@string/l_tus_datos_ley_29733_tu_nombre"
                             android:textColor="@android:color/white"
                             android:textSize="12sp" />
 
@@ -115,7 +115,7 @@
                             style="@style/App.InfoPanelHideButton"
                             android:layout_width="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:contentDescription="Ocultar aviso de privacidad" />
+                            android:contentDescription="@string/l_ocultar_aviso_de_privacidad" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -128,7 +128,7 @@
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
-                    android:text="🔒 Qué compartimos · Mostrar ▾"
+                    android:text="@string/l_que_compartimos_mostrar"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -139,7 +139,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Nombres (como en tu documento)">
+                    android:hint="@string/l_nombres_como_en_tu_documento">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerFirstName"
@@ -155,7 +155,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Apellidos">
+                    android:hint="@string/l_apellidos">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerLastName"
@@ -172,7 +172,7 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_pill_slate_light"
                     android:padding="12dp"
-                    android:text="✍️ Escribe tu nombre y apellido reales, como en tu documento. Tu apodo no cambia: en el Mercado y en los chats todos siguen viendo tu apodo. El nombre real solo lo ve la tienda dentro de tu pedido, para entregártelo."
+                    android:text="@string/l_escribe_tu_nombre_y_apellido_reales"
                     android:textColor="@color/slate_700"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -188,7 +188,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="¿Cómo te contacta la tienda?"
+                    android:text="@string/l_como_te_contacta_la_tienda"
                     android:textColor="@color/slate_900"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -198,7 +198,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="14dp"
-                    android:text="Necesitamos un contacto verificado para que tus pedidos sean en serio. Basta con tu correo; el celular es opcional."
+                    android:text="@string/l_necesitamos_un_contacto_verificado_para"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
 
@@ -221,7 +221,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="✉️ Correo"
+                            android:text="@string/l_correo"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -248,7 +248,7 @@
                                 android:layout_height="48dp"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:text="Enviarme el enlace"
+                                android:text="@string/l_enviarme_el_enlace"
                                 android:textAllCaps="false" />
 
                             <com.google.android.material.button.MaterialButton
@@ -257,7 +257,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="48dp"
                                 android:layout_weight="1"
-                                android:text="Ya lo verifiqué"
+                                android:text="@string/l_ya_lo_verifique"
                                 android:textAllCaps="false" />
                         </LinearLayout>
                     </LinearLayout>
@@ -266,7 +266,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📱 Celular por SMS (opcional)"
+                    android:text="@string/l_celular_por_sms_opcional"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -276,7 +276,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Te da la insignia «Celular verificado» y la tienda puede llamarte para coordinar la entrega."
+                    android:text="@string/l_te_da_la_insignia_celular_verificado"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
@@ -285,8 +285,8 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Celular"
-                    app:helperText="Ej. 987 654 321 (Perú) o con + y el código de tu país">
+                    android:hint="@string/l_celular"
+                    app:helperText="@string/l_ej_987_654_321_peru_o">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerPhone"
@@ -302,7 +302,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Código de 6 dígitos"
+                    android:hint="@string/l_codigo_de_6_digitos"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -327,7 +327,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="Reenviar código"
+                    android:text="@string/l_reenviar_codigo"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -342,7 +342,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="¿A dónde llevamos tus pedidos?"
+                    android:text="@string/l_a_donde_llevamos_tus_pedidos"
                     android:textColor="@color/slate_900"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -352,7 +352,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="14dp"
-                    android:text="Puedes cambiarla cuando quieras en «Confirmar pedido»."
+                    android:text="@string/l_puedes_cambiarla_cuando_quieras_en_confi"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
 
@@ -361,7 +361,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Calle y número (ej. Av. Lima 123, dpto 4)">
+                    android:hint="@string/l_calle_y_numero_ej_av_lima">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerStreet"
@@ -377,7 +377,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Distrito">
+                    android:hint="@string/l_distrito">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerDistrict"
@@ -393,7 +393,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Ciudad">
+                    android:hint="@string/l_ciudad">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerCity"
@@ -409,8 +409,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="País"
-                    app:helperText="Con tu ciudad y país sabemos qué tiendas te pueden enviar">
+                    android:hint="@string/l_pais"
+                    app:helperText="@string/l_con_tu_ciudad_y_pais_sabemos">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
                         android:id="@+id/etBuyerCountry"
@@ -425,7 +425,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Referencia (opcional)">
+                    android:hint="@string/l_referencia_opcional">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerReference"
@@ -441,7 +441,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="12dp"
-                    android:text="📍 Marcar el punto en el mapa"
+                    android:text="@string/l_marcar_el_punto_en_el_mapa"
                     android:textAllCaps="false" />
 
                 <TextView
@@ -449,7 +449,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Aún sin punto en el mapa (opcional, ayuda al repartidor)"
+                    android:text="@string/l_aun_sin_punto_en_el_mapa"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
@@ -459,7 +459,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginTop="8dp"
-                    android:text="Ahora no: retiraré en tienda"
+                    android:text="@string/l_ahora_no_retirare_en_tienda"
                     android:textAllCaps="false" />
             </LinearLayout>
         </LinearLayout>
@@ -479,7 +479,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:backgroundTint="@color/purple_600"
-            android:text="Continuar"
+            android:text="@string/l_continuar_2"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:textStyle="bold"

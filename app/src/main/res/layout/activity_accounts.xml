@@ -16,7 +16,7 @@
             android:id="@+id/toolbarAccounts"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Mis Cuentas y Dinero"
+            app:title="@string/l_mis_cuentas_y_dinero"
             app:titleTextColor="?attr/colorOnSurface"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="?attr/colorOnSurface">
@@ -34,7 +34,7 @@
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/stat_sys_download_done"
-                    android:contentDescription="Sincronización" />
+                    android:contentDescription="@string/l_sincronizacion" />
             </LinearLayout>
         </com.google.android.material.appbar.MaterialToolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -80,7 +80,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DINERO TOTAL EN PODER 🏦"
+                            android:text="@string/l_dinero_total_en_poder"
                             android:textColor="@color/purple_700"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -102,7 +102,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
-                        android:text="🔄 Transferir"
+                        android:text="@string/l_transferir"
                         android:textSize="12sp"
                         android:textColor="@color/purple_800"
                         app:backgroundTint="@color/white"
@@ -131,7 +131,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="💼 CAJA DEL NEGOCIO"
+                            android:text="@string/l_caja_del_negocio"
                             android:textColor="@color/emerald_700"
                             android:textSize="10sp"
                             android:textStyle="bold"
@@ -157,7 +157,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="👤 BOLSILLO PERSONAL"
+                            android:text="@string/l_bolsillo_personal"
                             android:textColor="@color/purple_700"
                             android:textSize="10sp"
                             android:textStyle="bold"
@@ -188,7 +188,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tus Cuentas Registradas"
+                android:text="@string/l_tus_cuentas_registradas"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -197,7 +197,7 @@
                 android:id="@+id/tvAccountsHelperHint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Toca una cuenta para más opciones"
+                android:text="@string/l_toca_una_cuenta_para_mas_opciones"
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -231,7 +231,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Configura tus cuentas de trabajo"
+                    android:text="@string/l_configura_tus_cuentas_de_trabajo"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface"
@@ -240,7 +240,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Cuando prestes dinero, registres un gasto o cobres una cuota, el saldo de tus cuentas se actualizará automáticamente."
+                    android:text="@string/l_cuando_prestes_dinero_registres_un_gasto"
                     android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:gravity="center"
@@ -252,7 +252,7 @@
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:text="💵 Crear Caja Efectivo"
+                    android:text="@string/l_crear_caja_efectivo"
                     android:textAllCaps="false"
                     app:cornerRadius="12dp" />
 
@@ -262,7 +262,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="8dp"
-                    android:text="📱 Agregar Yape / Plin"
+                    android:text="@string/l_agregar_yape_plin"
                     android:textAllCaps="false"
                     app:cornerRadius="12dp" />
 
@@ -272,7 +272,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="8dp"
-                    android:text="🟦 Agregar Cuenta BCP / Banco"
+                    android:text="@string/l_agregar_cuenta_bcp_banco"
                     android:textAllCaps="false"
                     app:cornerRadius="12dp" />
             </LinearLayout>
@@ -297,7 +297,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:text="Nueva Cuenta"
+        android:text="@string/l_nueva_cuenta"
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"

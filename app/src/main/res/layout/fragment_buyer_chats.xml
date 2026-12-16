@@ -42,7 +42,7 @@
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Volver"
+                        android:contentDescription="@string/l_volver"
                         android:padding="7dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_arrow_back"
@@ -56,7 +56,7 @@
                         android:layout_centerInParent="true"
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.01"
-                        android:text="Mensajes"
+                        android:text="@string/l_mensajes"
                         android:textColor="@color/white"
                         android:textSize="19sp"
                         android:textStyle="bold" />
@@ -69,7 +69,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Copia de seguridad de chats"
+                        android:contentDescription="@string/l_copia_de_seguridad_de_chats_2"
                         android:padding="9dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_cloud_backup_24"
@@ -99,7 +99,7 @@
                         <ImageView
                             android:layout_width="19dp"
                             android:layout_height="19dp"
-                            android:contentDescription="Buscar chats"
+                            android:contentDescription="@string/l_buscar_chats"
                             android:src="@drawable/ic_search_24"
                             app:tint="@color/purple_700" />
 
@@ -109,7 +109,7 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:background="@android:color/transparent"
-                            android:hint="Buscar chats o personas..."
+                            android:hint="@string/l_buscar_chats_o_personas"
                             android:inputType="text"
                             android:maxLines="1"
                             android:paddingHorizontal="10dp"
@@ -138,7 +138,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_biz_segment_on"
                         android:gravity="center"
-                        android:text="Personal"
+                        android:text="@string/l_personal"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -149,7 +149,7 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:text="Negocio"
+                        android:text="@string/l_negocio"
                         android:textColor="@color/white"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -197,7 +197,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Todos"
+                    android:text="@string/l_todos_2"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -211,7 +211,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No leídos"
+                    android:text="@string/l_no_leidos"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -225,7 +225,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Amigos"
+                    android:text="@string/l_amigos_2"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -282,7 +282,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Solicitudes pendientes"
+                        android:text="@string/l_solicitudes_pendientes_2"
                         android:textColor="@color/slate_900"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -291,7 +291,7 @@
                         android:id="@+id/tvPendingRequestsStripSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Toca para revisar"
+                        android:text="@string/l_toca_para_revisar"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -314,7 +314,7 @@
                     android:layout_height="18dp"
                     android:layout_marginStart="4dp"
                     android:alpha="0.55"
-                    android:contentDescription="Abrir solicitudes"
+                    android:contentDescription="@string/l_abrir_solicitudes"
                     android:src="@drawable/ic_chevron_right"
                     app:tint="@color/purple_700" />
             </LinearLayout>
@@ -351,7 +351,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="☁️ Tu espacio en nube está lleno para respaldar fotos. Toca para revisar."
+                    android:text="@string/l_tu_espacio_en_nube_esta_lleno"
                     android:textColor="@color/amber_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -360,7 +360,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Abrir →"
+                    android:text="@string/l_abrir"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -396,7 +396,7 @@
                 <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
-                    android:contentDescription="Nexi sincronización"
+                    android:contentDescription="@string/l_nexi_sincronizacion"
                     android:src="@drawable/ic_nexi_avatar" />
 
                 <LinearLayout
@@ -411,7 +411,7 @@
                         android:id="@+id/tvCloudSyncHintTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="¿No ves tus mensajes anteriores?"
+                        android:text="@string/l_no_ves_tus_mensajes_anteriores"
                         android:textColor="@color/purple_800"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -421,7 +421,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Sincroniza con la nube para recuperar tus chats en orden."
+                        android:text="@string/l_sincroniza_con_la_nube_para_recuperar"
                         android:textColor="@color/slate_600"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -435,7 +435,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Sincronizar"
+                    android:text="@string/l_sincronizar"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="12sp"
@@ -449,7 +449,7 @@
                     android:layout_height="40dp"
                     android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar aviso"
+                    android:contentDescription="@string/l_cerrar_aviso"
                     android:padding="8dp"
                     android:scaleType="centerInside"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
@@ -492,7 +492,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Aún no tienes chats"
+                android:text="@string/l_aun_no_tienes_chats"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -503,7 +503,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Toca el botón de nuevo chat para descubrir personas y tiendas en Comunidad."
+                android:text="@string/l_toca_el_boton_de_nuevo_chat"
                 android:textColor="@color/slate_500"
                 android:textSize="14sp" />
 
@@ -513,7 +513,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="☁️ Sincronizar con la nube"
+                android:text="@string/l_sincronizar_con_la_nube_2"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:visibility="gone"
@@ -526,7 +526,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Explorar Comunidad"
+                android:text="@string/l_explorar_comunidad"
                 android:textColor="@color/purple_700"
                 android:visibility="gone"
                 app:backgroundTint="@color/purple_50"
@@ -561,7 +561,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="🔒 Inicia sesión para chatear"
+                    android:text="@string/l_inicia_sesion_para_chatear"
                     android:textColor="@color/purple_800"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -571,7 +571,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="En modo invitado puedes leer los comunicados oficiales del sistema. Para chatear y ver a las personas de la Comunidad, inicia sesión."
+                    android:text="@string/l_en_modo_invitado_puedes_leer_los"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
@@ -583,7 +583,7 @@
                     android:layout_marginTop="12dp"
                     android:paddingHorizontal="20dp"
                     android:paddingVertical="8dp"
-                    android:text="Iniciar sesión / Crear cuenta"
+                    android:text="@string/l_iniciar_sesion_crear_cuenta_2"
                     android:textColor="@color/white"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -630,7 +630,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Sin responder"
+                    android:text="@string/l_sin_responder"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -644,7 +644,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Míos"
+                    android:text="@string/l_mios"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -658,7 +658,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos"
+                    android:text="@string/l_todos_2"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -672,7 +672,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Terminados"
+                    android:text="@string/l_terminados"
                     android:textSize="13sp"
                     app:checkedIconVisible="false"
                     app:chipCornerRadius="17dp"
@@ -716,7 +716,7 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="18dp"
         android:layout_marginBottom="18dp"
-        android:contentDescription="Explorar Comunidad y nuevo chat"
+        android:contentDescription="@string/l_explorar_comunidad_y_nuevo_chat"
         android:src="@drawable/ic_new_chat_fab_24"
         app:backgroundTint="@color/purple_600"
         app:elevation="6dp"

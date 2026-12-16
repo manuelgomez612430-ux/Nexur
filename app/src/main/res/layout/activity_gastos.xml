@@ -36,7 +36,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_exp_back"
                     app:tint="?attr/colorOnSurface"
-                    android:contentDescription="Regresar" />
+                    android:contentDescription="@string/l_regresar" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -49,7 +49,7 @@
                         android:id="@+id/tvGastosTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Mis Gastos"
+                        android:text="@string/l_mis_gastos"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -58,7 +58,7 @@
                         android:id="@+id/tvGastosSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Control inteligente y rápido"
+                        android:text="@string/l_control_inteligente_y_rapido"
                         android:textSize="11.5sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
@@ -70,7 +70,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_exp_search"
                     app:tint="?attr/colorOnSurface"
-                    android:contentDescription="Buscar gastos" />
+                    android:contentDescription="@string/l_buscar_gastos" />
 
                 <ImageButton
                     android:id="@+id/btnExportGastos"
@@ -79,7 +79,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_exp_export"
                     app:tint="?attr/colorOnSurface"
-                    android:contentDescription="Exportar reporte CSV" />
+                    android:contentDescription="@string/l_exportar_reporte_csv" />
 
                 <ImageButton
                     android:id="@+id/btnSyncIndicator"
@@ -88,7 +88,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/stat_sys_download_done"
                     app:tint="@color/emerald_600"
-                    android:contentDescription="Estado de sincronización" />
+                    android:contentDescription="@string/l_estado_de_sincronizacion" />
             </LinearLayout>
 
             <!-- Barra de búsqueda desplegable -->
@@ -98,7 +98,7 @@
                 android:layout_height="40dp"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_expense_calc_key"
-                android:hint="Buscar por concepto, categoría o cuenta..."
+                android:hint="@string/l_buscar_por_concepto_categoria_o_cuenta"
                 android:inputType="text"
                 android:maxLines="1"
                 android:paddingHorizontal="14dp"
@@ -126,7 +126,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Todos (Mezclado)"
+                        android:text="@string/l_todos_mezclado"
                         android:textSize="11.5sp"
                         app:chipMinHeight="30dp" />
 
@@ -135,7 +135,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tienda"
+                        android:text="@string/l_tienda"
                         android:textSize="11.5sp"
                         app:chipMinHeight="30dp" />
 
@@ -144,7 +144,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Préstamos"
+                        android:text="@string/l_prestamos"
                         android:textSize="11.5sp"
                         app:chipMinHeight="30dp" />
 
@@ -153,7 +153,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hotel"
+                        android:text="@string/l_hotel"
                         android:textSize="11.5sp"
                         app:chipMinHeight="30dp" />
                 </com.google.android.material.chip.ChipGroup>
@@ -185,7 +185,7 @@
                     android:layout_height="wrap_content"
                     android:minWidth="112dp"
                     android:gravity="center"
-                    android:text="Noviembre 2026"
+                    android:text="@string/l_noviembre_2026"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface" />
@@ -213,7 +213,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
-                    android:text="Mes ▾"
+                    android:text="@string/l_mes"
                     android:textSize="11.5sp"
                     app:chipMinHeight="30dp" />
 
@@ -222,7 +222,7 @@
                     style="@style/Widget.Material3.Chip.Assist"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos ▾"
+                    android:text="@string/l_todos"
                     android:textSize="11.5sp"
                     app:chipMinHeight="30dp" />
             </LinearLayout>
@@ -273,7 +273,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="TOTAL GASTADO"
+                            android:text="@string/l_total_gastado"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:letterSpacing="0.09"
@@ -286,7 +286,7 @@
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
                             android:background="@drawable/bg_expense_calc_key"
-                            android:text="▼ 12% vs anterior"
+                            android:text="@string/l_12_vs_anterior"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/emerald_600"
@@ -314,7 +314,7 @@
                             android:id="@+id/tvTotalNegocioPill"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Negocio: S/ 0.00"
+                            android:text="@string/l_negocio_s_0_00"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="#E2E8F0" />
@@ -324,7 +324,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
-                            android:text="Personal: S/ 0.00"
+                            android:text="@string/l_personal_s_0_00"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             android:textColor="#C4B5FD" />
@@ -335,7 +335,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="⏰ 1 pago programado pendiente"
+                        android:text="@string/l_1_pago_programado_pendiente"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="#FCD34D"
@@ -361,7 +361,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Toca para definir tu presupuesto mensual"
+                                android:text="@string/l_toca_para_definir_tu_presupuesto_mensual"
                                 android:textSize="11sp"
                                 android:textColor="#CBD5E1" />
 
@@ -406,7 +406,7 @@
                     style="@style/Widget.Material3.Chip.Input"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Categoría: Comida ✕"
+                    android:text="@string/l_categoria_comida"
                     app:closeIconVisible="true" />
             </LinearLayout>
 
@@ -430,7 +430,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Movimientos"
+                    android:text="@string/l_movimientos"
                     android:textAllCaps="false"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -444,7 +444,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Análisis"
+                    android:text="@string/l_analisis"
                     android:textAllCaps="false"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -458,7 +458,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Presupuestos"
+                    android:text="@string/l_presupuestos"
                     android:textAllCaps="false"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -485,7 +485,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="0 movimientos"
+                        android:text="@string/l_0_movimientos"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -493,7 +493,7 @@
                         android:id="@+id/btnToggleSort"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Orden: Recientes ⇅"
+                        android:text="@string/l_orden_recientes"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_600"
@@ -535,14 +535,14 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_exp_receipt"
                             app:tint="@color/purple_600"
-                            android:contentDescription="Sin gastos" />
+                            android:contentDescription="@string/l_sin_gastos" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:text="Sin gastos en este periodo"
+                        android:text="@string/l_sin_gastos_en_este_periodo"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -552,7 +552,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:gravity="center"
-                        android:text="Registra un gasto en 3 segundos usando la cuadrícula, tu voz o una foto de boleta."
+                        android:text="@string/l_registra_un_gasto_en_3_segundos"
                         android:textSize="13sp"
                         android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
@@ -587,7 +587,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Distribución por Categoría"
+                            android:text="@string/l_distribucion_por_categoria"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -607,7 +607,7 @@
                     android:layout_marginHorizontal="18dp"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="6dp"
-                    android:text="RANKING DE GASTOS"
+                    android:text="@string/l_ranking_de_gastos"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.08"
@@ -641,7 +641,7 @@
                             android:id="@+id/tvTrendChartTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tendencia de Gastos (Últimos 6 meses)"
+                            android:text="@string/l_tendencia_de_gastos_ultimos_6_meses"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -694,7 +694,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Presupuesto Mensual Global"
+                                android:text="@string/l_presupuesto_mensual_global"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/purple_800" />
@@ -704,7 +704,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Toca para definir tu meta mensual de gasto"
+                                android:text="@string/l_toca_para_definir_tu_meta_mensual"
                                 android:textSize="12sp"
                                 android:textColor="@color/purple_700" />
                         </LinearLayout>
@@ -716,7 +716,7 @@
                             android:layout_height="36dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:text="Ajustar"
+                            android:text="@string/l_ajustar"
                             android:textAllCaps="false"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -737,7 +737,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="CATEGORÍAS Y TOPES MENSUALES"
+                        android:text="@string/l_categorias_y_topes_mensuales"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.08"
@@ -747,7 +747,7 @@
                         android:id="@+id/btnNewCategoryFromBudgets"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="+ Nueva"
+                        android:text="@string/l_nueva"
                         android:textSize="12.5sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_600"
@@ -773,7 +773,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="20dp"
-        android:text="Registrar Gasto"
+        android:text="@string/l_registrar_gasto_2"
         android:textAllCaps="false"
         android:textStyle="bold"
         android:textColor="@color/white"

@@ -54,7 +54,7 @@
                     android:id="@+id/ivLogoPreviewMini"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Vista previa"
+                    android:contentDescription="@string/l_vista_previa"
                     android:scaleType="centerCrop"
                     android:visibility="gone" />
             </FrameLayout>
@@ -70,7 +70,7 @@
                 android:id="@+id/tvLogoSheetTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Gestionar logo"
+                android:text="@string/l_gestionar_logo"
                 android:textColor="#0F172A"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -80,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Imagen, marco y posición en tu página"
+                android:text="@string/l_imagen_marco_y_posicion_en_tu"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -90,7 +90,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:src="@drawable/ic_close_rounded_24"
             app:tint="#64748B" />
     </LinearLayout>
@@ -145,7 +145,7 @@
                     android:id="@+id/tvOptUploadTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Subir logo"
+                    android:text="@string/l_subir_logo"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -155,7 +155,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Elegir de la galería o tomar foto"
+                    android:text="@string/l_elegir_de_la_galeria_o_tomar"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -219,7 +219,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Recortar y ajustar"
+                    android:text="@string/l_recortar_y_ajustar"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -228,7 +228,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Encuadrar tamaño y enfoque"
+                    android:text="@string/l_encuadrar_tamano_y_enfoque"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -291,7 +291,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Personalizar marco"
+                    android:text="@string/l_personalizar_marco"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -301,7 +301,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Marco actual: Original"
+                    android:text="@string/l_marco_actual_original"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -329,7 +329,7 @@
             android:layout_marginStart="4dp"
             android:layout_marginBottom="8dp"
             android:letterSpacing="0.06"
-            android:text="POSICIÓN DEL LOGO"
+            android:text="@string/l_posicion_del_logo"
             android:textColor="#64748B"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -384,7 +384,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Izquierda"
+                        android:text="@string/l_izquierda"
                         android:textColor="#475569"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -435,7 +435,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Centro"
+                        android:text="@string/l_centro"
                         android:textColor="#475569"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -486,7 +486,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Derecha"
+                        android:text="@string/l_derecha"
                         android:textColor="#475569"
                         android:textSize="12sp"
                         android:textStyle="bold" />

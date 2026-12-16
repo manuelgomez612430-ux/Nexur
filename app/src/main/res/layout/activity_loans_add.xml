@@ -17,7 +17,7 @@
                 android:id="@+id/toolbarAddLoan"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Registrar Préstamo"
+                app:title="@string/l_registrar_prestamo"
                 app:navigationIcon="@android:drawable/ic_menu_revert" />
 
             <ImageButton
@@ -30,7 +30,7 @@
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@android:drawable/stat_sys_download_done"
-                android:contentDescription="Estado de sincronización"
+                android:contentDescription="@string/l_estado_de_sincronizacion"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </FrameLayout>
     </com.google.android.material.appbar.AppBarLayout>
@@ -65,7 +65,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Información del Préstamo"
+                        android:text="@string/l_informacion_del_prestamo"
                         android:textStyle="bold"
                         android:textColor="@color/purple_600"
                         android:textSize="16sp"
@@ -75,7 +75,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="¿A quién le prestas? (Nombre)"
+                        android:hint="@string/l_a_quien_le_prestas_nombre"
                         app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
                         app:endIconMode="clear_text"
                         android:layout_marginBottom="6dp">
@@ -93,7 +93,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:layout_gravity="center_horizontal"
-                        android:text="👥 Elegir de Contactos"
+                        android:text="@string/l_elegir_de_contactos"
                         android:textSize="12sp"
                         app:cornerRadius="12dp"
                         android:layout_marginBottom="12dp" />
@@ -110,7 +110,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="¿Cuánto das?"
+                            android:hint="@string/l_cuanto_das"
                             app:prefixText="S/ "
                             app:endIconMode="clear_text"
                             android:layout_marginEnd="8dp">
@@ -129,7 +129,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="0.7"
-                            android:hint="Interés"
+                            android:hint="@string/l_interes"
                             app:suffixText="%"
                             app:endIconMode="clear_text">
                             <com.google.android.material.textfield.TextInputEditText
@@ -147,7 +147,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Número de celular (Opcional)"
+                        android:hint="@string/l_numero_de_celular_opcional"
                         app:startIconDrawable="@android:drawable/ic_menu_call"
                         app:endIconMode="clear_text"
                         android:layout_marginBottom="12dp">
@@ -196,7 +196,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Foto del Cliente (Opcional)"
+                                android:text="@string/l_foto_del_cliente_opcional"
                                 android:textStyle="bold"
                                 android:textSize="13sp"
                                 android:textColor="?attr/colorOnSurface" />
@@ -204,7 +204,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Toma foto para identificar al cliente"
+                                android:text="@string/l_toma_foto_para_identificar_al_cliente"
                                 android:textSize="11sp"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
@@ -214,7 +214,7 @@
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:text="📸 Tomar Foto"
+                            android:text="@string/l_tomar_foto"
                             android:textSize="11sp"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
@@ -239,7 +239,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="¿De dónde sale el dinero del préstamo?"
+                        android:text="@string/l_de_donde_sale_el_dinero_del"
                         android:textStyle="bold"
                         android:textColor="@color/slate_600"
                         android:textSize="14sp"
@@ -258,7 +258,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="💼 Negocio (Presupuesto)"
+                            android:text="@string/l_negocio_presupuesto"
                             android:textSize="11sp" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnFundingPersonal"
@@ -266,7 +266,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="👤 Bolsillo Personal"
+                            android:text="@string/l_bolsillo_personal_2"
                             android:textSize="11sp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -275,7 +275,7 @@
                         android:id="@+id/tvLinkedAccountsLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Cuentas vinculadas a este origen:"
+                        android:text="@string/l_cuentas_vinculadas_a_este_origen"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_700"
@@ -293,7 +293,7 @@
                         android:id="@+id/tvAvailableFundsSummary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Saldo disponible en cuentas seleccionadas: S/ 0.00"
+                        android:text="@string/l_saldo_disponible_en_cuentas_seleccionada"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/emerald_600" />
@@ -302,7 +302,7 @@
                         android:id="@+id/tvFundsWarning"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="⚠️ Fondos insuficientes en la(s) cuenta(s) seleccionada(s). Selecciona más cuentas o ajusta el saldo."
+                        android:text="@string/l_fondos_insuficientes_en_la_s_cuenta"
                         android:textSize="12sp"
                         android:textColor="@color/red_600"
                         android:visibility="gone"
@@ -329,7 +329,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fecha del Préstamo"
+                        android:text="@string/l_fecha_del_prestamo"
                         android:textStyle="bold"
                         android:textColor="@color/slate_600"
                         android:textSize="13sp"
@@ -340,7 +340,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="📅 Fecha del Préstamo: Hoy"
+                        android:text="@string/l_fecha_del_prestamo_hoy"
                         android:gravity="start|center_vertical"
                         android:paddingHorizontal="16dp"
                         android:layout_marginBottom="16dp"
@@ -360,7 +360,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Fecha Límite de Cobro"
+                            android:text="@string/l_fecha_limite_de_cobro"
                             android:textStyle="bold"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
@@ -376,7 +376,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="📅 Seleccionar fecha de cobro"
+                        android:text="@string/l_seleccionar_fecha_de_cobro"
                         android:visibility="gone"
                         app:cornerRadius="14dp"
                         android:textSize="13sp"
@@ -409,7 +409,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Plan de Pago / Cuotas"
+                            android:text="@string/l_plan_de_pago_cuotas"
                             android:textStyle="bold"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
@@ -441,7 +441,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Única"
+                                android:text="@string/l_unica"
                                 android:paddingLeft="4dp"
                                 android:paddingRight="4dp"
                                 android:textSize="11sp" />
@@ -451,7 +451,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Diario"
+                                android:text="@string/l_diario"
                                 android:paddingLeft="4dp"
                                 android:paddingRight="4dp"
                                 android:textSize="11sp" />
@@ -461,7 +461,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Semanal"
+                                android:text="@string/l_semanal"
                                 android:paddingLeft="4dp"
                                 android:paddingRight="4dp"
                                 android:textSize="11sp" />
@@ -471,7 +471,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Mensual"
+                                android:text="@string/l_mensual"
                                 android:paddingLeft="4dp"
                                 android:paddingRight="4dp"
                                 android:textSize="11sp" />
@@ -488,7 +488,7 @@
                                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:hint="Número de cuotas a pagar">
+                                android:hint="@string/l_numero_de_cuotas_a_pagar">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etLoanInstallments"
                                     android:layout_width="match_parent"
@@ -527,7 +527,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Más detalles (Fotos, DNI, Garantía)"
+                            android:text="@string/l_mas_detalles_fotos_dni_garantia"
                             android:textStyle="bold"
                             android:textColor="@color/slate_600"
                             android:textSize="14sp" />
@@ -564,7 +564,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Seguridad y Documentos"
+                                    android:text="@string/l_seguridad_y_documentos"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_600"
                                     android:textSize="13sp"
@@ -581,7 +581,7 @@
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
-                                        android:text="🆔 Foto DNI"
+                                        android:text="@string/l_foto_dni"
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
@@ -589,7 +589,7 @@
                                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:hint="DNI / RUC del cliente"
+                                    android:hint="@string/l_dni_ruc_del_cliente"
                                     app:endIconMode="clear_text"
                                     android:layout_marginBottom="12dp">
                                     <com.google.android.material.textfield.TextInputEditText
@@ -605,7 +605,7 @@
                                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:hint="Dirección o referencia"
+                                    android:hint="@string/l_direccion_o_referencia"
                                     app:startIconDrawable="@android:drawable/ic_menu_mylocation"
                                     app:endIconMode="clear_text">
                                     <com.google.android.material.textfield.TextInputEditText
@@ -635,7 +635,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Mora y Garantía"
+                                    android:text="@string/l_mora_y_garantia"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_600"
                                     android:textSize="13sp"
@@ -650,7 +650,7 @@
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
-                                        android:hint="Mora Diaria"
+                                        android:hint="@string/l_mora_diaria"
                                         app:prefixText="S/ "
                                         android:layout_marginEnd="8dp">
                                         <com.google.android.material.textfield.TextInputEditText
@@ -666,7 +666,7 @@
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
-                                        android:hint="Días Gracia">
+                                        android:hint="@string/l_dias_gracia">
                                         <com.google.android.material.textfield.TextInputEditText
                                             android:id="@+id/etLoanGraceDays"
                                             android:layout_width="match_parent"
@@ -683,7 +683,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="12dp"
-                                    android:text="📷 Tomar foto a la Garantía (Prenda)"
+                                    android:text="@string/l_tomar_foto_a_la_garantia_prenda"
                                     android:textSize="11sp" />
 
                                 <com.google.android.material.textfield.TextInputLayout
@@ -691,7 +691,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="12dp"
-                                    android:hint="¿Qué te dejó como garantía?">
+                                    android:hint="@string/l_que_te_dejo_como_garantia">
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etLoanCollateralDesc"
                                         android:layout_width="match_parent"
@@ -706,7 +706,7 @@
                             android:id="@+id/cbSkipSundays"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Omitir Domingos en el cronograma"
+                            android:text="@string/l_omitir_domingos_en_el_cronograma"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -756,7 +756,7 @@
                         android:id="@+id/tvLoanCalculatedQuota"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Cuota: S/ 0.00"
+                        android:text="@string/l_cuota_s_0_00"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorPrimary" />
@@ -764,7 +764,7 @@
                         android:id="@+id/tvLoanCalculatedTotal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total a devolver: S/ 0.00"
+                        android:text="@string/l_total_a_devolver_s_0_00"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginTop="1dp" />
@@ -772,7 +772,7 @@
                         android:id="@+id/tvLoanCalculatedDetails"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Préstamo directo (Sin fecha ni cuotas)"
+                        android:text="@string/l_prestamo_directo_sin_fecha_ni_cuotas"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="1dp" />
@@ -784,7 +784,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="10dp"
-                android:text="GUARDAR PRÉSTAMO"
+                android:text="@string/l_guardar_prestamo"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 app:cornerRadius="16dp"

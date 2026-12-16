@@ -18,7 +18,7 @@
             android:id="@+id/toolbarDeliveries"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Gestión de Pedidos"
+            app:title="@string/l_gestion_de_pedidos"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
 
@@ -29,9 +29,9 @@
             app:tabIndicatorColor="?attr/colorPrimary"
             app:tabSelectedTextColor="?attr/colorPrimary"
             app:tabTextColor="@color/slate_500">
-            <com.google.android.material.tabs.TabItem android:text="Pendientes" />
-            <com.google.android.material.tabs.TabItem android:text="En Ruta" />
-            <com.google.android.material.tabs.TabItem android:text="Entregados" />
+            <com.google.android.material.tabs.TabItem android:text="@string/l_pendientes" />
+            <com.google.android.material.tabs.TabItem android:text="@string/l_en_ruta" />
+            <com.google.android.material.tabs.TabItem android:text="@string/l_entregados" />
         </com.google.android.material.tabs.TabLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -64,7 +64,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No hay pedidos en esta sección"
+            android:text="@string/l_no_hay_pedidos_en_esta_seccion"
             android:textColor="@color/slate_400"
             android:layout_marginTop="16dp" />
     </LinearLayout>

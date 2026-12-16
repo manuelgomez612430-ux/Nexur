@@ -14,7 +14,7 @@
             android:id="@+id/toolbarBookings"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Control de Reservas"
+            app:title="@string/l_control_de_reservas"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
@@ -31,14 +31,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="CONFIRMADAS" />
+                android:text="@string/l_confirmadas" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnShowRequests"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="SOLICITUDES" />
+                android:text="@string/l_solicitudes" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -73,7 +73,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="No hay reservas confirmadas"
+            android:text="@string/l_no_hay_reservas_confirmadas"
             android:textColor="@color/slate_800"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -83,7 +83,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Presiona 'Nueva Reserva' para agendar una habitación o revisa la pestaña de Solicitudes."
+            android:text="@string/l_presiona_nueva_reserva_para_agendar_una"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="14sp" />
@@ -94,7 +94,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Crear Reserva Manual"
+            android:text="@string/l_crear_reserva_manual"
             app:backgroundTint="@color/purple_700"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add"
@@ -107,7 +107,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:text="Nueva Reserva"
+        android:text="@string/l_nueva_reserva"
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"

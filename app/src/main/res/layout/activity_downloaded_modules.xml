@@ -51,7 +51,7 @@
                         android:layout_gravity="center"
                         android:src="@drawable/ic_arrow_back"
                         app:tint="@color/white"
-                        android:contentDescription="Volver" />
+                        android:contentDescription="@string/l_volver" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
@@ -59,7 +59,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:text="Sistemas y Módulos"
+                    android:text="@string/l_sistemas_y_modulos"
                     android:textColor="@color/white"
                     android:textSize="18sp"
                     android:fontFamily="sans-serif-medium"
@@ -86,7 +86,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:paddingHorizontal="16dp"
-                    android:text="Sin módulos instalados · Listos en la nube"
+                    android:text="@string/l_sin_modulos_instalados_listos_en_la"
                     android:textColor="@color/white"
                     android:textSize="13sp"
                     android:fontFamily="sans-serif-medium"
@@ -133,7 +133,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Activa un sistema para tu negocio"
+                        android:text="@string/l_activa_un_sistema_para_tu_negocio"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -142,7 +142,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Instala solo el módulo que necesites. No ocupan espacio extra hasta que los descargues y puedes desinstalarlos cuando quieras."
+                        android:text="@string/l_instala_solo_el_modulo_que_necesites"
                         android:textColor="@color/slate_600"
                         android:textSize="12.5sp"
                         android:lineSpacingExtra="2dp" />
@@ -157,7 +157,7 @@
                 android:layout_marginStart="4dp"
                 android:layout_marginBottom="10dp"
                 android:letterSpacing="0.08"
-                android:text="SISTEMAS INSTALADOS"
+                android:text="@string/l_sistemas_instalados"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -177,7 +177,7 @@
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="10dp"
                 android:letterSpacing="0.08"
-                android:text="DISPONIBLES PARA INSTALAR"
+                android:text="@string/l_disponibles_para_instalar"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -224,7 +224,7 @@
                                 android:layout_height="44dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/logo_sistema_hoteles"
-                                android:contentDescription="Sistema de Hotel" />
+                                android:contentDescription="@string/l_sistema_de_hotel" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -236,7 +236,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Hotel"
+                                    android:text="@string/l_sistema_de_hotel"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -245,7 +245,7 @@
                                     android:id="@+id/tvHotelModuleSize"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Peso: Calculando..."
+                                    android:text="@string/l_peso_calculando"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -254,7 +254,7 @@
                                 android:id="@+id/chipHotelStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Instalado"
+                                android:text="@string/l_instalado"
                                 android:textColor="@color/emerald_700"
                                 app:chipBackgroundColor="@color/emerald_50" />
                         </LinearLayout>
@@ -263,7 +263,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Gestión completa de habitaciones, reservas, mapa de pisos, inventario de activos y mantenimientos."
+                            android:text="@string/l_gestion_completa_de_habitaciones_reserva"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
 
@@ -297,7 +297,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="DATOS LOCALES"
+                                    android:text="@string/l_datos_locales"
                                     android:textColor="@color/slate_600"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
@@ -308,7 +308,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Sin datos locales (Limpio)"
+                                    android:text="@string/l_sin_datos_locales_limpio"
                                     android:textColor="@color/slate_700"
                                     android:textSize="13sp"
                                     android:textStyle="bold" />
@@ -325,7 +325,7 @@
                                 android:insetBottom="0dp"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Limpiar"
+                                android:text="@string/l_limpiar"
                                 android:textColor="#DC2626"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -350,7 +350,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
-                                android:text="Abrir Sistema"
+                                android:text="@string/l_abrir_sistema"
                                 android:textColor="@color/white"
                                 app:backgroundTint="@color/purple_600" />
 
@@ -359,7 +359,7 @@
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Borrar Sistema"
+                                android:text="@string/l_borrar_sistema"
                                 android:textColor="@color/red_600"
                                 app:strokeColor="@color/red_200" />
                         </LinearLayout>
@@ -395,7 +395,7 @@
                                 android:layout_height="44dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/logo_sistema_prestamos"
-                                android:contentDescription="Gestión de Préstamos" />
+                                android:contentDescription="@string/l_gestion_de_prestamos" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -407,7 +407,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Préstamos"
+                                    android:text="@string/l_sistema_de_prestamos"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -416,7 +416,7 @@
                                     android:id="@+id/tvLoansModuleSize"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Peso: Calculando..."
+                                    android:text="@string/l_peso_calculando"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -425,7 +425,7 @@
                                 android:id="@+id/chipLoansStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Instalado"
+                                android:text="@string/l_instalado"
                                 android:textColor="@color/emerald_700"
                                 app:chipBackgroundColor="@color/emerald_50" />
                         </LinearLayout>
@@ -434,7 +434,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Gestión de cartera de clientes, cronogramas de cuotas, cobranzas diarias, moras y gastos."
+                            android:text="@string/l_gestion_de_cartera_de_clientes_cronogram"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
 
@@ -468,7 +468,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="DATOS LOCALES"
+                                    android:text="@string/l_datos_locales"
                                     android:textColor="@color/slate_600"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
@@ -479,7 +479,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Sin datos locales (Limpio)"
+                                    android:text="@string/l_sin_datos_locales_limpio"
                                     android:textColor="@color/slate_700"
                                     android:textSize="13sp"
                                     android:textStyle="bold" />
@@ -496,7 +496,7 @@
                                 android:insetBottom="0dp"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Limpiar"
+                                android:text="@string/l_limpiar"
                                 android:textColor="#DC2626"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -521,7 +521,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
-                                android:text="Abrir Sistema"
+                                android:text="@string/l_abrir_sistema"
                                 android:textColor="@color/white"
                                 app:backgroundTint="@color/purple_600" />
 
@@ -530,7 +530,7 @@
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Borrar Sistema"
+                                android:text="@string/l_borrar_sistema"
                                 android:textColor="@color/red_600"
                                 app:strokeColor="@color/red_200" />
                         </LinearLayout>
@@ -566,7 +566,7 @@
                                 android:layout_height="38dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/logo_sistema_productos"
-                                android:contentDescription="Sistema de Productos" />
+                                android:contentDescription="@string/l_sistema_de_productos" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -578,7 +578,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Productos"
+                                    android:text="@string/l_sistema_de_productos"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -587,7 +587,7 @@
                                     android:id="@+id/tvProductsModuleSize"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Peso: Calculando..."
+                                    android:text="@string/l_peso_calculando"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -596,7 +596,7 @@
                                 android:id="@+id/chipProductsStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Instalado"
+                                android:text="@string/l_instalado"
                                 android:textColor="@color/emerald_700"
                                 app:chipBackgroundColor="@color/emerald_50" />
                         </LinearLayout>
@@ -605,7 +605,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Control de catálogo de productos, inventario inteligente, escáner de etiquetas y registro de ventas."
+                            android:text="@string/l_control_de_catalogo_de_productos_inventa"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
 
@@ -639,7 +639,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="DATOS LOCALES"
+                                    android:text="@string/l_datos_locales"
                                     android:textColor="@color/slate_600"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
@@ -650,7 +650,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Sin datos locales (Limpio)"
+                                    android:text="@string/l_sin_datos_locales_limpio"
                                     android:textColor="@color/slate_700"
                                     android:textSize="13sp"
                                     android:textStyle="bold" />
@@ -667,7 +667,7 @@
                                 android:insetBottom="0dp"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
-                                android:text="Limpiar"
+                                android:text="@string/l_limpiar"
                                 android:textColor="#DC2626"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -692,7 +692,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
-                                android:text="Abrir Sistema"
+                                android:text="@string/l_abrir_sistema"
                                 android:textColor="@color/white"
                                 app:backgroundTint="@color/purple_600" />
 
@@ -701,7 +701,7 @@
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Borrar Sistema"
+                                android:text="@string/l_borrar_sistema"
                                 android:textColor="@color/red_600"
                                 app:strokeColor="@color/red_200" />
                         </LinearLayout>
@@ -719,7 +719,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="10dp"
                 android:letterSpacing="0.08"
-                android:text="PRÓXIMAMENTE"
+                android:text="@string/l_proximamente"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -770,7 +770,7 @@
                                     android:layout_width="24dp"
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Sistema de Veterinaria"
+                                    android:contentDescription="@string/l_sistema_de_veterinaria"
                                     android:src="@drawable/ic_module_veterinaria_24"
                                     app:tint="@color/emerald_600" />
                             </com.google.android.material.card.MaterialCardView>
@@ -786,7 +786,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Veterinaria"
+                                    android:text="@string/l_sistema_de_veterinaria"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -794,7 +794,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Módulo en desarrollo"
+                                    android:text="@string/l_modulo_en_desarrollo"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -804,7 +804,7 @@
                                 android:layout_height="wrap_content"
                                 android:clickable="false"
                                 android:focusable="false"
-                                android:text="Próximamente"
+                                android:text="@string/l_proximamente_2"
                                 android:textColor="@color/amber_700"
                                 app:chipBackgroundColor="@color/amber_50"
                                 app:chipStrokeColor="@color/orange_200"
@@ -815,7 +815,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Historiales clínicos de mascotas, control de vacunas, citas médicas, peluquería y farmacia veterinaria."
+                            android:text="@string/l_historiales_clinicos_de_mascotas_control"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -861,7 +861,7 @@
                                     android:layout_width="24dp"
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Gyms"
+                                    android:contentDescription="@string/l_gyms"
                                     android:src="@drawable/ic_module_gym_24"
                                     app:tint="@color/purple_600" />
                             </com.google.android.material.card.MaterialCardView>
@@ -877,7 +877,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Gyms"
+                                    android:text="@string/l_sistema_de_gyms"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -885,7 +885,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Módulo en desarrollo"
+                                    android:text="@string/l_modulo_en_desarrollo"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -895,7 +895,7 @@
                                 android:layout_height="wrap_content"
                                 android:clickable="false"
                                 android:focusable="false"
-                                android:text="Próximamente"
+                                android:text="@string/l_proximamente_2"
                                 android:textColor="@color/amber_700"
                                 app:chipBackgroundColor="@color/amber_50"
                                 app:chipStrokeColor="@color/orange_200"
@@ -906,7 +906,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Control de membresías, asistencia con código QR, rutinas de entrenamiento, vencimientos y cobros mensuales."
+                            android:text="@string/l_control_de_membresias_asistencia_con_cod"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -952,7 +952,7 @@
                                     android:layout_width="24dp"
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Restaurante"
+                                    android:contentDescription="@string/l_restaurante"
                                     android:src="@drawable/ic_exp_food"
                                     app:tint="@color/orange_600" />
                             </com.google.android.material.card.MaterialCardView>
@@ -968,7 +968,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Sistema de Restaurante"
+                                    android:text="@string/l_sistema_de_restaurante"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -976,7 +976,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Módulo en desarrollo"
+                                    android:text="@string/l_modulo_en_desarrollo"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -986,7 +986,7 @@
                                 android:layout_height="wrap_content"
                                 android:clickable="false"
                                 android:focusable="false"
-                                android:text="Próximamente"
+                                android:text="@string/l_proximamente_2"
                                 android:textColor="@color/amber_700"
                                 app:chipBackgroundColor="@color/amber_50"
                                 app:chipStrokeColor="@color/orange_200"
@@ -997,7 +997,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Mapa de mesas, comandas a cocina, pedidos para llevar, delivery, menú digital y caja rápida."
+                            android:text="@string/l_mapa_de_mesas_comandas_a_cocina"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1043,7 +1043,7 @@
                                     android:layout_width="24dp"
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Uber / Taxi"
+                                    android:contentDescription="@string/l_uber_taxi"
                                     android:src="@drawable/ic_module_taxi_24"
                                     app:tint="@color/sky_600" />
                             </com.google.android.material.card.MaterialCardView>
@@ -1059,7 +1059,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Uber / Taxi"
+                                    android:text="@string/l_uber_taxi"
                                     android:textColor="@color/slate_900"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
@@ -1067,7 +1067,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Módulo en desarrollo"
+                                    android:text="@string/l_modulo_en_desarrollo"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -1077,7 +1077,7 @@
                                 android:layout_height="wrap_content"
                                 android:clickable="false"
                                 android:focusable="false"
-                                android:text="Próximamente"
+                                android:text="@string/l_proximamente_2"
                                 android:textColor="@color/amber_700"
                                 app:chipBackgroundColor="@color/amber_50"
                                 app:chipStrokeColor="@color/orange_200"
@@ -1088,7 +1088,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Despacho de viajes en tiempo real, control de conductores, tarifas por ruta y liquidaciones diarias."
+                            android:text="@string/l_despacho_de_viajes_en_tiempo_real"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp" />
                     </LinearLayout>

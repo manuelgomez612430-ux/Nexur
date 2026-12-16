@@ -41,7 +41,7 @@
                 android:id="@+id/tvFullscreenStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="¡Pedido en camino! 🛵"
+                android:text="@string/l_pedido_en_camino"
                 android:textColor="@color/purple_600"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -51,7 +51,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Destino: Cargando..."
+                android:text="@string/l_destino_cargando"
                 android:textColor="@color/slate_600"
                 android:textSize="13sp" />
         </LinearLayout>

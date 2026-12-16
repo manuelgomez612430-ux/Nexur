@@ -14,7 +14,7 @@
         android:background="@color/white"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:subtitleTextColor="@color/slate_600"
-        app:title="Confirmar pedido"
+        app:title="@string/l_confirmar_pedido"
         app:titleTextColor="@color/slate_900" />
 
     <ScrollView
@@ -60,7 +60,7 @@
                             style="@style/OrderConfirmCardTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="📍 Dirección" />
+                            android:text="@string/l_direccion_2" />
 
                         <TextView
                             android:id="@+id/tvOrderAddress"
@@ -84,7 +84,7 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
-                        android:text="Cambiar"
+                        android:text="@string/l_cambiar_3"
                         android:textAllCaps="false" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -112,7 +112,7 @@
                             style="@style/OrderConfirmCardTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="👤 Recibe" />
+                            android:text="@string/l_recibe" />
 
                         <TextView
                             android:id="@+id/tvOrderReceiver"
@@ -136,7 +136,7 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
-                        android:text="Cambiar"
+                        android:text="@string/l_cambiar_3"
                         android:textAllCaps="false" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -157,7 +157,7 @@
                         style="@style/OrderConfirmCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="💳 Método de pago" />
+                        android:text="@string/l_metodo_de_pago" />
 
                     <RadioGroup
                         android:id="@+id/rgOrderPayment"
@@ -170,19 +170,19 @@
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:checked="true"
-                            android:text="Efectivo al recibir" />
+                            android:text="@string/l_efectivo_al_recibir" />
 
                         <com.google.android.material.radiobutton.MaterialRadioButton
                             android:id="@+id/rbPayYape"
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
-                            android:text="Yape / Plin" />
+                            android:text="@string/l_yape_plin" />
 
                         <com.google.android.material.radiobutton.MaterialRadioButton
                             android:id="@+id/rbPayCard"
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
-                            android:text="Tarjeta al recibir" />
+                            android:text="@string/l_tarjeta_al_recibir" />
                     </RadioGroup>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -203,14 +203,14 @@
                         style="@style/OrderConfirmCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📝 Nota para el negocio (opcional)" />
+                        android:text="@string/l_nota_para_el_negocio_opcional" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="Ej. tocar el timbre, sin cebolla…"
+                        android:hint="@string/l_ej_tocar_el_timbre_sin_cebolla"
                         app:counterEnabled="true"
                         app:counterMaxLength="300">
 
@@ -241,7 +241,7 @@
                         style="@style/OrderConfirmCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🧾 Resumen" />
+                        android:text="@string/l_resumen" />
 
                     <TextView
                         android:id="@+id/tvOrderItems"
@@ -267,7 +267,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Subtotal"
+                            android:text="@string/l_subtotal_2"
                             android:textColor="@color/slate_600" />
 
                         <TextView
@@ -287,7 +287,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Envío"
+                            android:text="@string/l_envio_2"
                             android:textColor="@color/slate_600" />
 
                         <TextView
@@ -307,7 +307,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Total"
+                            android:text="@string/l_total_2"
                             android:textColor="@color/slate_900"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -328,7 +328,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:text="Me comprometo a recibir y pagar este pedido"
+                android:text="@string/l_me_comprometo_a_recibir_y_pagar"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp" />
 
@@ -336,7 +336,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="32dp"
-                android:text="Si no te presentas, el negocio puede marcarlo como «No se presentó» y eso afecta tu reputación."
+                android:text="@string/l_si_no_te_presentas_el_negocio"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -357,7 +357,7 @@
             android:layout_height="56dp"
             android:backgroundTint="@color/purple_600"
             android:enabled="false"
-            android:text="Confirmar pedido"
+            android:text="@string/l_confirmar_pedido"
             android:textAllCaps="false"
             android:textSize="16sp"
             android:textStyle="bold"

@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="Mis Pedidos"
+                android:text="@string/l_mis_pedidos"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -82,7 +82,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Aún no has realizado pedidos"
+            android:text="@string/l_aun_no_has_realizado_pedidos"
             android:textColor="@color/slate_400"
             android:layout_marginTop="16dp" />
     </LinearLayout>

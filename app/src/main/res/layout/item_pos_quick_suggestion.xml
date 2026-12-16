@@ -38,7 +38,7 @@
                 android:id="@+id/ivSuggestionPhoto"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Foto del producto"
+                android:contentDescription="@string/l_foto_del_producto"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />
         </FrameLayout>

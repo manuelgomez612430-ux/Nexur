@@ -53,7 +53,7 @@
                     android:id="@+id/tvReqName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre del Solicitante"
+                    android:text="@string/l_nombre_del_solicitante"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -62,7 +62,7 @@
                     android:id="@+id/tvReqEmail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="correo@ejemplo.com"
+                    android:text="@string/l_correo_ejemplo_com"
                     android:textSize="13sp"
                     android:textColor="@color/slate_500" />
             </LinearLayout>
@@ -71,7 +71,7 @@
                 android:id="@+id/tvReqDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hoy"
+                android:text="@string/l_hoy_2"
                 android:textSize="11sp"
                 android:textColor="@color/slate_400" />
         </LinearLayout>
@@ -94,7 +94,7 @@
                 android:layout_width="0dp"
                 android:layout_height="54dp"
                 android:layout_weight="1"
-                android:text="RECHAZAR"
+                android:text="@string/l_rechazar_2"
                 android:textColor="@color/red_600"
                 android:textSize="12sp"
                 android:letterSpacing="0.1" />
@@ -106,7 +106,7 @@
                 android:layout_height="54dp"
                 android:layout_weight="1.2"
                 android:layout_marginStart="8dp"
-                android:text="GESTIONAR ACCESO"
+                android:text="@string/l_gestionar_acceso"
                 android:textSize="12sp"
                 android:letterSpacing="0.05"
                 app:cornerRadius="16dp" />

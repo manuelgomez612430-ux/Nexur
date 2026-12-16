@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="¿Cómo deseas recibir tu pedido?"
+            android:text="@string/l_como_deseas_recibir_tu_pedido"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900"
@@ -62,7 +62,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ubicación actual"
+                        android:text="@string/l_ubicacion_actual"
                         android:textStyle="bold"
                         android:textColor="@color/purple_700"
                         android:textSize="15sp" />
@@ -70,7 +70,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Usar el GPS de tu celular ahora"
+                        android:text="@string/l_usar_el_gps_de_tu_celular"
                         android:textColor="@color/purple_600"
                         android:textSize="12sp"
                         android:alpha="0.7" />
@@ -117,7 +117,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ubicaciones guardadas"
+                        android:text="@string/l_ubicaciones_guardadas"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp" />
@@ -125,7 +125,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Elegir entre tus direcciones frecuentes"
+                        android:text="@string/l_elegir_entre_tus_direcciones_frecuentes"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -171,7 +171,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nueva ubicación"
+                        android:text="@string/l_nueva_ubicacion"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp" />
@@ -179,7 +179,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fijar un punto nuevo en el mapa"
+                        android:text="@string/l_fijar_un_punto_nuevo_en_el"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -224,7 +224,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Retiro en Local"
+                        android:text="@string/l_retiro_en_local_2"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp" />
@@ -232,7 +232,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Yo pasaré a recoger el pedido"
+                        android:text="@string/l_yo_pasare_a_recoger_el_pedido"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -245,7 +245,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="@color/slate_400" />
 
     </LinearLayout>

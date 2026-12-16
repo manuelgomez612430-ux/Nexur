@@ -21,7 +21,7 @@
             android:id="@+id/ivOrderProductPhoto"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Foto del producto"
+            android:contentDescription="@string/l_foto_del_producto"
             android:scaleType="centerCrop"
             android:src="@drawable/gomezmart_icon" />
     </com.google.android.material.card.MaterialCardView>
@@ -33,7 +33,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Producto x1"
+        android:text="@string/l_producto_x1"
         android:textColor="@color/slate_700"
         android:textSize="13sp" />
 

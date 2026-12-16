@@ -63,7 +63,7 @@
                         android:id="@+id/tvProductComplianceTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Requisitos para tu tienda"
+                        android:text="@string/l_requisitos_para_tu_tienda"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -73,7 +73,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Completa los pasos para abrir tu tienda"
+                        android:text="@string/l_completa_los_pasos_para_abrir_tu"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -148,7 +148,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Configura delivery, retiro en local, envíos nacionales y comprobantes para dar más confianza."
+                android:text="@string/l_configura_delivery_retiro_en_local_envio"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -189,7 +189,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="🛵 Delivery gratis"
+                        android:text="@string/l_delivery_gratis"
                         android:textColor="@color/emerald_800"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -206,7 +206,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="🏪 Retiro en local"
+                        android:text="@string/l_retiro_en_local_3"
                         android:textColor="@color/slate_700"
                         android:textSize="12sp" />
 
@@ -222,7 +222,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="📦 Envíos nacionales"
+                        android:text="@string/l_envios_nacionales_2"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -240,7 +240,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="🔄 Cambios 7 días"
+                        android:text="@string/l_cambios_7_dias"
                         android:textColor="@color/slate_700"
                         android:textSize="12sp" />
 
@@ -256,7 +256,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="🧾 Boleta"
+                        android:text="@string/l_boleta"
                         android:textColor="@color/slate_700"
                         android:textSize="12sp" />
 
@@ -271,7 +271,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="6dp"
-                        android:text="Más info ›"
+                        android:text="@string/l_mas_info"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -319,7 +319,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:letterSpacing="0.06"
-                android:text="🔥 OFERTAS Y PROMOCIONES"
+                android:text="@string/l_ofertas_y_promociones_2"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -330,7 +330,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
                 android:paddingHorizontal="10dp"
-                android:text="➕ Añadir oferta"
+                android:text="@string/l_anadir_oferta"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -356,7 +356,7 @@
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_pill_slate_light"
             android:padding="14dp"
-            android:text="Opcional: destaca promos, combos o envío gratis (ej. 'Envío gratis desde S/ 80'). Al tocar una oferta, el comprador filtra directo esos productos."
+            android:text="@string/l_opcional_destaca_promos_combos_o_envio"
             android:textColor="@color/slate_600"
             android:textSize="12sp"
             android:visibility="gone" />
@@ -395,7 +395,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛍️ Vitrina de Productos"
+                        android:text="@string/l_vitrina_de_productos"
                         android:textColor="@color/slate_900"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -405,7 +405,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Explora lo mejor de la tienda"
+                        android:text="@string/l_explora_lo_mejor_de_la_tienda"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -419,7 +419,7 @@
                     android:focusable="true"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="4dp"
-                    android:text="Ver todo ›"
+                    android:text="@string/l_ver_todo_2"
                     android:textColor="@color/purple_700"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -432,7 +432,7 @@
                     android:layout_height="34dp"
                     android:layout_marginEnd="6dp"
                     android:paddingHorizontal="8dp"
-                    android:text="📌 Destacar"
+                    android:text="@string/l_destacar_2"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -446,7 +446,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:paddingHorizontal="8dp"
-                    android:text="➕ Producto"
+                    android:text="@string/l_producto_2"
                     android:textColor="@color/emerald_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -464,7 +464,7 @@
                 android:background="@drawable/bg_pill_slate_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="🛵 Envío gratis en pedidos desde S/ 80.00"
+                android:text="@string/l_envio_gratis_en_pedidos_desde_s"
                 android:textColor="@color/emerald_800"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -497,7 +497,7 @@
                 android:background="@drawable/bg_pill_slate_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="📦 Tienes 0 productos solo en inventario"
+                android:text="@string/l_tienes_0_productos_solo_en_inventario"
                 android:textColor="@color/slate_700"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -529,7 +529,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Aún no tienes productos en tu inventario. Agrega tu primer producto para activar tu vitrina."
+                    android:text="@string/l_aun_no_tienes_productos_en_tu"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
 
@@ -538,7 +538,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginTop="10dp"
-                    android:text="➕ Agregar primer producto"
+                    android:text="@string/l_agregar_primer_producto_2"
                     android:textAllCaps="false"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -577,7 +577,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="🕒 Horarios y Políticas de Compra"
+                    android:text="@string/l_horarios_y_politicas_de_compra"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -588,7 +588,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:paddingHorizontal="10dp"
-                    android:text="✏️ Editar"
+                    android:text="@string/l_editar_3"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -603,7 +603,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="2dp"
-                android:text="📅 Lun–Vie: 08:00–20:00 · Sáb: 08:30–19:00 · Dom: Cerrado"
+                android:text="@string/l_lun_vie_08_00_20_00_2"
                 android:textColor="@color/slate_700"
                 android:textSize="12.5sp" />
 
@@ -613,7 +613,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="2dp"
-                android:text="🔄 Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto."
+                android:text="@string/l_cambios_por_falla_de_fabrica_o_2"
                 android:textColor="@color/slate_600"
                 android:textSize="12.5sp" />
 
@@ -622,7 +622,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="🛡️ Productos verificados con garantía de tienda"
+                android:text="@string/l_productos_verificados_con_garantia_de_ti"
                 android:textColor="@color/emerald_700"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -658,7 +658,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="🛡️ Compra Segura GoMezMart · Consejos y reportar"
+                android:text="@string/l_compra_segura_gomezmart_consejos_y_repor"
                 android:textColor="@color/slate_600"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />

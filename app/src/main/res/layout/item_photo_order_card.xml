@@ -28,7 +28,7 @@
                 android:id="@+id/ivOrderPhoto"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:contentDescription="Foto seleccionada"
+                android:contentDescription="@string/l_foto_seleccionada"
                 android:scaleType="centerCrop"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintDimensionRatio="1:1"
@@ -59,7 +59,7 @@
                 android:background="@drawable/bg_photo_counter_pill"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:text="★ Portada"
+                android:text="@string/l_portada_2"
                 android:textColor="@color/white"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -94,7 +94,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:contentDescription="Mover a la izquierda"
+                android:contentDescription="@string/l_mover_a_la_izquierda"
                 android:rotation="180"
                 android:src="@drawable/ic_chevron_right"
                 app:tint="@color/slate_700" />
@@ -117,7 +117,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:contentDescription="Mover a la derecha"
+                android:contentDescription="@string/l_mover_a_la_derecha"
                 android:src="@drawable/ic_chevron_right"
                 app:tint="@color/slate_700" />
         </com.google.android.material.card.MaterialCardView>

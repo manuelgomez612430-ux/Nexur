@@ -75,7 +75,7 @@
                     app:strokeWidth="0dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:contentDescription="Reportar financiera"
+                    android:contentDescription="@string/l_reportar_financiera"
                     android:foreground="?attr/selectableItemBackground">
                     <TextView
                         android:layout_width="match_parent"
@@ -93,7 +93,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
                     android:layout_marginEnd="16dp"
-                    android:text="EDITAR PERFIL"
+                    android:text="@string/l_editar_perfil"
                     android:textSize="10sp"
                     android:visibility="gone"
                     app:cornerRadius="8dp" />
@@ -147,7 +147,7 @@
                         android:elevation="6dp"
                         android:src="@drawable/ic_verified_official_outlined"
                         android:visibility="gone"
-                        android:contentDescription="Financiera Verificada" />
+                        android:contentDescription="@string/l_financiera_verificada" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -161,7 +161,7 @@
                         android:id="@+id/tvLoanStoreName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nombre de la Financiera"
+                        android:text="@string/l_nombre_de_la_financiera"
                         android:textColor="@color/white"
                         android:textSize="24sp"
                         android:textStyle="bold" />
@@ -173,7 +173,7 @@
                         android:layout_marginStart="7dp"
                         android:src="@drawable/ic_verified_official"
                         android:visibility="gone"
-                        android:contentDescription="Financiera Oficial Verificada" />
+                        android:contentDescription="@string/l_financiera_oficial_verificada" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -191,7 +191,7 @@
                         android:background="@drawable/bg_pill_pro_blue"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="3dp"
-                        android:text="Plan Pro"
+                        android:text="@string/l_plan_pro"
                         android:textColor="#1D4ED8"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -220,7 +220,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="5dp"
-                            android:text="Financiera Verificada por GoMezMart"
+                            android:text="@string/l_financiera_verificada_por_gomezmart"
                             android:textColor="#1D4ED8"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -232,7 +232,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="SERVICIOS FINANCIEROS"
+                    android:text="@string/l_servicios_financieros"
                     android:textColor="@color/purple_200"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -270,7 +270,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ACERCA DE NOSOTROS"
+                        android:text="@string/l_acerca_de_nosotros"
                         android:textColor="@color/purple_600"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -280,7 +280,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Descripción de los servicios de préstamos y la financiera."
+                        android:text="@string/l_descripcion_de_los_servicios_de_prestamo"
                         android:textColor="@color/slate_600"
                         android:lineSpacingExtra="4dp" />
                 </LinearLayout>
@@ -290,7 +290,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="NUESTROS SERVICIOS"
+                android:text="@string/l_nuestros_servicios"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -319,7 +319,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📋 REQUISITOS GENERALES"
+                        android:text="@string/l_requisitos_generales"
                         android:textColor="@color/purple_600"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -328,7 +328,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="• DNI Vigente\n• Recibo de servicios\n• Comprobante de ingresos"
+                        android:text="@string/l_dni_vigente_n_recibo_de_servicios"
                         android:textColor="@color/slate_700"
                         android:lineSpacingExtra="4dp" />
                 </LinearLayout>
@@ -339,7 +339,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="UBICACIÓN Y COBERTURA"
+                android:text="@string/l_ubicacion_y_cobertura"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -361,7 +361,7 @@
                         android:id="@+id/tvLoanStoreAddress"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="📍 Calle Principal 123, Ciudad"
+                        android:text="@string/l_calle_principal_123_ciudad"
                         android:textColor="@color/slate_700"
                         android:textSize="14sp"
                         android:clickable="true"
@@ -387,7 +387,7 @@
             android:id="@+id/btnLoanContactWhatsApp"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="SOLICITAR INFORMACIÓN 📱"
+            android:text="@string/l_solicitar_informacion"
             android:textSize="15sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"
@@ -400,7 +400,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
-            android:text="CHAT DIRECTO CON LA FINANCIERA 💬"
+            android:text="@string/l_chat_directo_con_la_financiera"
             android:textColor="@color/purple_700"
             android:textSize="13sp"
             android:textStyle="bold"

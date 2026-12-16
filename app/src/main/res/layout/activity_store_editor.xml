@@ -15,7 +15,7 @@
             android:id="@+id/toolbarStoreEditor"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Editar Tienda Online"
+            app:title="@string/l_editar_tienda_online"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_900" />
@@ -36,7 +36,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="IMAGEN DE PORTADA (RECOMENDADO)"
+                android:text="@string/l_imagen_de_portada_recomendado"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -79,7 +79,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LOGOTIPO DE LA TIENDA"
+                android:text="@string/l_logotipo_de_la_tienda"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -112,7 +112,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Rubro del Negocio"
+                android:hint="@string/l_rubro_del_negocio"
                 app:startIconDrawable="@android:drawable/ic_menu_sort_by_size">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreRubro"
@@ -127,7 +127,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Nombre Comercial">
+                android:hint="@string/l_nombre_comercial">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreName"
                     android:layout_width="match_parent"
@@ -140,7 +140,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Descripción del Negocio">
+                android:hint="@string/l_descripcion_del_negocio">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreDesc"
                     android:layout_width="match_parent"
@@ -155,7 +155,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Nombre del Fundador / Dueño">
+                android:hint="@string/l_nombre_del_fundador_dueno">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditOwnerName"
                     android:layout_width="match_parent"
@@ -168,7 +168,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Número de Contacto (WhatsApp)">
+                android:hint="@string/l_numero_de_contacto_whatsapp">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStorePhone"
                     android:layout_width="match_parent"
@@ -181,7 +181,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:hint="Dirección Pública">
+                android:hint="@string/l_direccion_publica">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreAddress"
                     android:layout_width="match_parent"
@@ -195,7 +195,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginBottom="24dp"
-                android:text="Ubicación en el Mapa 📍"
+                android:text="@string/l_ubicacion_en_el_mapa"
                 app:cornerRadius="12dp"
                 app:icon="@android:drawable/ic_menu_mylocation" />
 
@@ -209,7 +209,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MÉTODOS DE PAGO"
+                android:text="@string/l_metodos_de_pago"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -228,7 +228,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                android:text="➕ AÑADIR YAPE, PLIN O BANCO"
+                android:text="@string/l_anadir_yape_plin_o_banco"
                 android:textColor="@color/purple_600" />
 
             <View
@@ -241,7 +241,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MÁS DETALLES Y FOTOS (OPCIONAL)"
+                android:text="@string/l_mas_detalles_y_fotos_opcional"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -260,7 +260,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="32dp"
-                android:text="➕ AÑADIR NUEVA SECCIÓN (TÍTULO/FOTO)"
+                android:text="@string/l_anadir_nueva_seccion_titulo_foto"
                 android:textColor="@color/sky_600" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
@@ -268,7 +268,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                android:text="Activar negocio online"
+                android:text="@string/l_activar_negocio_online"
                 android:textColor="@color/purple_600"
                 android:textStyle="bold" />
 
@@ -278,7 +278,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
                 android:layout_marginBottom="16dp"
-                android:text="✨ DISEÑAR TIENDA CON IA"
+                android:text="@string/l_disenar_tienda_con_ia"
                 android:textColor="@color/slate_400"
                 android:textStyle="bold"
                 android:enabled="false"
@@ -290,7 +290,7 @@
                 android:id="@+id/btnSaveStoreChanges"
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
-                android:text="GUARDAR Y ACTUALIZAR ✨"
+                android:text="@string/l_guardar_y_actualizar"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 app:cornerRadius="16dp"

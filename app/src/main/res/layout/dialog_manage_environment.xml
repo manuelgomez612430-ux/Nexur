@@ -41,7 +41,7 @@
                 android:id="@+id/ivSheetLogo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Logo del sistema"
+                android:contentDescription="@string/l_logo_del_sistema"
                 android:scaleType="centerCrop"
                 android:src="@drawable/logo_sistema_hoteles" />
         </com.google.android.material.card.MaterialCardView>
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Nombre del Sistema"
+                android:text="@string/l_nombre_del_sistema"
                 android:textColor="@color/slate_900"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -71,7 +71,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Datos guardados · Sin configurar"
+                android:text="@string/l_datos_guardados_sin_configurar"
                 android:textColor="@color/slate_500"
                 android:textSize="12.5sp" />
         </LinearLayout>
@@ -115,7 +115,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Establecer como negocio principal"
+                android:text="@string/l_establecer_como_negocio_principal"
                 android:textColor="@color/slate_900"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
@@ -124,7 +124,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Se mostrará en tu perfil público y chats"
+                android:text="@string/l_se_mostrara_en_tu_perfil_publico"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -161,7 +161,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Desinstalar módulo del teléfono"
+                android:text="@string/l_desinstalar_modulo_del_telefono"
                 android:textColor="@color/slate_900"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
@@ -170,7 +170,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Opción segura · Libera espacio sin borrar tus datos en la nube"
+                android:text="@string/l_opcion_segura_libera_espacio_sin_borrar"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -191,7 +191,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
         android:letterSpacing="0.08"
-        android:text="ZONA DE PELIGRO"
+        android:text="@string/l_zona_de_peligro"
         android:textColor="#B91C1C"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -229,7 +229,7 @@
                 android:id="@+id/tvSheetDeleteTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Eliminar todos los datos"
+                android:text="@string/l_eliminar_todos_los_datos"
                 android:textColor="@color/red_600"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
@@ -239,7 +239,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Borra este sistema de Firebase y de este teléfono"
+                android:text="@string/l_borra_este_sistema_de_firebase_y"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>

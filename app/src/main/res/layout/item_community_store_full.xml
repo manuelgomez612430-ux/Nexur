@@ -34,7 +34,7 @@
                 android:id="@+id/ivStoreFullCover"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Portada del negocio"
+                android:contentDescription="@string/l_portada_del_negocio"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 
@@ -55,7 +55,7 @@
                 android:includeFontPadding="false"
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2.5dp"
-                android:text="PRO"
+                android:text="@string/l_pro"
                 android:textColor="#1D4ED8"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -112,7 +112,7 @@
                             android:id="@+id/ivStoreFullPhoto"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Logo de tienda"
+                            android:contentDescription="@string/l_logo_de_tienda"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -138,7 +138,7 @@
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
-                        android:text="Nombre de Tienda"
+                        android:text="@string/l_nombre_de_tienda"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -155,7 +155,7 @@
                         android:layout_width="15dp"
                         android:layout_height="15dp"
                         android:layout_marginStart="4dp"
-                        android:contentDescription="Verificado"
+                        android:contentDescription="@string/l_verificado"
                         android:src="@drawable/ic_verified_official"
                         android:visibility="gone"
                         app:layout_constraintBottom_toBottomOf="@id/tvStoreFullName"
@@ -171,7 +171,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="🛒 Tienda · Por Luis"
+                    android:text="@string/l_tienda_por_luis"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
@@ -182,7 +182,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Ver tienda publicada ›"
+                    android:text="@string/l_ver_tienda_publicada"
                     android:textColor="@color/emerald_600"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
@@ -197,7 +197,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
-                android:text="+ Seguir"
+                android:text="@string/l_seguir"
                 android:textColor="@color/purple_700"
                 android:textSize="12sp"
                 android:textStyle="bold" />

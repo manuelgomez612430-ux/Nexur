@@ -56,7 +56,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
-                        android:contentDescription="Logo de la tienda" />
+                        android:contentDescription="@string/l_logo_de_la_tienda" />
                     <ProgressBar
                         android:id="@+id/pbStoreLogoSmallLoading"
                         android:layout_width="16dp"
@@ -75,7 +75,7 @@
                 android:layout_gravity="bottom|end"
                 android:src="@drawable/ic_verified_official_outlined"
                 android:visibility="gone"
-                android:contentDescription="Tienda Verificada" />
+                android:contentDescription="@string/l_tienda_verificada" />
         </FrameLayout>
 
         <LinearLayout
@@ -93,7 +93,7 @@
                     android:id="@+id/tvStoreNameSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tienda"
+                    android:text="@string/l_tienda"
                     android:textSize="13.5sp"
                     android:fontFamily="sans-serif-medium"
                     android:textStyle="bold"
@@ -115,7 +115,7 @@
                     android:layout_marginStart="4dp"
                     android:src="@drawable/ic_verified_official"
                     android:visibility="gone"
-                    android:contentDescription="Tienda Verificada"
+                    android:contentDescription="@string/l_tienda_verificada"
                     app:layout_constraintStart_toEndOf="@id/tvStoreNameSmall"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@id/tvStoreNameSmall"
@@ -137,7 +137,7 @@
                     android:background="@drawable/bg_pill_pro_blue"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1.5dp"
-                    android:text="PRO"
+                    android:text="@string/l_pro"
                     android:textColor="#1D4ED8"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
@@ -149,7 +149,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Productos"
+                    android:text="@string/l_productos"
                     android:textSize="11sp"
                     android:textColor="@color/slate_500"
                     android:maxLines="1"
@@ -171,7 +171,7 @@
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1.5dp"
-                    android:text="Nuevo"
+                    android:text="@string/l_nuevo"
                     android:textColor="@color/purple_700"
                     android:textSize="10sp"
                     android:fontFamily="sans-serif-medium"

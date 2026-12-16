@@ -19,7 +19,7 @@
             android:id="@+id/tvIndicatorTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Margen de ganancia"
+            android:text="@string/l_margen_de_ganancia"
             android:textSize="13sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -29,7 +29,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:text="Sobre lo cobrado"
+            android:text="@string/l_sobre_lo_cobrado"
             android:textSize="11sp"
             android:textColor="@color/slate_500" />
     </LinearLayout>

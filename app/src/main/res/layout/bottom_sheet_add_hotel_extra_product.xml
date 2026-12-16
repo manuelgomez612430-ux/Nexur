@@ -41,7 +41,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Nuevo Producto Adicional"
+                    android:text="@string/l_nuevo_producto_adicional"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -51,7 +51,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_500" />
             </LinearLayout>
@@ -59,7 +59,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Agrega foto (o créala con IA), código QR, precio y stock disponible."
+                android:text="@string/l_agrega_foto_o_creala_con_ia"
                 android:textSize="12sp"
                 android:textColor="@color/slate_500"
                 android:layout_marginTop="2dp"
@@ -101,7 +101,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Sin foto"
+                                android:text="@string/l_sin_foto"
                                 android:textSize="10.5sp"
                                 android:textColor="@color/slate_500" />
                         </LinearLayout>
@@ -136,7 +136,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
-                            android:text="📷 Cámara"
+                            android:text="@string/l_camara"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
@@ -150,7 +150,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:paddingHorizontal="6dp"
-                            android:text="🖼️ Galería"
+                            android:text="@string/l_galeria"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
@@ -164,7 +164,7 @@
                         android:layout_marginTop="8dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="✨ Foto y datos con IA"
+                        android:text="@string/l_foto_y_datos_con_ia"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_700"
@@ -181,7 +181,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nombre (Ej: Inca Kola 500ml, Cepillo)"
+                android:hint="@string/l_nombre_ej_inca_kola_500ml_cepillo"
                 app:boxCornerRadiusTopStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
@@ -220,7 +220,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:hint="Precio"
+                    android:hint="@string/l_precio_2"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -241,7 +241,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
-                    android:hint="Stock actual"
+                    android:hint="@string/l_stock_actual"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -264,7 +264,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:checked="true"
-                android:text="Controlar inventario (descontar al vender)"
+                android:text="@string/l_controlar_inventario_descontar_al_vender"
                 android:textSize="12.5sp"
                 android:textColor="@color/slate_700" />
 
@@ -282,7 +282,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Código QR o de barras (opcional)"
+                    android:hint="@string/l_codigo_qr_o_de_barras_opcional"
                     app:endIconMode="clear_text"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
@@ -305,7 +305,7 @@
                     android:layout_marginStart="8dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="QR"
+                    android:text="@string/l_qr"
                     android:textStyle="bold"
                     android:textColor="@color/emerald_800"
                     app:icon="@drawable/ic_qr_code_24"
@@ -332,7 +332,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Descripción breve (opcional)"
+                android:hint="@string/l_descripcion_breve_opcional"
                 app:boxCornerRadiusTopStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
@@ -359,7 +359,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
                     android:layout_marginEnd="10dp"
-                    android:text="Eliminar"
+                    android:text="@string/l_eliminar"
                     android:textColor="@color/red_600"
                     android:visibility="gone"
                     app:strokeColor="@color/red_200"
@@ -370,7 +370,7 @@
                     android:layout_width="0dp"
                     android:layout_height="50dp"
                     android:layout_weight="1"
-                    android:text="Guardar producto"
+                    android:text="@string/l_guardar_producto"
                     android:textStyle="bold"
                     app:backgroundTint="@color/emerald_600"
                     app:cornerRadius="14dp" />

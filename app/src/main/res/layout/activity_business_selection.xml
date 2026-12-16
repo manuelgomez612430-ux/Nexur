@@ -40,7 +40,7 @@
                 android:id="@+id/tvSelectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="¿Qué vamos a gestionar hoy?"
+                android:text="@string/l_que_vamos_a_gestionar_hoy"
                 android:textSize="24sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
@@ -52,7 +52,7 @@
                 android:id="@+id/tvSelectionSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Selecciona el tipo de rubro para tu cuenta"
+                android:text="@string/l_selecciona_el_tipo_de_rubro_para"
                 android:textSize="14sp"
                 android:textColor="@color/slate_500"
                 android:gravity="center"
@@ -94,7 +94,7 @@
                         android:id="@+id/tvActiveCurrencyText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Moneda: Sol (S/)"
+                        android:text="@string/l_moneda_sol_s"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_700" />
@@ -102,7 +102,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=" • Cambiar"
+                        android:text="@string/l_cambiar_2"
                         android:textSize="12sp"
                         android:textColor="@color/purple_600"
                         android:layout_marginStart="4dp" />
@@ -144,7 +144,7 @@
                             android:layout_marginEnd="16dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_productos"
-                            android:contentDescription="Sistema de Productos" />
+                            android:contentDescription="@string/l_sistema_de_productos" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -162,7 +162,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="Venta de Productos"
+                                    android:text="@string/l_venta_de_productos"
                                     android:textSize="17sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_900"
@@ -173,7 +173,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
-                                    android:text="POPULAR"
+                                    android:text="@string/l_popular"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/purple_700"
@@ -189,7 +189,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Tiendas, bodegas, almacenes y comercio en general"
+                                android:text="@string/l_tiendas_bodegas_almacenes_y_comercio_en"
                                 android:textSize="13sp"
                                 android:textColor="@color/slate_500"
                                 android:lineSpacingExtra="2dp" />
@@ -260,7 +260,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Servicios Especializados"
+                                android:text="@string/l_servicios_especializados"
                                 android:textSize="17sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_900" />
@@ -269,7 +269,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Préstamos, hoteles y atención personalizada"
+                                android:text="@string/l_prestamos_hoteles_y_atencion_personaliza"
                                 android:textSize="13sp"
                                 android:textColor="@color/slate_500"
                                 android:lineSpacingExtra="2dp" />
@@ -332,7 +332,7 @@
                             android:layout_marginEnd="16dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_prestamos"
-                            android:contentDescription="Gestión de Préstamos" />
+                            android:contentDescription="@string/l_gestion_de_prestamos" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -343,7 +343,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Gestión de Préstamos"
+                                android:text="@string/l_gestion_de_prestamos"
                                 android:textSize="17sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_900" />
@@ -352,7 +352,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Cobros, moras, clientes y cronogramas de pago"
+                                android:text="@string/l_cobros_moras_clientes_y_cronogramas_de"
                                 android:textSize="13sp"
                                 android:textColor="@color/slate_500"
                                 android:lineSpacingExtra="2dp" />
@@ -397,7 +397,7 @@
                             android:layout_marginEnd="16dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_sistema_hoteles"
-                            android:contentDescription="Gestión de Hotel" />
+                            android:contentDescription="@string/l_gestion_de_hotel" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -408,7 +408,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Gestión de Hotel"
+                                android:text="@string/l_gestion_de_hotel"
                                 android:textSize="17sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_900" />
@@ -417,7 +417,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Habitaciones, tarifas, check-in y reservaciones"
+                                android:text="@string/l_habitaciones_tarifas_check_in_y_reservac"
                                 android:textSize="13sp"
                                 android:textColor="@color/slate_500"
                                 android:lineSpacingExtra="2dp" />
@@ -455,7 +455,7 @@
             android:id="@+id/btnConfirmSelection"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="Continuar 🚀"
+            android:text="@string/l_continuar"
             android:textSize="15sp"
             android:textStyle="bold"
             android:textColor="@color/white"
@@ -470,7 +470,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:text="Atrás"
+            android:text="@string/l_atras_2"
             android:textSize="15sp"
             android:textColor="@color/purple_700"
             android:textStyle="bold"

@@ -47,7 +47,7 @@
                     android:id="@+id/tvNexiBubbleText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hotel al 100% ✨"
+                    android:text="@string/l_hotel_al_100"
                     android:textColor="#5B21B6"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
@@ -97,7 +97,7 @@
                         android:layout_width="50dp"
                         android:layout_height="50dp"
                         android:layout_gravity="center"
-                        android:contentDescription="Asistente Nexi" />
+                        android:contentDescription="@string/l_asistente_nexi" />
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 

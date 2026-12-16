@@ -21,7 +21,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Vendidos sin registro"
+        android:text="@string/l_vendidos_sin_registro"
         android:textColor="@color/slate_900"
         android:textSize="19sp"
         android:textStyle="bold" />
@@ -31,7 +31,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="14dp"
-        android:text="Pásalos a tu inventario oficial para agregar stock, descripción, costo y tipo de producto. Se conservan su nombre, precio y foto."
+        android:text="@string/l_pasalos_a_tu_inventario_oficial_para"
         android:textColor="@color/slate_500"
         android:textSize="12.5sp" />
 

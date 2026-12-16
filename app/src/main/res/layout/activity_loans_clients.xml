@@ -16,7 +16,7 @@
             android:id="@+id/toolbarClients"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Mis Clientes"
+            app:title="@string/l_mis_clientes"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_900">
@@ -55,7 +55,7 @@
                 android:padding="4dp"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp"
-                android:hint="Buscar por nombre o DNI..."
+                android:hint="@string/l_buscar_por_nombre_o_dni"
                 app:startIconDrawable="@android:drawable/ic_menu_search"
                 app:endIconMode="custom"
                 app:endIconDrawable="@android:drawable/ic_btn_speak_now">
@@ -85,7 +85,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos"
+                    android:text="@string/l_todos_2"
                     android:checked="true"
                     app:chipBackgroundColor="@color/emerald_50" />
                 <com.google.android.material.chip.Chip
@@ -93,19 +93,19 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Activos" />
+                    android:text="@string/l_activos" />
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipFilterOverdue"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Morosos ⚡" />
+                    android:text="@string/l_morosos" />
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipFilterPaid"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Finalizados" />
+                    android:text="@string/l_finalizados" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
 
@@ -142,7 +142,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="No hay ningún cliente registrado"
+                    android:text="@string/l_no_hay_ningun_cliente_registrado"
                     android:textColor="@color/slate_800"
                     android:textSize="16sp"
                     android:textStyle="bold"
@@ -153,7 +153,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Toca el botón para registrar tu primer cliente o préstamo."
+                    android:text="@string/l_toca_el_boton_para_registrar_tu"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp"
                     android:gravity="center" />
@@ -164,7 +164,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
                     android:layout_marginTop="20dp"
-                    android:text="Registrar Nuevo Cliente ➕"
+                    android:text="@string/l_registrar_nuevo_cliente"
                     android:textColor="@color/purple_700"
                     app:backgroundTint="@color/purple_50"
                     app:strokeColor="@color/purple_200"

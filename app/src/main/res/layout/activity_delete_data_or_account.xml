@@ -18,7 +18,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_800"
-            app:title="Eliminación de Datos o Cuenta"
+            app:title="@string/l_eliminacion_de_datos_o_cuenta_2"
             app:titleCentered="true" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -60,7 +60,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Eliminar datos o cuenta"
+                        android:text="@string/l_eliminar_datos_o_cuenta"
                         android:textColor="@color/red_700"
                         android:textSize="18sp"
                         android:textStyle="bold"
@@ -70,7 +70,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Selecciona si deseas borrar únicamente los datos de tus sistemas o eliminar tu cuenta de forma definitiva."
+                        android:text="@string/l_selecciona_si_deseas_borrar_unicamente_l"
                         android:textColor="@color/slate_600"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -103,7 +103,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="1. Eliminar datos guardados"
+                        android:text="@string/l_1_eliminar_datos_guardados"
                         android:textColor="@color/red_700"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -112,7 +112,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Tu cuenta estará intacta. Se eliminarán los productos, inventario, clientes, ventas y registros de tu teléfono y la nube."
+                        android:text="@string/l_tu_cuenta_estara_intacta_se_eliminaran"
                         android:textColor="@color/slate_600"
                         android:textSize="12sp"
                         android:lineSpacingExtra="2dp" />
@@ -123,7 +123,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="14dp"
-                        android:text="Eliminar datos guardados (Tu cuenta estará intacta)"
+                        android:text="@string/l_eliminar_datos_guardados_tu_cuenta_estar"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         app:cornerRadius="12dp"
@@ -156,7 +156,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="2. Eliminar cuenta"
+                        android:text="@string/l_2_eliminar_cuenta"
                         android:textColor="@color/red_700"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -165,7 +165,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Incluye tus datos. Se borrará permanentemente tu usuario, perfil, accesos, imágenes y todos tus datos registrados."
+                        android:text="@string/l_incluye_tus_datos_se_borrara_permanentem"
                         android:textColor="@color/slate_600"
                         android:textSize="12sp"
                         android:lineSpacingExtra="2dp" />
@@ -175,7 +175,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="14dp"
-                        android:text="Eliminar cuenta (Incluye tus datos)"
+                        android:text="@string/l_eliminar_cuenta_incluye_tus_datos"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         app:cornerRadius="12dp"

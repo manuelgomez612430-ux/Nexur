@@ -62,7 +62,7 @@
                         android:id="@+id/tvLoanComplianceTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Requisitos para publicar"
+                        android:text="@string/l_requisitos_para_publicar"
                         android:textColor="@color/slate_900"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -72,7 +72,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Completa los pasos para activar tu página"
+                        android:text="@string/l_completa_los_pasos_para_activar_tu"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -155,7 +155,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
-                        android:text="CONDICIONES TRANSPARENTES"
+                        android:text="@string/l_condiciones_transparentes"
                         android:textColor="@color/slate_500"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -165,7 +165,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Sin configurar"
+                        android:text="@string/l_sin_configurar"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -179,7 +179,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="✏️ Configurar"
+                    android:text="@string/l_configurar"
                     android:textColor="@color/purple_700"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
@@ -204,7 +204,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Configura montos, plazos (≥ 60 días) y tasa referencial para mostrar transparencia y activar el simulador."
+                    android:text="@string/l_configura_montos_plazos_60_dias_y"
                     android:textColor="@color/slate_600"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -244,7 +244,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="💵 Montos"
+                                android:text="@string/l_montos"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -281,7 +281,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📅 Plazos"
+                                android:text="@string/l_plazos"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -326,7 +326,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📊 Tasa ref."
+                                android:text="@string/l_tasa_ref"
                                 android:textColor="@color/purple_700"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -372,7 +372,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="⚡ Evaluación"
+                                android:text="@string/l_evaluacion"
                                 android:textColor="@color/emerald_700"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -438,7 +438,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🧮 Simulador de Cuotas"
+                        android:text="@string/l_simulador_de_cuotas"
                         android:textColor="@color/slate_900"
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
@@ -448,7 +448,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Calcula una cuota aproximada al instante"
+                        android:text="@string/l_calcula_una_cuota_aproximada_al_instante"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -461,7 +461,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
-                    android:text="✏️ Tasas"
+                    android:text="@string/l_tasas"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -482,7 +482,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="¿Cuánto necesitas?"
+                    android:text="@string/l_cuanto_necesitas"
                     android:textColor="@color/slate_600"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -545,7 +545,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Plazo de devolución"
+                android:text="@string/l_plazo_de_devolucion"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -571,7 +571,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Frecuencia de cuotas"
+                android:text="@string/l_frecuencia_de_cuotas"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -620,7 +620,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Cuota estimada (3 cuotas)"
+                            android:text="@string/l_cuota_estimada_3_cuotas"
                             android:textColor="@color/purple_800"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -655,7 +655,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Capital"
+                                android:text="@string/l_capital"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
 
@@ -679,7 +679,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Interés est."
+                                android:text="@string/l_interes_est"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
 
@@ -703,7 +703,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Total a pagar"
+                                android:text="@string/l_total_a_pagar_2"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
 
@@ -727,7 +727,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="2dp"
-                android:text="Ejemplo representativo..."
+                android:text="@string/l_ejemplo_representativo"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp" />
 
@@ -737,7 +737,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:layout_marginTop="12dp"
-                android:text="💬 Solicitar esta simulación"
+                android:text="@string/l_solicitar_esta_simulacion"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="13.5sp"
@@ -766,7 +766,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:letterSpacing="0.06"
-                android:text="MODALIDADES DE PRÉSTAMO"
+                android:text="@string/l_modalidades_de_prestamo"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -779,7 +779,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
-                android:text="➕ Añadir modalidad"
+                android:text="@string/l_anadir_modalidad"
                 android:textColor="@color/purple_700"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
@@ -804,7 +804,7 @@
             android:background="@color/slate_50"
             android:gravity="center"
             android:padding="14dp"
-            android:text="Opcional: agrega planes específicos (ej. Préstamo Personal, Capital de Trabajo, Con Garantía). Al tocar uno, tus clientes lo cargan directo en el simulador."
+            android:text="@string/l_opcional_agrega_planes_especificos_ej_pr"
             android:textColor="@color/slate_500"
             android:textSize="12sp"
             android:visibility="gone" />
@@ -838,7 +838,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="📋 Requisitos para solicitar"
+                    android:text="@string/l_requisitos_para_solicitar"
                     android:textColor="@color/slate_900"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -851,7 +851,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="✏️ Editar"
+                    android:text="@string/l_editar_3"
                     android:textColor="@color/purple_700"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
@@ -900,7 +900,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🛡️ Regla de Seguridad GoMezMart"
+                android:text="@string/l_regla_de_seguridad_gomezmart"
                 android:textColor="@color/amber_700"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
@@ -910,7 +910,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="2dp"
-                android:text="• Nunca deposites ni transfieras dinero por adelantado para 'aprobar', 'asegurar' o 'liberar' un préstamo.\n• No envíes fotos de tus tarjetas, claves bancarias ni códigos SMS por chat.\n• GoMezMart es un escaparate informativo de contacto y no otorga créditos ni intermedia fondos. Las condiciones finales son acordadas directamente con el titular."
+                android:text="@string/l_nunca_deposites_ni_transfieras_dinero_po"
                 android:textColor="@color/slate_700"
                 android:textSize="11.5sp" />
 
@@ -919,7 +919,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="🔒 Este aviso de seguridad es permanente y genera confianza en tus clientes."
+                android:text="@string/l_este_aviso_de_seguridad_es_permanente"
                 android:textColor="@color/amber_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -933,7 +933,7 @@
                 android:layout_marginTop="10dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="🚨 Reportar cobro previo o irregularidad"
+                android:text="@string/l_reportar_cobro_previo_o_irregularidad"
                 android:textAllCaps="false"
                 android:textColor="@color/red_700"
                 android:textSize="12sp"

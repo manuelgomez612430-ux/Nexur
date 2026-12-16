@@ -27,7 +27,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 app:tint="@color/slate_800"
-                android:contentDescription="Regresar" />
+                android:contentDescription="@string/l_regresar" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -39,7 +39,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Reorganización Financiera"
+                    android:text="@string/l_reorganizacion_financiera"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -47,7 +47,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Actualiza y ajusta la información de tu negocio"
+                    android:text="@string/l_actualiza_y_ajusta_la_informacion_de"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500" />
             </LinearLayout>
@@ -91,7 +91,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="📋 Encuesta de Reorganización"
+                            android:text="@string/l_encuesta_de_reorganizacion"
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:textColor="@color/white" />
@@ -99,7 +99,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="⚡ Rápido"
+                            android:text="@string/l_rapido"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="#EEF2FF"
@@ -111,7 +111,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Actualiza paso a paso tus saldos de cuentas, presupuesto, préstamos y gastos desde un solo lugar."
+                        android:text="@string/l_actualiza_paso_a_paso_tus_saldos"
                         android:textSize="13sp"
                         android:textColor="#C7D2FE"
                         android:layout_marginBottom="16dp" />
@@ -120,7 +120,7 @@
                         android:id="@+id/btnStartWizard"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="🚀 Iniciar Encuesta Guiada"
+                        android:text="@string/l_iniciar_encuesta_guiada"
                         android:textStyle="bold"
                         android:textSize="14sp"
                         android:textColor="#4F46E5"
@@ -133,7 +133,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🛠️ Herramientas de Ajuste Rápido"
+                android:text="@string/l_herramientas_de_ajuste_rapido"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_800"
@@ -176,7 +176,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ajuste de Cuentas y Saldos"
+                            android:text="@string/l_ajuste_de_cuentas_y_saldos"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -184,7 +184,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sobreescribir saldos reales de Yape, BCP, Efectivo, etc."
+                            android:text="@string/l_sobreescribir_saldos_reales_de_yape_bcp"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -235,7 +235,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Reconfigurar Presupuesto"
+                            android:text="@string/l_reconfigurar_presupuesto"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -243,7 +243,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Establecer capital de trabajo e incluir cuentas vinculadas"
+                            android:text="@string/l_establecer_capital_de_trabajo_e_incluir"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -294,7 +294,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Reorganizar Préstamos y Deudas"
+                            android:text="@string/l_reorganizar_prestamos_y_deudas"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -302,7 +302,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Reestructurar cuotas, saldos pendientes y capitales"
+                            android:text="@string/l_reestructurar_cuotas_saldos_pendientes_y"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -353,7 +353,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ajuste de Gastos del Negocio"
+                            android:text="@string/l_ajuste_de_gastos_del_negocio"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -361,7 +361,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Reclasificar categorías o eliminar registros duplicados"
+                            android:text="@string/l_reclasificar_categorias_o_eliminar_regis"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -412,7 +412,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Resumen del Ajuste Financiero"
+                            android:text="@string/l_resumen_del_ajuste_financiero"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -420,7 +420,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ver el balance consolidado y movimientos generados"
+                            android:text="@string/l_ver_el_balance_consolidado_y_movimientos"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>

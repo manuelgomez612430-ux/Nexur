@@ -15,7 +15,7 @@
             android:id="@+id/toolbarCheckIn"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Registro de Huésped"
+            app:title="@string/l_registro_de_huesped"
             app:navigationIcon="@drawable/ic_arrow_back" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -54,7 +54,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="REGISTRANDO LLEGADA"
+                            android:text="@string/l_registrando_llegada"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="#D0FFFFFF"
@@ -63,7 +63,7 @@
                             android:id="@+id/tvRoomInfo"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Habitación: 1"
+                            android:text="@string/l_habitacion_1"
                             android:textSize="22sp"
                             android:textStyle="bold"
                             android:textColor="@color/white"
@@ -73,7 +73,7 @@
                         android:id="@+id/tvRoomRateBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="S/ 50.00 / noche"
+                        android:text="@string/l_s_50_00_noche"
                         android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -109,7 +109,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="DATOS DEL HUÉSPED"
+                            android:text="@string/l_datos_del_huesped"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_400"
@@ -126,7 +126,7 @@
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:text="Nacional"
+                                android:text="@string/l_nacional"
                                 android:textSize="11sp"
                                 android:paddingHorizontal="10dp" />
                             <com.google.android.material.button.MaterialButton
@@ -134,7 +134,7 @@
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:text="Extranjero"
+                                android:text="@string/l_extranjero"
                                 android:textSize="11sp"
                                 android:paddingHorizontal="10dp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -147,7 +147,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginBottom="10dp"
-                        android:text="Escanear DNI"
+                        android:text="@string/l_escanear_dni"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_600"
@@ -165,7 +165,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="6dp"
-                        android:hint="DNI o RUC del Huésped"
+                        android:hint="@string/l_dni_o_ruc_del_huesped"
                         app:startIconDrawable="@drawable/ic_id_card_24"
                         app:endIconMode="custom"
                         app:endIconDrawable="@drawable/ic_search_24"
@@ -231,7 +231,7 @@
                                 android:id="@+id/tvClientTagBannerTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="⚠️ CLIENTE CON ALERTA"
+                                android:text="@string/l_cliente_con_alerta"
                                 android:textColor="#B91C1C"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold" />
@@ -241,7 +241,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Revisar historial antes de hospedar."
+                                android:text="@string/l_revisar_historial_antes_de_hospedar"
                                 android:textColor="#7F1D1D"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -253,7 +253,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nombres / Razón social *"
+                        android:hint="@string/l_nombres_razon_social"
                         app:startIconDrawable="@drawable/ic_person_24"
                         android:layout_marginBottom="10dp">
                         <com.google.android.material.textfield.TextInputEditText
@@ -270,7 +270,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Apellidos"
+                        android:hint="@string/l_apellidos"
                         app:startIconDrawable="@drawable/ic_person_24"
                         android:layout_marginBottom="10dp">
                         <com.google.android.material.textfield.TextInputEditText
@@ -302,7 +302,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="52dp"
                                 android:layout_weight="1"
-                                android:text="Hombre"
+                                android:text="@string/l_hombre"
                                 android:textSize="12sp" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnSexFemale"
@@ -310,7 +310,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="52dp"
                                 android:layout_weight="1"
-                                android:text="Mujer"
+                                android:text="@string/l_mujer"
                                 android:textSize="12sp" />
                         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -320,8 +320,8 @@
                             android:layout_width="96dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
-                            android:hint="Edad"
-                            app:suffixText="años">
+                            android:hint="@string/l_edad"
+                            app:suffixText="@string/l_anos">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etGuestAge"
                                 android:layout_width="match_parent"
@@ -340,7 +340,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="Celular *"
+                        android:hint="@string/l_celular_2"
                         app:prefixText="+51 "
                         app:startIconDrawable="@drawable/ic_phone_24">
                         <com.google.android.material.textfield.TextInputEditText
@@ -359,7 +359,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Procedencia *"
+                        android:hint="@string/l_procedencia"
                         app:startIconDrawable="@drawable/ic_location_pin_24">
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/etGuestOrigin"
@@ -377,7 +377,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="🔒 Datos firmados por el huésped. Para cambiarlos, borra la firma."
+                        android:text="@string/l_datos_firmados_por_el_huesped_para"
                         android:textSize="11.5sp"
                         android:textColor="@color/slate_500"
                         android:visibility="gone" />
@@ -409,7 +409,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="FIRMA DEL HUÉSPED"
+                            android:text="@string/l_firma_del_huesped"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_400"
@@ -418,7 +418,7 @@
                             android:id="@+id/btnDeleteSignature"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🗑️ Borrar firma"
+                            android:text="@string/l_borrar_firma"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="#DC2626"
@@ -442,7 +442,7 @@
                             android:layout_height="match_parent"
                             android:padding="6dp"
                             android:scaleType="fitCenter"
-                            android:contentDescription="Firma del huésped"
+                            android:contentDescription="@string/l_firma_del_huesped_2"
                             android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
@@ -451,7 +451,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="52dp"
                             android:layout_gravity="center"
-                            android:text="✍️ Agregar firma"
+                            android:text="@string/l_agregar_firma"
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_600"
@@ -478,7 +478,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="DURACIÓN DE LA ESTANCIA"
+                        android:text="@string/l_duracion_de_la_estancia"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
@@ -512,7 +512,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginHorizontal="10dp"
-                            android:hint="Noches"
+                            android:hint="@string/l_noches"
                             app:startIconDrawable="@drawable/ic_calendar_nights_24">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etStayDays"
@@ -560,7 +560,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="🕒 Salida prevista:"
+                                    android:text="@string/l_salida_prevista"
                                     android:textSize="12sp"
                                     android:textColor="@color/slate_600" />
                                 <TextView
@@ -569,7 +569,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:gravity="end"
-                                    android:text="Mañana, 12:00 PM"
+                                    android:text="@string/l_manana_12_00_pm"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_800" />
@@ -583,7 +583,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="💵 Total de la estancia:"
+                                    android:text="@string/l_total_de_la_estancia"
                                     android:textSize="13sp"
                                     android:textColor="@color/slate_600" />
                                 <TextView
@@ -604,7 +604,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="CONDICIÓN DE PAGO"
+                        android:text="@string/l_condicion_de_pago"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
@@ -640,14 +640,14 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="🟢 Cancelado"
+                                    android:text="@string/l_cancelado"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/purple_600" />
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Paga todo hoy"
+                                    android:text="@string/l_paga_todo_hoy"
                                     android:textSize="10sp"
                                     android:textColor="@color/slate_500"
                                     android:layout_marginTop="2dp" />
@@ -677,14 +677,14 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="🟡 Abono"
+                                    android:text="@string/l_abono"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_700" />
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Adelanto / Parte"
+                                    android:text="@string/l_adelanto_parte"
                                     android:textSize="10sp"
                                     android:textColor="@color/slate_500"
                                     android:layout_marginTop="2dp" />
@@ -714,14 +714,14 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="🔴 Pendiente"
+                                    android:text="@string/l_pendiente"
                                     android:textSize="12sp"
                                     android:textStyle="bold"
                                     android:textColor="@color/slate_700" />
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Cobrar luego"
+                                    android:text="@string/l_cobrar_luego"
                                     android:textSize="10sp"
                                     android:textColor="@color/slate_500"
                                     android:layout_marginTop="2dp" />
@@ -735,7 +735,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Monto Pagado Ahora"
+                        android:hint="@string/l_monto_pagado_ahora"
                         app:prefixText="S/ "
                         android:layout_marginBottom="6dp">
                         <com.google.android.material.textfield.TextInputEditText
@@ -753,7 +753,7 @@
                         android:id="@+id/tvPaymentStatusNotice"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="✓ Estancia cancelada en su totalidad"
+                        android:text="@string/l_estancia_cancelada_en_su_totalidad"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:textColor="@color/purple_600"
@@ -766,7 +766,7 @@
                 android:id="@+id/btnConfirmCheckIn"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
-                android:text="CONFIRMAR REGISTRO"
+                android:text="@string/l_confirmar_registro"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"

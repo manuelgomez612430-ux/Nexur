@@ -34,7 +34,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="PEDIDO ENVIADO 📦"
+                    android:text="@string/l_pedido_enviado"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -52,7 +52,7 @@
                     android:layout_width="15dp"
                     android:layout_height="13dp"
                     android:layout_marginStart="4dp"
-                    android:contentDescription="Estado del mensaje"
+                    android:contentDescription="@string/l_estado_del_mensaje"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_msg_status_clock"
                     android:visibility="gone" />
@@ -63,7 +63,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="4dp"
-                android:text="He realizado un pedido..."
+                android:text="@string/l_he_realizado_un_pedido"
                 android:textColor="@color/white"
                 android:textSize="14sp" />
 
@@ -104,7 +104,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:layout_marginTop="10dp"
-                android:text="Hacer Seguimiento 🛵"
+                android:text="@string/l_hacer_seguimiento"
                 android:textColor="@color/purple_600"
                 android:textSize="12.5sp"
                 android:visibility="gone"
@@ -120,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginTop="8dp"
-                android:text="Cancelar pedido"
+                android:text="@string/l_cancelar_pedido"
                 android:textColor="@color/white"
                 android:textSize="12.5sp"
                 android:visibility="gone"

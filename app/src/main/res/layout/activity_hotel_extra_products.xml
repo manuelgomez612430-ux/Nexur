@@ -17,7 +17,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_arrow_back_24"
-            app:title="Tienda y Productos Extras"
+            app:title="@string/l_tienda_y_productos_extras"
             app:titleTextColor="@color/slate_900" />
 
         <View
@@ -75,7 +75,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Productos"
+                            android:text="@string/l_productos"
                             android:textSize="11sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -108,7 +108,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="En stock"
+                            android:text="@string/l_en_stock"
                             android:textSize="11sp"
                             android:textColor="@color/emerald_800" />
                     </LinearLayout>
@@ -141,7 +141,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Por agotar"
+                            android:text="@string/l_por_agotar"
                             android:textSize="11sp"
                             android:textColor="@color/orange_700" />
                     </LinearLayout>
@@ -161,7 +161,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Buscar producto o código..."
+                    android:hint="@string/l_buscar_producto_o_codigo"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -183,7 +183,7 @@
                     android:layout_marginStart="8dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Vender QR"
+                    android:text="@string/l_vender_qr"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     app:icon="@drawable/ic_qr_code_24"
@@ -234,7 +234,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Agrega tus productos adicionales"
+                    android:text="@string/l_agrega_tus_productos_adicionales"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900"
@@ -244,7 +244,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Registra gaseosas, agua, cepillos, snacks o servicios extra con foto, código QR, precio e inventario para cargarlos rápido a cada habitación."
+                    android:text="@string/l_registra_gaseosas_agua_cepillos_snacks_o"
                     android:textSize="13sp"
                     android:textColor="@color/slate_500"
                     android:gravity="center" />
@@ -254,7 +254,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginTop="18dp"
-                    android:text="+ Agregar primer producto"
+                    android:text="@string/l_agregar_primer_producto"
                     android:textStyle="bold"
                     app:backgroundTint="@color/emerald_600"
                     app:cornerRadius="16dp" />
@@ -268,7 +268,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="18dp"
-        android:text="Agregar producto"
+        android:text="@string/l_agregar_producto"
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"

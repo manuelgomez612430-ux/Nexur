@@ -59,7 +59,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Registrar Pago"
+                    android:text="@string/l_registrar_pago"
                     android:textColor="@color/slate_900"
                     android:textSize="19sp"
                     android:textStyle="bold" />
@@ -68,7 +68,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="¿Cuánto está pagando el cliente ahora?"
+                    android:text="@string/l_cuanto_esta_pagando_el_cliente_ahora"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -127,7 +127,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Saldo pendiente"
+                        android:text="@string/l_saldo_pendiente_2"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
 
@@ -151,7 +151,7 @@
                     android:paddingTop="7dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="7dp"
-                    android:text="Pagar todo"
+                    android:text="@string/l_pagar_todo"
                     android:textColor="@color/emerald_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -183,7 +183,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
-                    android:text="MONTO RECIBIDO"
+                    android:text="@string/l_monto_recibido"
                     android:textColor="@color/emerald_700"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -246,7 +246,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_marginTop="6dp"
-            android:text="Ingresa un monto mayor a 0"
+            android:text="@string/l_ingresa_un_monto_mayor_a_0"
             android:textColor="@color/red_600"
             android:textSize="12sp"
             android:visibility="gone" />
@@ -308,7 +308,7 @@
             android:layout_marginTop="20dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Registrar pago"
+            android:text="@string/l_registrar_pago_2"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="15sp"
@@ -327,7 +327,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="@color/slate_500"
             android:textSize="14sp"
             android:textStyle="bold" />

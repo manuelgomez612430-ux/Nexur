@@ -40,7 +40,7 @@
                 android:layout_gravity="center"
                 android:src="@drawable/ic_exp_food"
                 app:tint="@color/purple_600"
-                android:contentDescription="Ícono gasto" />
+                android:contentDescription="@string/l_icono_gasto" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Contenido central -->
@@ -63,7 +63,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Pollo a la brasa"
+                    android:text="@string/l_pollo_a_la_brasa"
                     android:textSize="14.5sp"
                     android:textStyle="bold"
                     android:maxLines="1"
@@ -78,7 +78,7 @@
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:background="@drawable/bg_expense_calc_key"
-                    android:text="Préstamos"
+                    android:text="@string/l_prestamos"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700"
@@ -90,7 +90,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Comida · Yape · Personal · 20:35"
+                android:text="@string/l_comida_yape_personal_20_35"
                 android:textSize="11.5sp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -125,7 +125,7 @@
                 android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="0dp"
-                android:text="Pagar"
+                android:text="@string/l_pagar_2"
                 android:textAllCaps="false"
                 android:textSize="11sp"
                 android:textStyle="bold"

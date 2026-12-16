@@ -56,7 +56,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:text="Reenviado"
+                        android:text="@string/l_reenviado"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="italic" />
@@ -98,7 +98,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Usuario"
+                                android:text="@string/l_usuario"
                                 android:textColor="@color/purple_700"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -120,7 +120,7 @@
                     android:id="@+id/tvMessageText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Mensaje recibido"
+                    android:text="@string/l_mensaje_recibido"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp" />
 
@@ -137,7 +137,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="4dp"
-                        android:text="Editado ·"
+                        android:text="@string/l_editado"
                         android:textColor="@color/slate_400"
                         android:textSize="10sp"
                         android:textStyle="italic"

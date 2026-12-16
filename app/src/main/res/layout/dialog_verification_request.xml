@@ -38,7 +38,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:src="@drawable/ic_verified_official"
-                    android:contentDescription="Verificación oficial" />
+                    android:contentDescription="@string/l_verificacion_oficial_2" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -50,7 +50,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Solicitar Verificación Oficial"
+                        android:text="@string/l_solicitar_verificacion_oficial"
                         android:textColor="@color/slate_900"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -59,7 +59,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Revisión manual por el equipo GoMezMart"
+                        android:text="@string/l_revision_manual_por_el_equipo_gomezmart"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -71,7 +71,7 @@
                     android:background="@drawable/bg_pill_pro_blue"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="PRO"
+                    android:text="@string/l_pro"
                     android:textColor="#1D4ED8"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -83,7 +83,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="¿QUÉ DESEAS VERIFICAR?"
+                android:text="@string/l_que_deseas_verificar"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -127,7 +127,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🏪 Mi Tienda / Negocio publicado"
+                            android:text="@string/l_mi_tienda_negocio_publicado"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -137,7 +137,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Buscando tiendas publicadas..."
+                            android:text="@string/l_buscando_tiendas_publicadas"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -147,7 +147,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:padding="6dp"
-                        android:text="Cambiar"
+                        android:text="@string/l_cambiar_3"
                         android:textColor="#2563EB"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -193,7 +193,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="👤 Mi Cuenta Personal"
+                            android:text="@string/l_mi_cuenta_personal"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -202,7 +202,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Verifica tu identidad personal en Comunidad y Chats"
+                            android:text="@string/l_verifica_tu_identidad_personal_en_comuni"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -214,7 +214,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="DNI o RUC (Opcional, acelera la revisión)">
+                android:hint="@string/l_dni_o_ruc_opcional_acelera_la">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etVerifDocumentId"
@@ -230,7 +230,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Cuéntanos brevemente sobre tu cuenta o negocio (Opcional)">
+                android:hint="@string/l_cuentanos_brevemente_sobre_tu_cuenta_o">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etVerifNotes"
@@ -257,7 +257,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="10dp"
-                    android:text="ℹ️ La insignia azul oficial se mantiene activa mientras tu Plan Pro o Premium esté vigente. Si vence, se pausa y se reactiva al renovar."
+                    android:text="@string/l_la_insignia_azul_oficial_se_mantiene"
                     android:textColor="#1E40AF"
                     android:textSize="11.5sp"
                     android:lineSpacingExtra="2dp" />
@@ -274,7 +274,7 @@
                     style="@style/Widget.Material3.Button"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:text="Enviar solicitud de verificación"
+                    android:text="@string/l_enviar_solicitud_de_verificacion"
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -298,7 +298,7 @@
                 android:layout_marginTop="8dp"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="8dp"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textColor="@color/slate_500"
                 android:textSize="13sp"
                 android:textStyle="bold" />

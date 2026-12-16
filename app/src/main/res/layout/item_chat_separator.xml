@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:text="Nuevos mensajes"
+        android:text="@string/l_nuevos_mensajes"
         android:textColor="@color/purple_600"
         android:textSize="11sp"
         android:textStyle="bold" />

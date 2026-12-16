@@ -15,7 +15,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Monto a entregar (S/)"
+            android:hint="@string/l_monto_a_entregar_s"
             app:prefixText="S/ "
             android:layout_marginBottom="12dp">
             <com.google.android.material.textfield.TextInputEditText
@@ -30,7 +30,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Interés % (Opcional)"
+            android:hint="@string/l_interes_opcional"
             app:suffixText="%"
             android:layout_marginBottom="12dp">
             <com.google.android.material.textfield.TextInputEditText
@@ -46,7 +46,7 @@
             android:id="@+id/swEnableInstallments"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Dividir en Cuotas"
+            android:text="@string/l_dividir_en_cuotas"
             android:textSize="14sp"
             android:checked="false"
             android:layout_marginBottom="8dp" />
@@ -56,7 +56,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Número de Cuotas"
+            android:hint="@string/l_numero_de_cuotas"
             android:visibility="gone"
             android:layout_marginBottom="12dp">
             <com.google.android.material.textfield.TextInputEditText
@@ -71,7 +71,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Fecha de pago acordada / programada:"
+            android:text="@string/l_fecha_de_pago_acordada_programada"
             android:textSize="12sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="8dp" />
@@ -81,7 +81,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="📅 Seleccionar Fecha"
+            android:text="@string/l_seleccionar_fecha"
             app:cornerRadius="12dp"
             android:layout_marginBottom="16dp" />
 
@@ -89,7 +89,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Origen de los fondos 💰"
+            android:text="@string/l_origen_de_los_fondos"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"
@@ -135,7 +135,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Presupuesto del Negocio"
+                        android:text="@string/l_presupuesto_del_negocio"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -143,7 +143,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Descuenta de caja"
+                        android:text="@string/l_descuenta_de_caja"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -197,7 +197,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Capital Personal"
+                        android:text="@string/l_capital_personal"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -205,7 +205,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Bolsillo propio"
+                        android:text="@string/l_bolsillo_propio"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>

@@ -38,7 +38,7 @@
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
                     android:src="@drawable/gomezmart_icon"
-                    android:contentDescription="Logo de tienda" />
+                    android:contentDescription="@string/l_logo_de_tienda" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
@@ -52,7 +52,7 @@
                     android:id="@+id/tvUpdateStoreName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tienda"
+                    android:text="@string/l_tienda"
                     android:textColor="@color/slate_900"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -63,7 +63,7 @@
                     android:id="@+id/tvUpdateTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Reciente"
+                    android:text="@string/l_reciente"
                     android:textColor="@color/slate_400"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -75,7 +75,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="📢 Anuncio"
+                android:text="@string/l_anuncio"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -99,7 +99,7 @@
                     android:id="@+id/tvUpdateTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Título de novedad"
+                    android:text="@string/l_titulo_de_novedad"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -111,7 +111,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Descripción de la novedad..."
+                    android:text="@string/l_descripcion_de_la_novedad"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp"
                     android:maxLines="2"
@@ -133,7 +133,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
-                    android:contentDescription="Imagen de novedad" />
+                    android:contentDescription="@string/l_imagen_de_novedad" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 

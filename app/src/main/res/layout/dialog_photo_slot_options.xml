@@ -43,7 +43,7 @@
                 android:id="@+id/ivSlotOptionThumb"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Vista previa de la foto"
+                android:contentDescription="@string/l_vista_previa_de_la_foto"
                 android:scaleType="centerCrop" />
         </com.google.android.material.card.MaterialCardView>
 
@@ -65,7 +65,7 @@
                     android:id="@+id/tvSlotOptionTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Portada"
+                    android:text="@string/l_portada"
                     android:textColor="@color/slate_900"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -78,7 +78,7 @@
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="Principal"
+                    android:text="@string/l_principal"
                     android:textColor="@color/purple_700"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -90,7 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Foto 1 de 2 · Toca la miniatura para ampliar"
+                android:text="@string/l_foto_1_de_2_toca_la"
                 android:textColor="@color/slate_500"
                 android:textSize="12.5sp" />
         </LinearLayout>
@@ -111,7 +111,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 android:src="@drawable/ic_close_rounded_24"
                 app:tint="@color/slate_600" />
         </com.google.android.material.card.MaterialCardView>
@@ -173,7 +173,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rediseñar con IA"
+                        android:text="@string/l_redisenar_con_ia"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -185,7 +185,7 @@
                         android:background="@drawable/bg_pill_purple_light"
                         android:paddingHorizontal="7dp"
                         android:paddingVertical="2dp"
-                        android:text="1 crédito"
+                        android:text="@string/l_1_credito"
                         android:textColor="@color/purple_700"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -195,7 +195,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Fondo comercial, luz y acabado profesional"
+                    android:text="@string/l_fondo_comercial_luz_y_acabado_profesiona"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -263,7 +263,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
                     android:maxLines="1"
-                    android:text="Ver en grande"
+                    android:text="@string/l_ver_en_grande"
                     android:textColor="@color/slate_800"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -316,7 +316,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
                     android:maxLines="1"
-                    android:text="Recortar"
+                    android:text="@string/l_recortar"
                     android:textColor="@color/slate_800"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -368,7 +368,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
                     android:maxLines="1"
-                    android:text="Reemplazar"
+                    android:text="@string/l_reemplazar"
                     android:textColor="@color/slate_800"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -389,7 +389,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:text="Posición en el panel"
+            android:text="@string/l_posicion_en_el_panel"
             android:textColor="@color/slate_500"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -436,7 +436,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:maxLines="1"
-                        android:text="Portada"
+                        android:text="@string/l_portada"
                         android:textColor="@color/purple_700"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -466,7 +466,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:paddingHorizontal="8dp"
-                    android:text="← Izquierda"
+                    android:text="@string/l_izquierda_2"
                     android:textColor="@color/slate_700"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -494,7 +494,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:paddingHorizontal="8dp"
-                    android:text="Derecha →"
+                    android:text="@string/l_derecha_2"
                     android:textColor="@color/slate_700"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -533,7 +533,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Eliminar esta foto"
+                android:text="@string/l_eliminar_esta_foto"
                 android:textColor="@color/red_600"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />

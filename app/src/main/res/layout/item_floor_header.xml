@@ -38,7 +38,7 @@
                 android:id="@+id/tvFloorHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PISO 1"
+                android:text="@string/l_piso_1"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"

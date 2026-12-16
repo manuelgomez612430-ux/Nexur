@@ -4,14 +4,14 @@
         <item
             android:id="@+id/menu_financial_guide"
             android:icon="@android:drawable/ic_dialog_info"
-            android:title="Guía Financiera" />
+            android:title="@string/l_guia_financiera" />
         <item
             android:id="@+id/menu_export_pdf"
             android:icon="@android:drawable/ic_menu_save"
-            android:title="Exportar Reporte PDF" />
+            android:title="@string/l_exportar_reporte_pdf" />
         <item
             android:id="@+id/menu_settings_resumen"
             android:icon="@android:drawable/ic_menu_preferences"
-            android:title="Configuración de Negocio" />
+            android:title="@string/l_configuracion_de_negocio" />
     </group>
 </menu>

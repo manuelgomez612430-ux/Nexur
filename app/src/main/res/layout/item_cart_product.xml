@@ -33,7 +33,7 @@
                     android:id="@+id/tvCartProdName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre del Producto"
+                    android:text="@string/l_nombre_del_producto_2"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -99,7 +99,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="SUBTOTAL"
+                    android:text="@string/l_subtotal_3"
                     android:textSize="8sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400"
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="⚠️ Superaste el stock disponible"
+            android:text="@string/l_superaste_el_stock_disponible"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/red_600"

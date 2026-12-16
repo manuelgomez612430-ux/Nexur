@@ -48,7 +48,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Modo exploración · No cambia tu rol ni se guarda hasta crear tu primer registro."
+                    android:text="@string/l_modo_exploracion_no_cambia_tu_rol"
                     android:textColor="@color/purple_700"
                     android:textSize="11.5sp"
                     android:lineSpacingExtra="1dp" />
@@ -142,13 +142,13 @@
                             android:layout_height="24dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_home"
-                            android:contentDescription="Inicio" />
+                            android:contentDescription="@string/l_inicio" />
                         <TextView
                             android:id="@+id/tvLabelInicio"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Inicio"
+                            android:text="@string/l_inicio"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_700" />
@@ -181,7 +181,7 @@
                                 android:layout_gravity="center"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_messages"
-                                android:contentDescription="Mensajes" />
+                                android:contentDescription="@string/l_mensajes" />
 
                             <TextView
                                 android:id="@+id/tvUnreadBadgeMensajes"
@@ -207,7 +207,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Mensajes"
+                            android:text="@string/l_mensajes"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -232,13 +232,13 @@
                             android:layout_height="24dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_hotel_map"
-                            android:contentDescription="Hotel" />
+                            android:contentDescription="@string/l_hotel" />
                         <TextView
                             android:id="@+id/tvLabelStock"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Hotel"
+                            android:text="@string/l_hotel"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -263,13 +263,13 @@
                             android:layout_height="24dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_metrics"
-                            android:contentDescription="Rendimiento" />
+                            android:contentDescription="@string/l_rendimiento_2" />
                         <TextView
                             android:id="@+id/tvLabelMetricas"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Rendimiento"
+                            android:text="@string/l_rendimiento_2"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -295,13 +295,13 @@
                             android:layout_height="24dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_reorganize"
-                            android:contentDescription="Ajustes" />
+                            android:contentDescription="@string/l_ajustes" />
                         <TextView
                             android:id="@+id/tvLabelConfig"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Ajustes"
+                            android:text="@string/l_ajustes"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -327,13 +327,13 @@
                             android:layout_height="24dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_interface"
-                            android:contentDescription="Interfaz" />
+                            android:contentDescription="@string/l_interfaz" />
                         <TextView
                             android:id="@+id/tvLabelMarket"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Interfaz"
+                            android:text="@string/l_interfaz"
                             android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -429,7 +429,7 @@
                             android:id="@+id/tvTutorialStepTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Bienvenido"
+                            android:text="@string/l_bienvenido"
                             android:textSize="20sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorPrimary" />
@@ -440,7 +440,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:gravity="center"
-                            android:text="Toca para comenzar el recorrido por las funciones de GoMezMart."
+                            android:text="@string/l_toca_para_comenzar_el_recorrido_por"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp" />
 
@@ -449,7 +449,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="56dp"
                             android:layout_marginTop="24dp"
-                            android:text="Entendido"
+                            android:text="@string/l_entendido"
                             app:cornerRadius="12dp" />
 
                     </LinearLayout>

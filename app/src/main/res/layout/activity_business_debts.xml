@@ -70,7 +70,7 @@
                     android:layout_gravity="center"
                     android:src="@drawable/ic_arrow_back"
                     app:tint="@android:color/white"
-                    android:contentDescription="Regresar" />
+                    android:contentDescription="@string/l_regresar" />
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
@@ -92,7 +92,7 @@
                     android:layout_gravity="center"
                     android:src="@android:drawable/ic_menu_help"
                     app:tint="@android:color/white"
-                    android:contentDescription="Ayuda" />
+                    android:contentDescription="@string/l_ayuda" />
             </com.google.android.material.card.MaterialCardView>
         </RelativeLayout>
 
@@ -100,7 +100,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Mis Cuentas por Pagar"
+            android:text="@string/l_mis_cuentas_por_pagar"
             android:textColor="@android:color/white"
             android:textSize="23sp"
             android:textStyle="bold" />
@@ -109,7 +109,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Controla tus deudas a proveedores, bancos y servicios."
+            android:text="@string/l_controla_tus_deudas_a_proveedores_bancos"
             android:textColor="#D8FFFFFF"
             android:textSize="12.5sp" />
     </LinearLayout>
@@ -141,7 +141,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:alpha="0.8"
-                android:text="TOTAL PENDIENTE DE PAGO"
+                android:text="@string/l_total_pendiente_de_pago"
                 android:textColor="@android:color/white"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
@@ -183,7 +183,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="HOY"
+                        android:text="@string/l_hoy"
                         android:textColor="#B3FFFFFF"
                         android:textSize="9.5sp"
                         android:textStyle="bold"
@@ -211,7 +211,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ESTA SEMANA"
+                        android:text="@string/l_esta_semana"
                         android:textColor="#B3FFFFFF"
                         android:textSize="9.5sp"
                         android:textStyle="bold"
@@ -239,7 +239,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ESTE MES"
+                        android:text="@string/l_este_mes"
                         android:textColor="#B3FFFFFF"
                         android:textSize="9.5sp"
                         android:textStyle="bold"
@@ -298,7 +298,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="¡Sin deudas pendientes!"
+            android:text="@string/l_sin_deudas_pendientes"
             android:textColor="@color/slate_900"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -307,7 +307,7 @@
             android:layout_width="260dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Tu negocio está al día con proveedores y servicios. Registra una nueva cuenta para controlar tus pagos."
+            android:text="@string/l_tu_negocio_esta_al_dia_con"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
@@ -318,7 +318,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Registrar Cuenta por Pagar"
+            android:text="@string/l_registrar_cuenta_por_pagar"
             android:textColor="@color/white"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -334,7 +334,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="24dp"
-        android:text="Nueva Deuda"
+        android:text="@string/l_nueva_deuda"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:icon="@android:drawable/ic_input_add"

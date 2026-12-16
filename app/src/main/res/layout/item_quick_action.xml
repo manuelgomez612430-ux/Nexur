@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="ACCION"
+            android:text="@string/l_accion"
             android:textSize="10sp"
             android:textStyle="bold"
             android:textColor="@android:color/white"

@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingStart="8dp"
-            android:text="Firma del huésped"
+            android:text="@string/l_firma_del_huesped_2"
             android:textColor="@color/slate_800"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -32,7 +32,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="@color/slate_500" />
     </LinearLayout>
 
@@ -84,7 +84,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginBottom="40dp"
-            android:text="Firme sobre la línea con su dedo"
+            android:text="@string/l_firme_sobre_la_linea_con_su"
             android:textColor="@color/slate_400"
             android:textSize="14sp" />
 
@@ -108,7 +108,7 @@
             android:layout_height="56dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="Volver a firmar"
+            android:text="@string/l_volver_a_firmar"
             android:visibility="invisible"
             app:cornerRadius="14dp" />
 
@@ -118,7 +118,7 @@
             android:layout_height="56dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Confirmar"
+            android:text="@string/l_confirmar"
             android:textStyle="bold"
             android:visibility="invisible"
             app:backgroundTint="@color/purple_600"

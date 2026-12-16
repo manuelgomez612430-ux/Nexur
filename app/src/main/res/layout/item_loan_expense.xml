@@ -40,7 +40,7 @@
                 android:id="@+id/tvLoanExpenseCategory"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Combustible"
+                android:text="@string/l_combustible"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorPrimary"
@@ -50,7 +50,7 @@
                 android:id="@+id/tvLoanExpenseConcept"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Gasolina"
+                android:text="@string/l_gasolina"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 android:textColor="?attr/colorOnSurface" />

@@ -42,7 +42,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Volver"
+                    android:contentDescription="@string/l_volver"
                     android:src="@android:drawable/ic_menu_revert"
                     app:tint="@color/slate_900" />
             </com.google.android.material.card.MaterialCardView>
@@ -54,7 +54,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Punto de Venta"
+                android:text="@string/l_punto_de_venta"
                 android:textColor="@color/slate_900"
                 android:textSize="19sp"
                 android:textStyle="bold" />
@@ -68,7 +68,7 @@
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="Historial"
+                android:text="@string/l_historial"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_700"
                 android:textSize="13sp"
@@ -91,7 +91,7 @@
                 android:layout_weight="1.55"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Escanear código"
+                android:text="@string/l_escanear_codigo"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="15sp"
@@ -112,7 +112,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="Sin registro"
+                android:text="@string/l_sin_registro"
                 android:textAllCaps="false"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
@@ -151,7 +151,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:contentDescription="Buscar"
+                    android:contentDescription="@string/l_buscar"
                     android:src="@android:drawable/ic_menu_search"
                     app:tint="@color/slate_400" />
 
@@ -161,7 +161,7 @@
                     android:layout_height="42dp"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:hint="Buscar por nombre o código..."
+                    android:hint="@string/l_buscar_por_nombre_o_codigo"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
@@ -175,7 +175,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Limpiar búsqueda"
+                    android:contentDescription="@string/l_limpiar_busqueda"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     android:visibility="gone"
                     app:tint="@color/slate_500" />
@@ -185,7 +185,7 @@
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Buscar por voz"
+                    android:contentDescription="@string/l_buscar_por_voz"
                     android:src="@android:drawable/ic_btn_speak_now"
                     app:tint="@color/purple_600" />
             </LinearLayout>
@@ -254,7 +254,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="8dp"
-                    android:text="Otro"
+                    android:text="@string/l_otro"
                     android:textAllCaps="false"
                     android:textColor="@color/emerald_700"
                     android:textSize="12sp"
@@ -269,7 +269,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Listo"
+                    android:text="@string/l_listo"
                     android:textAllCaps="false"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -309,7 +309,7 @@
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:alpha="0.2"
-            android:contentDescription="Sin productos"
+            android:contentDescription="@string/l_sin_productos"
             android:src="@android:drawable/ic_menu_agenda"
             app:tint="@color/slate_900" />
 
@@ -318,7 +318,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="No se encontraron productos"
+            android:text="@string/l_no_se_encontraron_productos"
             android:textColor="@color/slate_600"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -329,7 +329,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Escanea un código o toca 'Sin registro' para cobrar al instante."
+            android:text="@string/l_escanea_un_codigo_o_toca_sin"
             android:textColor="@color/slate_400"
             android:textSize="13sp" />
     </LinearLayout>
@@ -390,7 +390,7 @@
                         android:id="@+id/tvCartSummaryLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Escanea o toca un producto"
+                        android:text="@string/l_escanea_o_toca_un_producto"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -412,7 +412,7 @@
                 android:layout_height="48dp"
                 android:enabled="false"
                 android:paddingHorizontal="22dp"
-                android:text="Cobrar"
+                android:text="@string/l_cobrar"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="15sp"

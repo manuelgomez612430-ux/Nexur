@@ -120,7 +120,7 @@
                         app:strokeWidth="0dp"
                         android:clickable="true"
                         android:focusable="true"
-                        android:contentDescription="Volver"
+                        android:contentDescription="@string/l_volver"
                         android:foreground="?attr/selectableItemBackground"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
@@ -179,7 +179,7 @@
                             app:strokeWidth="0dp"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Reportar publicación"
+                            android:contentDescription="@string/l_reportar_publicacion"
                             android:foreground="?attr/selectableItemBackground">
                             <ImageView
                                 android:layout_width="20dp"
@@ -200,7 +200,7 @@
                             app:strokeWidth="0dp"
                             android:clickable="true"
                             android:focusable="true"
-                            android:contentDescription="Compartir producto"
+                            android:contentDescription="@string/l_compartir_producto"
                             android:foreground="?attr/selectableItemBackground">
                             <ImageView
                                 android:layout_width="20dp"
@@ -244,7 +244,7 @@
                 android:id="@+id/tvDetailCategory"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Categoría"
+                android:text="@string/l_categoria_2"
                 android:textSize="12sp"
                 android:textColor="@color/slate_400"
                 android:textAllCaps="true" />
@@ -260,7 +260,7 @@
                     android:layout_height="wrap_content"
                     android:layout_toStartOf="@id/btnDetailFavorite"
                     android:layout_marginEnd="12dp"
-                    android:text="Nombre del Producto"
+                    android:text="@string/l_nombre_del_producto_2"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -310,7 +310,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Descripción"
+                android:text="@string/l_descripcion_3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -319,7 +319,7 @@
                 android:id="@+id/tvDetailDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Aquí aparecerá la descripción detallada del producto."
+                android:text="@string/l_aqui_aparecera_la_descripcion_detallada"
                 android:textSize="15sp"
                 android:textColor="@color/slate_600"
                 android:layout_marginTop="8dp" />
@@ -350,7 +350,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.08"
-                        android:text="OFRECIDO POR"
+                        android:text="@string/l_ofrecido_por"
                         android:textColor="@color/slate_500"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -425,7 +425,7 @@
                                     android:layout_height="wrap_content"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Nombre de la Tienda"
+                                    android:text="@string/l_nombre_de_la_tienda"
                                     android:textColor="@color/slate_900"
                                     android:textSize="15.5sp"
                                     android:textStyle="bold"
@@ -442,7 +442,7 @@
                                     android:layout_width="17dp"
                                     android:layout_height="17dp"
                                     android:layout_marginStart="5dp"
-                                    android:contentDescription="Tienda Oficial Verificada"
+                                    android:contentDescription="@string/l_tienda_oficial_verificada"
                                     android:src="@drawable/ic_verified_official"
                                     android:visibility="gone"
                                     app:layout_constraintBottom_toBottomOf="@id/tvDetailStoreName"
@@ -466,7 +466,7 @@
                                     android:background="@drawable/bg_pill_pro_blue"
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="1.5dp"
-                                    android:text="PRO"
+                                    android:text="@string/l_pro"
                                     android:textColor="#1D4ED8"
                                     android:textSize="10sp"
                                     android:textStyle="bold"
@@ -479,7 +479,7 @@
                                     android:layout_weight="1"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Tienda en GoMezMart"
+                                    android:text="@string/l_tienda_en_gomezmart"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -503,7 +503,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="0dp"
-                            android:text="Ver página"
+                            android:text="@string/l_ver_pagina"
                             android:textAllCaps="false"
                             android:textColor="@color/slate_800"
                             android:textSize="13sp"
@@ -522,7 +522,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="0dp"
-                            android:text="💬 Consultar"
+                            android:text="@string/l_consultar"
                             android:textAllCaps="false"
                             android:textColor="@color/purple_700"
                             android:textSize="13sp"
@@ -551,7 +551,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Más de esta tienda"
+                    android:text="@string/l_mas_de_esta_tienda"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -565,7 +565,7 @@
                     android:focusable="true"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="4dp"
-                    android:text="Ver catálogo ›"
+                    android:text="@string/l_ver_catalogo"
                     android:textColor="@color/purple_600"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -585,7 +585,7 @@
                 android:id="@+id/tvRecommendedTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="También te puede interesar"
+                android:text="@string/l_tambien_te_puede_interesar"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
@@ -633,7 +633,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="RESEÑAS Y CALIFICACIONES"
+                            android:text="@string/l_resenas_y_calificaciones"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -643,7 +643,7 @@
                             android:id="@+id/tvProductAverageRating"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sin calificaciones aún"
+                            android:text="@string/l_sin_calificaciones_aun"
                             android:textColor="@color/slate_800"
                             android:textSize="14sp"
                             android:textStyle="bold"
@@ -670,7 +670,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="¿Qué te pareció este producto?"
+                            android:text="@string/l_que_te_parecio_este_producto"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold"
@@ -692,7 +692,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:hint="Escribe tu opinión sobre el producto..."
+                            android:hint="@string/l_escribe_tu_opinion_sobre_el_producto"
                             app:boxCornerRadiusTopStart="16dp"
                             app:boxCornerRadiusTopEnd="16dp"
                             app:boxCornerRadiusBottomStart="16dp"
@@ -718,7 +718,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="50dp"
                                 android:layout_weight="1"
-                                android:text="CANCELAR"
+                                android:text="@string/l_cancelar_2"
                                 android:textColor="@color/slate_400"
                                 android:visibility="gone" />
 
@@ -727,7 +727,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="50dp"
                                 android:layout_weight="2"
-                                android:text="PUBLICAR CALIFICACIÓN"
+                                android:text="@string/l_publicar_calificacion"
                                 android:textStyle="bold"
                                 app:cornerRadius="14dp"
                                 app:backgroundTint="@color/purple_600" />
@@ -749,7 +749,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:gravity="center"
-                    android:text="Sé el primero en calificar este producto ✨"
+                    android:text="@string/l_se_el_primero_en_calificar_este"
                     android:textColor="@color/slate_400"
                     android:textSize="14sp"
                     android:visibility="gone" />
@@ -782,7 +782,7 @@
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:paddingVertical="8dp"
-            android:text="👀 Así ven tu producto los clientes · Es tu negocio, no puedes comprarlo"
+            android:text="@string/l_asi_ven_tu_producto_los_clientes"
             android:textColor="@color/purple_700"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -803,7 +803,7 @@
                 android:layout_height="60dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
-                android:text="Añadir al Carrito"
+                android:text="@string/l_anadir_al_carrito"
                 android:textStyle="bold"
                 android:textSize="12sp"
                 app:cornerRadius="16dp" />
@@ -813,7 +813,7 @@
                 android:layout_width="0dp"
                 android:layout_height="60dp"
                 android:layout_weight="1.2"
-                android:text="Hacer Pedido 🛵"
+                android:text="@string/l_hacer_pedido"
                 android:textStyle="bold"
                 android:textSize="12sp"
                 app:cornerRadius="16dp"

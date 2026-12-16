@@ -29,7 +29,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Solicitudes de Equipo"
+            android:text="@string/l_solicitudes_de_equipo"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -38,7 +38,7 @@
             android:id="@+id/tvRequestsTotal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 pendientes"
+            android:text="@string/l_0_pendientes"
             android:textColor="@color/purple_600"
             android:textStyle="bold"
             android:textSize="13sp" />
@@ -55,7 +55,7 @@
         android:id="@+id/tvEmptyRequests"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No tienes solicitudes nuevas por el momento."
+        android:text="@string/l_no_tienes_solicitudes_nuevas_por_el"
         android:textAlignment="center"
         android:padding="40dp"
         android:textColor="@color/slate_400"

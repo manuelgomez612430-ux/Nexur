@@ -69,7 +69,7 @@
                             android:id="@+id/ivLogoHome"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Logo del negocio"
+                            android:contentDescription="@string/l_logo_del_negocio"
                             android:padding="2dp"
                             android:scaleType="centerCrop"
                             android:src="@drawable/logo_sistema_productos" />
@@ -98,7 +98,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Panel de control"
+                        android:text="@string/l_panel_de_control"
                         android:textColor="#E9D5FF"
                         android:textSize="11sp" />
 
@@ -108,7 +108,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="¡Hola, Usuario!"
+                        android:text="@string/l_hola_usuario"
                         android:textColor="@color/white"
                         android:textSize="17sp"
                         android:textStyle="bold"
@@ -125,7 +125,7 @@
                     android:background="@drawable/bg_login_glass_pill"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="Hoy"
+                    android:text="@string/l_hoy_2"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -181,7 +181,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.06"
-                            android:text="VENTA TOTAL DE HOY"
+                            android:text="@string/l_venta_total_de_hoy"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -203,7 +203,7 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="Información financiera"
+                            android:contentDescription="@string/l_informacion_financiera"
                             android:padding="2dp"
                             android:scaleType="fitCenter"
                             android:src="@android:drawable/ic_dialog_info"
@@ -245,7 +245,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Utilidad "
+                                android:text="@string/l_utilidad"
                                 android:textColor="@color/emerald_700"
                                 android:textSize="11sp" />
 
@@ -299,7 +299,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Gasto total"
+                                    android:text="@string/l_gasto_total"
                                     android:textColor="@color/slate_500"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -348,7 +348,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Capital"
+                                    android:text="@string/l_capital"
                                     android:textColor="@color/slate_500"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -425,7 +425,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:letterSpacing="0.06"
-                                android:text="PARA HOY"
+                                android:text="@string/l_para_hoy"
                                 android:textColor="@color/orange_700"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
@@ -434,7 +434,7 @@
                                 android:id="@+id/btnHideParaHoy"
                                 style="@style/App.InfoPanelHideButton"
                                 android:layout_width="wrap_content"
-                                android:contentDescription="Ocultar el panel Para hoy"
+                                android:contentDescription="@string/l_ocultar_el_panel_para_hoy"
                                 android:textColor="@color/orange_700"
                                 app:backgroundTint="#1FC2410C"
                                 app:iconTint="@color/orange_700"
@@ -525,7 +525,7 @@
                     android:alpha="0.85"
                     android:background="@drawable/bg_pill_purple_light"
                     android:backgroundTint="@color/orange_50"
-                    android:contentDescription="Mostrar el panel Para hoy"
+                    android:contentDescription="@string/l_mostrar_el_panel_para_hoy"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:textColor="@color/orange_700"
@@ -555,7 +555,7 @@
                     android:ellipsize="end"
                     android:letterSpacing="0.06"
                     android:maxLines="1"
-                    android:text="OPERACIÓN DIARIA"
+                    android:text="@string/l_operacion_diaria"
                     android:textColor="@color/slate_500"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -570,7 +570,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
                     android:layout_marginEnd="6dp"
-                    android:contentDescription="Créditos IA del Estudio de fotos"
+                    android:contentDescription="@string/l_creditos_ia_del_estudio_de_fotos"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:maxLines="1"
@@ -578,7 +578,7 @@
                     android:minHeight="0dp"
                     android:paddingHorizontal="9dp"
                     android:paddingVertical="0dp"
-                    android:text="✨ Créditos IA"
+                    android:text="@string/l_creditos_ia"
                     android:textColor="@color/amber_700"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -605,7 +605,7 @@
                     android:minHeight="0dp"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="0dp"
-                    android:text="⭐ Plan Profesional"
+                    android:text="@string/l_plan_profesional"
                     android:textColor="@color/purple_700"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -667,7 +667,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 android:layout_centerHorizontal="true"
-                                android:contentDescription="Caja"
+                                android:contentDescription="@string/l_caja"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_accounts" />
 
@@ -701,7 +701,7 @@
                             android:layout_marginTop="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Caja"
+                            android:text="@string/l_caja"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -712,7 +712,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Apertura y arqueo"
+                            android:text="@string/l_apertura_y_arqueo"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -750,7 +750,7 @@
                                 android:layout_width="42dp"
                                 android:layout_height="42dp"
                                 android:layout_centerHorizontal="true"
-                                android:contentDescription="Delivery"
+                                android:contentDescription="@string/l_delivery"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_delivery" />
 
@@ -784,7 +784,7 @@
                             android:layout_marginTop="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Delivery"
+                            android:text="@string/l_delivery"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -795,7 +795,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Pedidos y envíos"
+                            android:text="@string/l_pedidos_y_envios_2"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -808,7 +808,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:letterSpacing="0.06"
-                    android:text="GESTIÓN Y CONTROL"
+                    android:text="@string/l_gestion_y_control"
                     android:textColor="@color/slate_500"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -845,7 +845,7 @@
                         <ImageView
                             android:layout_width="32dp"
                             android:layout_height="32dp"
-                            android:contentDescription="Gastos"
+                            android:contentDescription="@string/l_gastos"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_expenses" />
 
@@ -856,7 +856,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Gastos"
+                            android:text="@string/l_gastos"
                             android:textColor="@color/slate_900"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
@@ -898,7 +898,7 @@
                         <ImageView
                             android:layout_width="32dp"
                             android:layout_height="32dp"
-                            android:contentDescription="Deudores"
+                            android:contentDescription="@string/l_deudores"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_guests" />
 
@@ -909,7 +909,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Deudores"
+                            android:text="@string/l_deudores"
                             android:textColor="@color/slate_900"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
@@ -920,7 +920,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="4dp"
-                            android:contentDescription="Deudores con cobro vencido"
+                            android:contentDescription="@string/l_deudores_con_cobro_vencido"
                             android:minWidth="18dp"
                             android:gravity="center"
                             android:paddingHorizontal="5dp"
@@ -968,7 +968,7 @@
                         <ImageView
                             android:layout_width="32dp"
                             android:layout_height="32dp"
-                            android:contentDescription="Compromisos"
+                            android:contentDescription="@string/l_compromisos"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_calendar" />
 
@@ -979,7 +979,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Compromisos"
+                            android:text="@string/l_compromisos"
                             android:textColor="@color/slate_900"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
@@ -1021,7 +1021,7 @@
                         <ImageView
                             android:layout_width="32dp"
                             android:layout_height="32dp"
-                            android:contentDescription="Historial"
+                            android:contentDescription="@string/l_historial"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_history" />
 
@@ -1032,7 +1032,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Historial"
+                            android:text="@string/l_historial"
                             android:textColor="@color/slate_900"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
@@ -1078,7 +1078,7 @@
                         android:id="@+id/ivMarketHeroLogo"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:contentDescription="Mi tienda virtual"
+                        android:contentDescription="@string/l_mi_tienda_virtual"
                         android:scaleType="fitCenter"
                         android:src="@drawable/logo_editor_negocio_virtual"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -1103,7 +1103,7 @@
                             android:ellipsize="end"
                             android:letterSpacing="0.06"
                             android:maxLines="1"
-                            android:text="MI TIENDA EN LÍNEA"
+                            android:text="@string/l_mi_tienda_en_linea"
                             android:textColor="@color/purple_700"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
@@ -1115,7 +1115,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Editor de Página y Catálogo"
+                            android:text="@string/l_editor_de_pagina_y_catalogo"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -1127,7 +1127,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Vitrina virtual, ofertas, delivery y pedidos"
+                            android:text="@string/l_vitrina_virtual_ofertas_delivery_y_pedid"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp" />
 
@@ -1138,7 +1138,7 @@
                             android:layout_marginTop="6dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Abrir Editor ➔"
+                            android:text="@string/l_abrir_editor"
                             android:textColor="@color/purple_700"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -1156,7 +1156,7 @@
                 android:layout_marginEnd="16dp"
                 android:alpha="0.6"
                 android:gravity="center"
-                android:text="GoMezMart POS"
+                android:text="@string/l_gomezmart_pos"
                 android:textColor="@color/slate_400"
                 android:textSize="10.5sp"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -1216,7 +1216,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.04"
-                    android:text="REALIZAR VENTA"
+                    android:text="@string/l_realizar_venta"
                     android:textColor="@android:color/white"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -1235,14 +1235,14 @@
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
-                android:contentDescription="Escanear código de barras"
+                android:contentDescription="@string/l_escanear_codigo_de_barras"
                 android:focusable="true">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Escanear"
+                    android:contentDescription="@string/l_escanear"
                     android:src="@drawable/ic_pos_barcode_scan_24"
                     app:tint="@android:color/white" />
             </FrameLayout>

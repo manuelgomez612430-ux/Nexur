@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.06"
-                android:text="PASO 1 DE 2 · PRÉSTAMOS"
+                android:text="@string/l_paso_1_de_2_prestamos"
                 android:textColor="@color/purple_600"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="¿Qué hará esta persona?"
+                android:text="@string/l_que_hara_esta_persona"
                 android:textColor="@color/slate_900"
                 android:textSize="19sp"
                 android:textStyle="bold" />
@@ -62,7 +62,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:padding="8dp"
             android:src="@drawable/ic_close_rounded_24"
             app:tint="@color/slate_500" />
@@ -124,7 +124,7 @@
             style="@style/Widget.Material3.Button"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="Continuar"
+            android:text="@string/l_continuar_2"
             android:textColor="@color/white"
             android:textSize="14.5sp"
             android:textStyle="bold"

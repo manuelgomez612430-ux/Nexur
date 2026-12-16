@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:fontFamily="sans-serif-medium"
-        android:text="Negocios destacados"
+        android:text="@string/l_negocios_destacados"
         android:textColor="@color/slate_900"
         android:textSize="15.5sp"
         android:textStyle="bold" />
@@ -30,7 +30,7 @@
         android:fontFamily="sans-serif-medium"
         android:paddingHorizontal="6dp"
         android:paddingVertical="4dp"
-        android:text="Ver todos ›"
+        android:text="@string/l_ver_todos_2"
         android:textColor="@color/purple_700"
         android:textSize="13sp"
         android:textStyle="bold"

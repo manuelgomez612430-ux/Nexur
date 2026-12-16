@@ -14,7 +14,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Ajustes del Préstamo"
+            android:text="@string/l_ajustes_del_prestamo"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
@@ -22,7 +22,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Modifica las condiciones financieras y del crédito"
+            android:text="@string/l_modifica_las_condiciones_financieras_y_d"
             android:textSize="14sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -31,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Condiciones Financieras"
+            android:text="@string/l_condiciones_financieras"
             android:textStyle="bold"
             android:textColor="@color/slate_600"
             android:textSize="14sp"
@@ -49,7 +49,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Monto Dado"
+                android:hint="@string/l_monto_dado"
                 app:prefixText="S/ ">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -66,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
-                android:hint="Interés (%)"
+                android:hint="@string/l_interes_2"
                 app:suffixText="%">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -83,7 +83,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Número de Cuotas (0 = Pago Único)">
+            android:hint="@string/l_numero_de_cuotas_0_pago_unico">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditInstallmentsCount"
@@ -97,7 +97,7 @@
             android:id="@+id/tvInstallmentsExplanation"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 o 1 = Pago Único en una sola fecha. | 2 o más = Estructurado en cuotas."
+            android:text="@string/l_0_o_1_pago_unico_en"
             android:textSize="11sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -122,7 +122,7 @@
                     android:id="@+id/tvEditTotalToPaySummary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Total a pagar: S/ 0.00"
+                    android:text="@string/l_total_a_pagar_s_0_00"
                     android:textStyle="bold"
                     android:textColor="@color/emerald_800"
                     android:textSize="14sp" />
@@ -131,7 +131,7 @@
                     android:id="@+id/tvEditQuotaAmountSummary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Monto de la cuota: S/ 0.00"
+                    android:text="@string/l_monto_de_la_cuota_s_0"
                     android:textColor="@color/emerald_700"
                     android:textSize="12sp"
                     android:layout_marginTop="2dp" />
@@ -142,7 +142,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Plan de Pago"
+            android:text="@string/l_plan_de_pago"
             android:textStyle="bold"
             android:textColor="@color/slate_600"
             android:textSize="14sp"
@@ -162,7 +162,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Única"
+                android:text="@string/l_unica"
                 android:textSize="10sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditFreqDaily"
@@ -170,7 +170,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Diario"
+                android:text="@string/l_diario"
                 android:textSize="10sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditFreqWeekly"
@@ -178,7 +178,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Semanal"
+                android:text="@string/l_semanal"
                 android:textSize="10sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditFreqMonthly"
@@ -186,7 +186,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Mensual"
+                android:text="@string/l_mensual"
                 android:textSize="10sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -195,7 +195,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="📅 Agregar / Cambiar Fecha de Inicio"
+            android:text="@string/l_agregar_cambiar_fecha_de_inicio"
             android:layout_marginBottom="8dp"
             app:cornerRadius="12dp" />
 
@@ -204,7 +204,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="🗓️ Agregar / Cambiar Fecha de Cobro"
+            android:text="@string/l_agregar_cambiar_fecha_de_cobro"
             app:cornerRadius="12dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -214,7 +214,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginBottom="8dp"
-            android:text="❌ Quitar Fecha de Cobro"
+            android:text="@string/l_quitar_fecha_de_cobro"
             android:textColor="@color/red_600"
             android:textSize="12sp"
             android:visibility="gone" />
@@ -224,7 +224,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Días de Gracia Permitidos"
+            android:hint="@string/l_dias_de_gracia_permitidos"
             app:startIconDrawable="@android:drawable/ic_menu_my_calendar">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -237,7 +237,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Días de espera antes de aplicar mora."
+            android:text="@string/l_dias_de_espera_antes_de_aplicar"
             android:textSize="11sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -255,7 +255,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Mora (%)"
+                android:hint="@string/l_mora"
                 app:suffixText="%"
                 app:startIconDrawable="@android:drawable/ic_menu_edit">
 
@@ -273,7 +273,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
-                android:hint="Monto Diario"
+                android:hint="@string/l_monto_diario"
                 app:prefixText="S/ "
                 android:enabled="false">
 
@@ -290,7 +290,7 @@
             android:id="@+id/tvLateFeeRecommendation"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Recomendado: 5% diario sobre la cuota."
+            android:text="@string/l_recomendado_5_diario_sobre_la_cuota"
             android:textSize="11sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -306,7 +306,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🗓️ Reprogramar cuotas individuales"
+                android:text="@string/l_reprogramar_cuotas_individuales"
                 android:textColor="?attr/colorPrimary"
                 app:cornerRadius="12dp" />
 
@@ -322,7 +322,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.button.MaterialButton
@@ -330,7 +330,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Guardar Cambios"
+                    android:text="@string/l_guardar_cambios_2"
                     app:cornerRadius="12dp"
                     app:backgroundTint="?attr/colorPrimary" />
             </LinearLayout>

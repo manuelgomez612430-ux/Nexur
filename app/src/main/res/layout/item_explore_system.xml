@@ -52,7 +52,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tienda de Productos"
+                android:text="@string/l_tienda_de_productos"
                 android:textColor="@color/slate_900"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -64,7 +64,7 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Inventario, ventas y clientes"
+                android:text="@string/l_inventario_ventas_y_clientes"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -77,7 +77,7 @@
             android:backgroundTint="#F5F3FF"
             android:paddingHorizontal="11dp"
             android:paddingVertical="6dp"
-            android:text="Probar ➔"
+            android:text="@string/l_probar"
             android:textColor="@color/purple_700"
             android:textSize="12sp"
             android:textStyle="bold" />

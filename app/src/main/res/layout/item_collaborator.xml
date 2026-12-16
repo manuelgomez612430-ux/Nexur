@@ -47,7 +47,7 @@
                 android:id="@+id/tvCollabName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Colaborador"
+                android:text="@string/l_nombre_del_colaborador"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -56,7 +56,7 @@
                 android:id="@+id/tvCollabEmail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="correo@ejemplo.com"
+                android:text="@string/l_correo_ejemplo_com"
                 android:textSize="12sp"
                 android:textColor="@color/slate_500" />
         </LinearLayout>
@@ -65,7 +65,7 @@
             android:id="@+id/chipRole"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="RECEPCIÓN"
+            android:text="@string/l_recepcion_2"
             android:textSize="10sp"
             app:chipMinHeight="24dp"
             app:chipBackgroundColor="@color/purple_50"

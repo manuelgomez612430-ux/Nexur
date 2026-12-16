@@ -15,7 +15,7 @@
             android:id="@+id/toolbarPdf"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Vista Previa PDF"
+            app:title="@string/l_vista_previa_pdf"
             app:navigationIcon="@android:drawable/ic_menu_close_clear_cancel" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -47,7 +47,7 @@
                 android:id="@+id/btnSendWhatsApp"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="ENVIAR DOCUMENTO"
+                android:text="@string/l_enviar_documento"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:icon="@android:drawable/ic_menu_send"
@@ -61,7 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="8dp"
-                android:text="IMPRIMIR CONTRATO"
+                android:text="@string/l_imprimir_contrato"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:icon="@android:drawable/ic_menu_share"

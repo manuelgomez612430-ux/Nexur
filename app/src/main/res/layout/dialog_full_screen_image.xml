@@ -14,7 +14,7 @@
         android:id="@+id/ivFullScreenPhoto"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Foto ampliada"
+        android:contentDescription="@string/l_foto_ampliada"
         android:visibility="gone" />
 
     <ProgressBar

@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nota de venta"
+            android:text="@string/l_nota_de_venta"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -97,7 +97,7 @@
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="12dp"
-                    android:text="Cambiar"
+                    android:text="@string/l_cambiar_3"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
@@ -121,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:letterSpacing="0.08"
-                android:text="VISTA PREVIA REAL EN VIVO"
+                android:text="@string/l_vista_previa_real_en_vivo"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -188,7 +188,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
                             android:adjustViewBounds="true"
-                            android:contentDescription="Logo del ticket"
+                            android:contentDescription="@string/l_logo_del_ticket"
                             android:maxWidth="140dp"
                             android:maxHeight="64dp"
                             android:scaleType="fitCenter" />
@@ -234,7 +234,7 @@
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_800"
                 android:textSize="15sp"
@@ -254,7 +254,7 @@
                     android:layout_height="match_parent"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="🖨️ Imprimir"
+                    android:text="@string/l_imprimir"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="15sp"

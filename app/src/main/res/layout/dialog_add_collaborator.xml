@@ -39,7 +39,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Invitar Colaborador"
+                        android:text="@string/l_invitar_colaborador"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -47,7 +47,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="El colaborador debe tener la app Nexur instalada e iniciar sesión con este correo."
+                        android:text="@string/l_el_colaborador_debe_tener_la_app"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="2dp"
@@ -59,7 +59,7 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400" />
@@ -71,8 +71,8 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Correo electrónico del usuario *"
-                app:helperText="El mismo correo con el que ingresa a Nexur"
+                android:hint="@string/l_correo_electronico_del_usuario"
+                app:helperText="@string/l_el_mismo_correo_con_el_que"
                 app:helperTextEnabled="true"
                 app:startIconDrawable="@android:drawable/ic_dialog_email"
                 app:startIconTint="@color/purple_600"
@@ -98,8 +98,8 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nombre del colaborador *"
-                app:helperText="Nombre o apodo visible en el hotel"
+                android:hint="@string/l_nombre_del_colaborador_2"
+                app:helperText="@string/l_nombre_o_apodo_visible_en_el"
                 app:helperTextEnabled="true"
                 app:startIconDrawable="@drawable/ic_person_24"
                 app:startIconTint="@color/purple_600"
@@ -123,7 +123,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ASIGNAR ROL DE TRABAJO"
+                android:text="@string/l_asignar_rol_de_trabajo"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_500"
@@ -146,7 +146,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="🛎️ Recepción"
+                    android:text="@string/l_recepcion"
                     android:textStyle="bold"
                     android:textSize="11.5sp" />
 
@@ -156,7 +156,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="🧹 Limpieza"
+                    android:text="@string/l_limpieza"
                     android:textStyle="bold"
                     android:textSize="11.5sp" />
 
@@ -166,7 +166,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="👑 Admin"
+                    android:text="@string/l_admin"
                     android:textStyle="bold"
                     android:textSize="11.5sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -188,7 +188,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="12dp"
-                    android:text="🛎️ Recepción: Podrá realizar check-in/out, gestionar reservas y consultar el registro de huéspedes."
+                    android:text="@string/l_recepcion_podra_realizar_check_in_out"
                     android:textColor="@color/purple_800"
                     android:textSize="12sp"
                     android:lineSpacingExtra="1dp" />
@@ -206,7 +206,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="@color/slate_600"
                     android:textSize="13.5sp" />
 
@@ -216,7 +216,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:text="Enviar Invitación ✨"
+                    android:text="@string/l_enviar_invitacion"
                     android:textColor="@color/white"
                     android:textStyle="bold"
                     android:textSize="13.5sp"

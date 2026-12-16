@@ -45,7 +45,7 @@
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
                     android:visibility="gone"
-                    android:contentDescription="Foto de seguidor" />
+                    android:contentDescription="@string/l_foto_de_seguidor" />
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -66,7 +66,7 @@
                     android:id="@+id/tvFollowerName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Usuario GoMezMart"
+                    android:text="@string/l_usuario_gomezmart"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -81,7 +81,7 @@
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="Tú"
+                    android:text="@string/l_tu"
                     android:textColor="@color/purple_700"
                     android:textSize="10sp"
                     android:textStyle="bold"
@@ -93,7 +93,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Sigue esta tienda"
+                android:text="@string/l_sigue_esta_tienda"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -29,7 +29,7 @@
             android:layout_gravity="center"
             android:src="@drawable/ic_exp_food"
             app:tint="@color/slate_700"
-            android:contentDescription="Categoría" />
+            android:contentDescription="@string/l_categoria_2" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
@@ -40,7 +40,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="Comida"
+        android:text="@string/l_comida"
         android:textSize="11.5sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />

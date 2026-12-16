@@ -27,7 +27,7 @@
                 android:id="@+id/tvGuestName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Huésped"
+                android:text="@string/l_nombre_del_huesped"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
 
@@ -58,7 +58,7 @@
                 android:id="@+id/tvBookingStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ESTADO"
+                android:text="@string/l_estado_2"
                 android:textSize="10sp"
                 android:textColor="@color/slate_400" />
         </LinearLayout>

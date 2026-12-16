@@ -35,7 +35,7 @@
                 android:id="@+id/tvSheetLogisticsTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Información de la tienda"
+                android:text="@string/l_informacion_de_la_tienda"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:letterSpacing="0.05"
-                android:text="TIENDA / VARIEDADES"
+                android:text="@string/l_tienda_variedades"
                 android:textColor="@color/purple_700"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -58,7 +58,7 @@
             android:layout_height="34dp"
             android:background="@drawable/bg_circle_slate"
             android:clickable="true"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:focusable="true"
             android:gravity="center"
             android:text="✕"
@@ -114,7 +114,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Envío / Delivery"
+                            android:text="@string/l_envio_delivery"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -124,7 +124,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Gratis en zona"
+                            android:text="@string/l_gratis_en_zona"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -134,7 +134,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Entrega en el mismo día"
+                            android:text="@string/l_entrega_en_el_mismo_dia"
                             android:textColor="@color/emerald_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -178,7 +178,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Retiro en local"
+                            android:text="@string/l_retiro_en_local"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -188,7 +188,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Retiro en local"
+                            android:text="@string/l_retiro_en_local"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -198,7 +198,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Retiro en mostrador"
+                            android:text="@string/l_retiro_en_mostrador"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -243,7 +243,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Envíos a nivel nacional"
+                            android:text="@string/l_envios_a_nivel_nacional"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -253,7 +253,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Disponible a todo el país"
+                            android:text="@string/l_disponible_a_todo_el_pais"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -263,7 +263,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Envíos por agencia / courier a coordinar"
+                            android:text="@string/l_envios_por_agencia_courier_a_coordinar"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -307,7 +307,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cambios y garantía"
+                            android:text="@string/l_cambios_y_garantia"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -317,7 +317,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Cambios hasta 7 días"
+                            android:text="@string/l_cambios_hasta_7_dias"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -328,7 +328,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:lineSpacingExtra="2dp"
-                            android:text="Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto."
+                            android:text="@string/l_cambios_por_falla_de_fabrica_o"
                             android:textColor="@color/slate_600"
                             android:textSize="12.5sp"
                             android:visibility="gone" />
@@ -341,7 +341,7 @@
                             android:background="@drawable/bg_pill_emerald_light"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="🛡️ Productos verificados con garantía de tienda"
+                            android:text="@string/l_productos_verificados_con_garantia_de_ti"
                             android:textColor="@color/emerald_800"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
@@ -387,7 +387,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Horario de atención"
+                            android:text="@string/l_horario_de_atencion"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -397,7 +397,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Abierto ahora"
+                            android:text="@string/l_abierto_ahora"
                             android:textColor="@color/emerald_700"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -408,7 +408,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:lineSpacingExtra="2dp"
-                            android:text="Lun–Vie: 08:00–20:00 · Sáb: 08:30–19:00 · Dom: Cerrado"
+                            android:text="@string/l_lun_vie_08_00_20_00"
                             android:textColor="@color/slate_600"
                             android:textSize="12.5sp" />
                     </LinearLayout>
@@ -451,7 +451,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Comprobantes"
+                            android:text="@string/l_comprobantes"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -461,7 +461,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Boleta · Nota de venta"
+                            android:text="@string/l_boleta_nota_de_venta"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -478,7 +478,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="16dp"
-        android:text="✏️ Configurar envíos y garantía"
+        android:text="@string/l_configurar_envios_y_garantia"
         android:textColor="@color/purple_700"
         android:textSize="13.5sp"
         android:textStyle="bold"
@@ -494,7 +494,7 @@
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="8dp"
-        android:text="🕒 Editar horarios y políticas"
+        android:text="@string/l_editar_horarios_y_politicas"
         android:textColor="@color/slate_700"
         android:textSize="13sp"
         android:textStyle="bold"

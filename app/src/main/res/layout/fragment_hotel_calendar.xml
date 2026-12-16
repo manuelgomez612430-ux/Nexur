@@ -15,7 +15,7 @@
             android:id="@+id/toolbarCalendar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Agenda de Reservas"
+            app:title="@string/l_agenda_de_reservas"
             app:titleTextColor="@color/slate_900" />
 
         <!-- BANNER INFORMATIVO RÁPIDO -->
@@ -54,7 +54,7 @@
                         android:id="@+id/tvCalendarSummaryTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Planificación de Ocupación"
+                        android:text="@string/l_planificacion_de_ocupacion"
                         android:textColor="@color/purple_700"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -63,7 +63,7 @@
                         android:id="@+id/tvCalendarSummaryCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Cargando estado de reservas..."
+                        android:text="@string/l_cargando_estado_de_reservas"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -73,7 +73,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Gestionar"
+                    android:text="@string/l_gestionar"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -112,7 +112,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Sin reservas programadas"
+            android:text="@string/l_sin_reservas_programadas"
             android:textColor="@color/slate_800"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Aquí aparecerán todas las reservas confirmadas de tus huéspedes para planificar la ocupación por fechas."
+            android:text="@string/l_aqui_apareceran_todas_las_reservas_confi"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="14sp" />
@@ -132,7 +132,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Registrar Nueva Reserva"
+            android:text="@string/l_registrar_nueva_reserva"
             app:backgroundTint="@color/purple_600"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add"
@@ -146,7 +146,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
         android:layout_marginBottom="110dp"
-        android:text="Nueva Reserva"
+        android:text="@string/l_nueva_reserva"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/purple_600"

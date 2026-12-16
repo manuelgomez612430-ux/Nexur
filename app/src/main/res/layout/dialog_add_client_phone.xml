@@ -17,7 +17,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Agregar Número 📞"
+            android:text="@string/l_agregar_numero"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
@@ -25,7 +25,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Escribe el número manualmente o escógelo desde tus contactos"
+            android:text="@string/l_escribe_el_numero_manualmente_o_escogelo"
             android:textSize="13sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp" />
@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Escribir número manualmente"
+            android:hint="@string/l_escribir_numero_manualmente"
             app:startIconDrawable="@android:drawable/ic_menu_call"
             app:endIconMode="clear_text"
             app:boxCornerRadiusTopStart="12dp"
@@ -56,7 +56,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="12dp"
-            android:text="📒 Escoger desde contactos"
+            android:text="@string/l_escoger_desde_contactos"
             android:textAllCaps="false"
             app:cornerRadius="12dp" />
 
@@ -72,7 +72,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.button.MaterialButton
@@ -80,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Aceptar"
+                android:text="@string/l_aceptar"
                 app:cornerRadius="12dp"
                 app:backgroundTint="?attr/colorPrimary" />
         </LinearLayout>

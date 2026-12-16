@@ -15,7 +15,7 @@
             android:id="@+id/toolbarCart"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Mi Pedido"
+            app:title="@string/l_mi_pedido"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
 
@@ -53,7 +53,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pedido para:"
+                    android:text="@string/l_pedido_para"
                     android:textSize="11sp"
                     android:textColor="@color/slate_500"
                     android:textAllCaps="true"
@@ -63,7 +63,7 @@
                     android:id="@+id/tvCartStoreName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre de la Tienda"
+                    android:text="@string/l_nombre_de_la_tienda"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -101,7 +101,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Tu carrito está vacío"
+            android:text="@string/l_tu_carrito_esta_vacio"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -111,7 +111,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="¡Agrega algunos productos para realizar tu primer pedido!"
+            android:text="@string/l_agrega_algunos_productos_para_realizar_t"
             android:textColor="@color/slate_500"
             android:textSize="15sp" />
 
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
-            android:text="Ir a comprar"
+            android:text="@string/l_ir_a_comprar"
             app:cornerRadius="12dp" />
     </LinearLayout>
 
@@ -159,7 +159,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="¿Solicitar Delivery?"
+                        android:text="@string/l_solicitar_delivery"
                         android:textColor="@color/slate_900"
                         android:textStyle="bold" />
 
@@ -182,7 +182,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="📍 Establecer Ubicación GPS"
+                        android:text="@string/l_establecer_ubicacion_gps"
                         app:cornerRadius="12dp" />
 
                     <TextView
@@ -190,7 +190,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Dirección no seleccionada"
+                        android:text="@string/l_direccion_no_seleccionada"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -219,7 +219,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Total a pagar:"
+                    android:text="@string/l_total_a_pagar"
                     android:textSize="18sp"
                     android:textColor="@color/slate_900"
                     android:textStyle="bold" />
@@ -238,7 +238,7 @@
                 android:id="@+id/btnPlaceOrderGoMezMart"
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
-                android:text="Realizar Pedido"
+                android:text="@string/l_realizar_pedido"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
@@ -250,7 +250,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="Enviar por WhatsApp"
+                android:text="@string/l_enviar_por_whatsapp"
                 android:textSize="14sp"
                 app:cornerRadius="16dp"
                 app:icon="@android:drawable/ic_menu_send" />

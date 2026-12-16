@@ -67,7 +67,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Nexi" />
+                    android:contentDescription="@string/l_nexi_2" />
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -86,7 +86,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nexi"
+                    android:text="@string/l_nexi_2"
                     android:textColor="#5B21B6"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -102,7 +102,7 @@
                     android:paddingEnd="7dp"
                     android:paddingTop="1.5dp"
                     android:paddingBottom="1.5dp"
-                    android:text="AGENTE"
+                    android:text="@string/l_agente"
                     android:textColor="#6D28D9"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
@@ -114,7 +114,7 @@
                 android:id="@+id/tvNexiPlanSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Asistente operativo"
+                android:text="@string/l_asistente_operativo"
                 android:textColor="#64748B"
                 android:textSize="11.5sp"
                 android:maxLines="1"
@@ -149,14 +149,14 @@
                     android:layout_height="15dp"
                     android:src="@android:drawable/ic_lock_silent_mode_off"
                     app:tint="#6D28D9"
-                    android:contentDescription="Alternar audio" />
+                    android:contentDescription="@string/l_alternar_audio" />
 
                 <TextView
                     android:id="@+id/tvToggleNexiSoundLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="Voz"
+                    android:text="@string/l_voz"
                     android:textColor="#6D28D9"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -184,7 +184,7 @@
                 android:textColor="#475569"
                 android:textSize="17sp"
                 android:textStyle="bold"
-                android:contentDescription="Más opciones" />
+                android:contentDescription="@string/l_mas_opciones" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- CERRAR DIÁLOGO -->
@@ -205,7 +205,7 @@
                 android:layout_gravity="center"
                 android:src="@android:drawable/ic_menu_close_clear_cancel"
                 app:tint="#475569"
-                android:contentDescription="Cerrar" />
+                android:contentDescription="@string/l_cerrar" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
@@ -252,7 +252,7 @@
                     android:paddingEnd="9dp"
                     android:paddingTop="2.5dp"
                     android:paddingBottom="2.5dp"
-                    android:text="SALIDA VENCIDA"
+                    android:text="@string/l_salida_vencida"
                     android:textAllCaps="true"
                     android:textColor="#B91C1C"
                     android:textSize="10.5sp"
@@ -317,7 +317,7 @@
                 android:id="@+id/tvPinnedAlertTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Habitación 1 · Manuel Gomez Flores"
+                android:text="@string/l_habitacion_1_manuel_gomez_flores"
                 android:textColor="#0F172A"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
@@ -327,7 +327,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Vencida hace 2h · Total S/ 160 · Pendiente: S/ 80"
+                android:text="@string/l_vencida_hace_2h_total_s_160"
                 android:textColor="#7F1D1D"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp" />
@@ -375,7 +375,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Confirmar salida"
+                    android:text="@string/l_confirmar_salida"
                     android:textColor="#4C1D95"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -423,7 +423,7 @@
                     android:layout_height="42dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textAllCaps="false"
                     android:textSize="12.5sp"
                     app:cornerRadius="12dp"
@@ -435,7 +435,7 @@
                     android:layout_width="0dp"
                     android:layout_height="42dp"
                     android:layout_weight="1.35"
-                    android:text="Confirmar"
+                    android:text="@string/l_confirmar"
                     android:textAllCaps="false"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
@@ -491,7 +491,7 @@
                 android:paddingEnd="10dp"
                 android:paddingTop="2.5dp"
                 android:paddingBottom="2.5dp"
-                android:text="AVISO"
+                android:text="@string/l_aviso"
                 android:textAllCaps="true"
                 android:textColor="#B91C1C"
                 android:textSize="10.5sp"
@@ -505,7 +505,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="start"
-                android:text="Te escucho... ¿Qué deseas hacer hoy?"
+                android:text="@string/l_te_escucho_que_deseas_hacer_hoy"
                 android:textColor="#1E293B"
                 android:textSize="14sp"
                 android:lineSpacingExtra="4dp" />
@@ -551,7 +551,7 @@
                     android:gravity="center"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
-                    android:text="↩️ Deshacer última acción"
+                    android:text="@string/l_deshacer_ultima_accion"
                     android:textColor="#B45309"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -592,7 +592,7 @@
                         android:id="@+id/tvNexiAlertAction"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Gestionar"
+                        android:text="@string/l_gestionar"
                         android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -633,7 +633,7 @@
                         android:id="@+id/tvNexiQuotaUpgradeLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="⭐ Activar Plan para usar a Nexi"
+                        android:text="@string/l_activar_plan_para_usar_a_nexi"
                         android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -717,7 +717,7 @@
                     android:layout_gravity="center"
                     android:src="@android:drawable/ic_btn_speak_now"
                     app:tint="@color/white"
-                    android:contentDescription="Presionar para hablar" />
+                    android:contentDescription="@string/l_presionar_para_hablar" />
             </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
@@ -747,7 +747,7 @@
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="@null"
-                    android:hint="Pide o escribe tu orden..."
+                    android:hint="@string/l_pide_o_escribe_tu_orden"
                     android:textColor="#0F172A"
                     android:textColorHint="#64748B"
                     android:textSize="13.5sp"
@@ -775,7 +775,7 @@
                         android:layout_gravity="center"
                         android:src="@drawable/ic_send_24"
                         app:tint="@color/white"
-                        android:contentDescription="Enviar texto" />
+                        android:contentDescription="@string/l_enviar_texto" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -787,7 +787,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:layout_marginStart="4dp"
-        android:text="Toca el micrófono para hablar"
+        android:text="@string/l_toca_el_microfono_para_hablar"
         android:textColor="#64748B"
         android:textSize="11.5sp"
         android:visibility="gone" />

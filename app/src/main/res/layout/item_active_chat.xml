@@ -116,7 +116,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:text="Nombre del Usuario"
+                android:text="@string/l_nombre_del_usuario"
                 android:textColor="@color/slate_900"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -133,7 +133,7 @@
                 android:layout_width="15dp"
                 android:layout_height="15dp"
                 android:layout_marginStart="4dp"
-                android:contentDescription="Usuario verificado"
+                android:contentDescription="@string/l_usuario_verificado"
                 android:src="@drawable/ic_verified_official"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="@id/tvChatUserName"
@@ -157,7 +157,7 @@
                     android:layout_width="13dp"
                     android:layout_height="13dp"
                     android:layout_marginEnd="3dp"
-                    android:contentDescription="Fijado"
+                    android:contentDescription="@string/l_fijado"
                     android:src="@drawable/ic_pin_24"
                     android:visibility="gone" />
 
@@ -165,7 +165,7 @@
                     android:id="@+id/ivChatMuted"
                     android:layout_width="13dp"
                     android:layout_height="13dp"
-                    android:contentDescription="Silenciado"
+                    android:contentDescription="@string/l_silenciado"
                     android:src="@drawable/ic_volume_off_24"
                     android:visibility="gone" />
             </LinearLayout>
@@ -175,7 +175,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:text="12:00 PM"
+                android:text="@string/l_12_00_pm"
                 android:textColor="@color/slate_400"
                 android:textSize="11sp"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -202,7 +202,7 @@
                     android:maxLines="1"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1.5dp"
-                    android:text="PRO"
+                    android:text="@string/l_pro"
                     android:textColor="#1D4ED8"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
@@ -229,7 +229,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="Comprador"
+                    android:text="@string/l_comprador_3"
                     android:textColor="@color/slate_500"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -268,7 +268,7 @@
                     android:layout_width="16dp"
                     android:layout_height="14dp"
                     android:layout_marginEnd="5dp"
-                    android:contentDescription="Estado del último mensaje"
+                    android:contentDescription="@string/l_estado_del_ultimo_mensaje"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_msg_status_check_double"
                     android:visibility="gone" />
@@ -280,7 +280,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Último mensaje del chat..."
+                    android:text="@string/l_ultimo_mensaje_del_chat"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp" />
 

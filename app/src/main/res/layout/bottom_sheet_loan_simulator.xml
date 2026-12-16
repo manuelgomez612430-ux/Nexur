@@ -32,7 +32,7 @@
             <ImageView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:contentDescription="Simulador"
+                android:contentDescription="@string/l_simulador"
                 android:src="@drawable/ic_gm3d_metrics" />
 
             <LinearLayout
@@ -45,7 +45,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Simulador de préstamo"
+                    android:text="@string/l_simulador_de_prestamo"
                     android:textColor="@color/slate_900"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -53,7 +53,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Calcula cuota y ganancia antes de prestar"
+                    android:text="@string/l_calcula_cuota_y_ganancia_antes_de"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Monto a prestar">
+            android:hint="@string/l_monto_a_prestar">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSimAmount"
@@ -87,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:hint="Interés (%)">
+                android:hint="@string/l_interes_2">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSimInterest"
@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:hint="N.º de cuotas">
+                android:hint="@string/l_n_de_cuotas">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSimInstallments"
@@ -116,7 +116,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="FRECUENCIA DE PAGO"
+            android:text="@string/l_frecuencia_de_pago"
             android:textColor="@color/slate_500"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -136,7 +136,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Diaria"
+                android:text="@string/l_diaria"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -145,7 +145,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Semanal"
+                android:text="@string/l_semanal"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -154,7 +154,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Mensual"
+                android:text="@string/l_mensual"
                 android:textAllCaps="false" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -178,7 +178,7 @@
                     android:id="@+id/tvSimQuota"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Escribe el monto para calcular"
+                    android:text="@string/l_escribe_el_monto_para_calcular"
                     android:textColor="@color/slate_900"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -216,7 +216,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="14dp"
             android:enabled="false"
-            android:text="Crear préstamo con estos datos"
+            android:text="@string/l_crear_prestamo_con_estos_datos"
             android:textAllCaps="false"
             app:backgroundTint="@color/purple_600"
             app:cornerRadius="16dp" />

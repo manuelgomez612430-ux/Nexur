@@ -35,7 +35,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Volver"
+                android:contentDescription="@string/l_volver"
                 android:padding="7dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_arrow_back"
@@ -47,7 +47,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
-                android:text="Comunidad"
+                android:text="@string/l_comunidad"
                 android:textColor="@android:color/white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -75,7 +75,7 @@
                 <ImageView
                     android:layout_width="19dp"
                     android:layout_height="19dp"
-                    android:contentDescription="Buscar"
+                    android:contentDescription="@string/l_buscar"
                     android:src="@drawable/ic_search_24"
                     app:tint="@color/purple_600" />
 
@@ -86,7 +86,7 @@
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
-                    android:hint="Buscar personas o negocios..."
+                    android:hint="@string/l_buscar_personas_o_negocios"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
@@ -99,7 +99,7 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Limpiar búsqueda"
+                    android:contentDescription="@string/l_limpiar_busqueda"
                     android:padding="6dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_close_rounded_24"
@@ -118,7 +118,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Código QR de amistad"
+                    android:contentDescription="@string/l_codigo_qr_de_amistad"
                     android:padding="7dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_pos_barcode_scan_24"
@@ -156,7 +156,7 @@
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:text="Descubrir"
+                android:text="@string/l_descubrir"
                 android:textColor="@color/purple_700"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
@@ -187,7 +187,7 @@
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:text="Tiendas"
+                android:text="@string/l_tiendas"
                 android:textColor="@color/slate_500"
                 android:textSize="13.5sp" />
 
@@ -218,7 +218,7 @@
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:text="Novedades"
+                android:text="@string/l_novedades"
                 android:textColor="@color/slate_500"
                 android:textSize="13.5sp" />
 
@@ -279,7 +279,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="No encontramos resultados"
+            android:text="@string/l_no_encontramos_resultados"
             android:textColor="@color/slate_900"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -290,7 +290,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
             android:gravity="center"
-            android:text="Prueba con otro nombre o explora otra pestaña."
+            android:text="@string/l_prueba_con_otro_nombre_o_explora"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
 
@@ -300,7 +300,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Explorar Tiendas"
+            android:text="@string/l_explorar_tiendas"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:visibility="gone"

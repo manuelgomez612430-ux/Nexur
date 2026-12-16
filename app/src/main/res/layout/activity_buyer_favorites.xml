@@ -43,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="Mis Favoritos ⭐"
+                android:text="@string/l_mis_favoritos"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -79,7 +79,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Aún no tienes favoritos"
+            android:text="@string/l_aun_no_tienes_favoritos"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -89,7 +89,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Guarda los productos que más te gusten para verlos aquí."
+            android:text="@string/l_guarda_los_productos_que_mas_te"
             android:textColor="@color/slate_500"
             android:textSize="15sp" />
 

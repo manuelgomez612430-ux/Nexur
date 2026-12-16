@@ -29,7 +29,7 @@
                 android:id="@+id/tvHistorialNombre"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Producto"
+                android:text="@string/l_nombre_del_producto_2"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -38,7 +38,7 @@
                 android:id="@+id/tvHistorialCategoria"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Categoría"
+                android:text="@string/l_categoria_2"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="2dp" />
@@ -72,7 +72,7 @@
                 android:id="@+id/tvHistorialUnidades"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="10 uds"
+                android:text="@string/l_10_uds"
                 android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="2dp" />
@@ -85,7 +85,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_share"
                 app:tint="?attr/colorPrimary"
-                android:contentDescription="Compartir Ticket" />
+                android:contentDescription="@string/l_compartir_ticket" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

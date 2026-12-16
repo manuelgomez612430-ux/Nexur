@@ -18,7 +18,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="⚡ Configura tu Hotel por Pisos"
+            android:text="@string/l_configura_tu_hotel_por_pisos"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -28,7 +28,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="12dp"
-            android:text="Indica cuántas habitaciones tiene cada piso (ej: Piso 1 → 5, Piso 2 → 9) y sube una foto para mostrarlas en el Mercado."
+            android:text="@string/l_indica_cuantas_habitaciones_tiene_cada_p"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
 
@@ -57,7 +57,7 @@
                     android:layout_height="44dp"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="8dp"
-                    android:text="+ Agregar otro piso"
+                    android:text="@string/l_agregar_otro_piso"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_600"
                     android:textStyle="bold"
@@ -76,7 +76,7 @@
             android:background="@color/purple_50"
             android:paddingHorizontal="12dp"
             android:paddingVertical="10dp"
-            android:text="Total: 14 habitaciones"
+            android:text="@string/l_total_14_habitaciones"
             android:textColor="@color/purple_700"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -92,7 +92,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_500" />
 
@@ -101,7 +101,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Crear Habitaciones"
+                android:text="@string/l_crear_habitaciones"
                 android:textAllCaps="false"
                 app:backgroundTint="@color/purple_600"
                 app:cornerRadius="14dp" />

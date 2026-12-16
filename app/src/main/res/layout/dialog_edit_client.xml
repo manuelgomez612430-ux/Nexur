@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Editar Perfil del Cliente"
+        android:text="@string/l_editar_perfil_del_cliente"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />
@@ -18,7 +18,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Mantén actualizada la información de tu deudor"
+        android:text="@string/l_manten_actualizada_la_informacion_de_tu"
         android:textSize="14sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_marginTop="4dp" />
@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:hint="Nombre completo"
+        android:hint="@string/l_nombre_completo_2"
         app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
         app:endIconMode="clear_text">
         <com.google.android.material.textfield.TextInputEditText
@@ -43,7 +43,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="Número de celular"
+        android:hint="@string/l_numero_de_celular_2"
         app:startIconDrawable="@android:drawable/ic_menu_call"
         app:endIconMode="clear_text">
         <com.google.android.material.textfield.TextInputEditText
@@ -58,7 +58,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="DNI / RUC"
+        android:hint="@string/l_dni_ruc"
         app:startIconDrawable="@android:drawable/ic_menu_agenda"
         app:endIconMode="clear_text">
         <com.google.android.material.textfield.TextInputEditText
@@ -74,7 +74,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="Dirección del domicilio"
+        android:hint="@string/l_direccion_del_domicilio"
         app:startIconDrawable="@android:drawable/ic_menu_mylocation"
         app:endIconMode="clear_text">
         <com.google.android.material.textfield.TextInputEditText
@@ -96,7 +96,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
@@ -104,7 +104,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Guardar Cambios"
+            android:text="@string/l_guardar_cambios_2"
             app:cornerRadius="12dp"
             app:backgroundTint="?attr/colorPrimary" />
     </LinearLayout>

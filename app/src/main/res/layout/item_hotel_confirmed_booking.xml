@@ -29,7 +29,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Nombre del Huésped"
+                android:text="@string/l_nombre_del_huesped"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
@@ -39,7 +39,7 @@
                 android:id="@+id/chipBookingStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CONFIRMADA"
+                android:text="@string/l_confirmada"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="@color/white"
@@ -55,7 +55,7 @@
             android:id="@+id/tvGuestMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Doc: 12345678"
+            android:text="@string/l_doc_12345678"
             android:textSize="13sp"
             android:textColor="@color/slate_500"
             android:layout_marginTop="2dp" />
@@ -83,7 +83,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HABITACIÓN"
+                    android:text="@string/l_habitacion_2"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -92,7 +92,7 @@
                     android:id="@+id/tvRoomNumber"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hab. 1"
+                    android:text="@string/l_hab_1"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_800"
@@ -109,7 +109,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="RESERVA"
+                    android:text="@string/l_reserva"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -135,7 +135,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PROCEDENCIA"
+                    android:text="@string/l_procedencia_2"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -144,7 +144,7 @@
                     android:id="@+id/tvOrigin"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No registrada"
+                    android:text="@string/l_no_registrada"
                     android:textSize="13sp"
                     android:textColor="@color/slate_800"
                     android:layout_marginTop="2dp" />
@@ -161,7 +161,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="MONTO RESERVA"
+                    android:text="@string/l_monto_reserva"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -209,7 +209,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textColor="@color/red_600"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -222,7 +222,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.35"
-                android:text="Realizar Check-in"
+                android:text="@string/l_realizar_check_in"
                 android:textColor="@color/white"
                 android:textSize="13sp"
                 android:textStyle="bold"

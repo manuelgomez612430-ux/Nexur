@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="OFERTA"
+                    android:text="@string/l_oferta"
                     android:textColor="@color/white"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Vigente"
+                android:text="@string/l_vigente"
                 android:textColor="@color/slate_500"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
@@ -67,7 +67,7 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="Envío gratis desde S/ 80"
+            android:text="@string/l_envio_gratis_desde_s_80"
             android:textColor="@color/slate_900"
             android:textSize="14.5sp"
             android:textStyle="bold" />
@@ -79,7 +79,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="Válido en todo el catálogo"
+            android:text="@string/l_valido_en_todo_el_catalogo"
             android:textColor="@color/slate_600"
             android:textSize="12sp" />
 
@@ -88,7 +88,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Ver productos →"
+            android:text="@string/l_ver_productos"
             android:textColor="@color/purple_700"
             android:textSize="11.5sp"
             android:textStyle="bold" />
@@ -109,7 +109,7 @@
                 android:layout_height="34dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:text="✏️ Editar"
+                android:text="@string/l_editar_3"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 app:backgroundTint="@color/white"

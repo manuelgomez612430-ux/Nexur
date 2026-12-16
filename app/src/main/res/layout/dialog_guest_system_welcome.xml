@@ -37,7 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="¡Hola! Tu sistema ha sido activado"
+            android:text="@string/l_hola_tu_sistema_ha_sido_activado"
             android:textColor="@color/slate_900"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -47,7 +47,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Esto incluye un nuevo botón en la barra de tu app:"
+            android:text="@string/l_esto_incluye_un_nuevo_boton_en"
             android:textColor="@color/slate_600"
             android:textSize="13sp"
             android:gravity="center" />
@@ -86,7 +86,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Botón de Interfaz"
+                        android:text="@string/l_boton_de_interfaz"
                         android:textColor="@color/purple_800"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -94,7 +94,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="En tu barra de navegación"
+                        android:text="@string/l_en_tu_barra_de_navegacion"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -105,7 +105,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Con este botón podrás cambiar entre tu sistema de gestión e ir al mercado en línea (y viceversa).\n\nCuando no necesites este sistema o te arrepientas de crearlo, puedes borrarlo en cualquier momento desde la Configuración ⚙️."
+            android:text="@string/l_con_este_boton_podras_cambiar_entre"
             android:textColor="@color/slate_700"
             android:textSize="13sp"
             android:gravity="center"
@@ -117,7 +117,7 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="20dp"
-            android:text="¡Entendido! 🌐"
+            android:text="@string/l_entendido_2"
             android:textColor="@color/white"
             app:backgroundTint="@color/purple_600"
             app:cornerRadius="16dp"

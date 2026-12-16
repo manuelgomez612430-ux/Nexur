@@ -38,7 +38,7 @@
                     android:layout_height="32dp"
                     android:layout_gravity="top|end"
                     android:background="@drawable/bg_announcement_close_glass"
-                    android:contentDescription="Cerrar aviso"
+                    android:contentDescription="@string/l_cerrar_aviso"
                     android:padding="7dp"
                     android:scaleType="fitCenter"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
@@ -60,7 +60,7 @@
                         android:letterSpacing="0.06"
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="4dp"
-                        android:text="✨ NOVEDAD"
+                        android:text="@string/l_novedad"
                         android:textColor="@color/white"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -77,7 +77,7 @@
                             android:layout_width="94dp"
                             android:layout_height="94dp"
                             android:layout_gravity="center"
-                            android:contentDescription="Nexi presentando el comunicado" />
+                            android:contentDescription="@string/l_nexi_presentando_el_comunicado" />
                     </FrameLayout>
 
                     <TextView
@@ -85,7 +85,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Nexi · Comunicado oficial"
+                        android:text="@string/l_nexi_comunicado_oficial"
                         android:textColor="#E6FFFFFF"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -117,7 +117,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:text="Nuevo: Créditos IA"
+                        android:text="@string/l_nuevo_creditos_ia"
                         android:textColor="@color/slate_900"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -139,7 +139,7 @@
                             android:id="@+id/ivAnnouncementImage"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Imagen del comunicado"
+                            android:contentDescription="@string/l_imagen_del_comunicado"
                             android:scaleType="centerCrop" />
                     </com.google.android.material.card.MaterialCardView>
 
@@ -163,7 +163,7 @@
                             android:lineSpacingExtra="4dp"
                             android:paddingHorizontal="16dp"
                             android:paddingVertical="14dp"
-                            android:text="Crea fotos profesionales de tus productos con el Estudio IA."
+                            android:text="@string/l_crea_fotos_profesionales_de_tus_producto"
                             android:textColor="@color/slate_700"
                             android:textSize="14sp" />
                     </com.google.android.material.card.MaterialCardView>
@@ -194,7 +194,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Ver más"
+                    android:text="@string/l_ver_mas"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14sp"
@@ -208,7 +208,7 @@
                     android:id="@+id/btnAnnouncementDismiss"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:text="¡Entendido!"
+                    android:text="@string/l_entendido_3"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14sp"

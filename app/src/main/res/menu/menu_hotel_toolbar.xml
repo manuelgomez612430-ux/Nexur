@@ -4,11 +4,11 @@
     <item
         android:id="@+id/action_notifications"
         android:icon="@android:drawable/ic_popup_reminder"
-        android:title="Notificaciones"
+        android:title="@string/l_notificaciones"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_hotel_settings"
         android:icon="@android:drawable/ic_menu_manage"
-        android:title="Ajustes Hotel"
+        android:title="@string/l_ajustes_hotel"
         app:showAsAction="never" />
 </menu>

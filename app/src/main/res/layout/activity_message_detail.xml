@@ -40,7 +40,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Detalle del Mensaje"
+        android:text="@string/l_detalle_del_mensaje"
         android:textColor="@android:color/white"
         android:textSize="18sp"
         android:textStyle="bold"
@@ -81,7 +81,7 @@
                         android:id="@+id/tvDetailTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Título del Mensaje"
+                        android:text="@string/l_titulo_del_mensaje"
                         android:textSize="22sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface" />
@@ -91,7 +91,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="12 de Octubre, 2026 - 10:30 AM"
+                        android:text="@string/l_12_de_octubre_2026_10_30"
                         android:textSize="12sp"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:alpha="0.6" />
@@ -107,7 +107,7 @@
                         android:id="@+id/tvDetailContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Cuerpo del mensaje..."
+                        android:text="@string/l_cuerpo_del_mensaje"
                         android:textSize="16sp"
                         android:textColor="?attr/colorOnSurface"
                         android:lineSpacingExtra="6dp" />
@@ -121,7 +121,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:layout_marginTop="32dp"
-                android:text="Cerrar Mensaje"
+                android:text="@string/l_cerrar_mensaje"
                 app:cornerRadius="16dp" />
 
         </LinearLayout>

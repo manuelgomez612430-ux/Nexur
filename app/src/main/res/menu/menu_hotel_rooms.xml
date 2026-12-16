@@ -4,6 +4,6 @@
     <item
         android:id="@+id/action_bulk_delete"
         android:icon="@android:drawable/ic_menu_delete"
-        android:title="Eliminación Masiva"
+        android:title="@string/l_eliminacion_masiva_2"
         app:showAsAction="ifRoom" />
 </menu>

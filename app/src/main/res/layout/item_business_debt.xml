@@ -32,7 +32,7 @@
                 android:id="@+id/tvDebtCreditor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Acreedor"
+                android:text="@string/l_nombre_del_acreedor"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -41,7 +41,7 @@
                 android:id="@+id/tvDebtConcept"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Concepto de la deuda"
+                android:text="@string/l_concepto_de_la_deuda"
                 android:textSize="13sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Pagar el: 12/10/2026"
+                android:text="@string/l_pagar_el_12_10_2026"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="#F43F5E" />
@@ -60,7 +60,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="🔄 Mensual (Día 15)"
+                android:text="@string/l_mensual_dia_15"
                 android:textSize="10sp"
                 android:textColor="@color/purple_600"
                 android:visibility="gone" />
@@ -95,14 +95,14 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_menu_save"
                     app:tint="#64748B"
-                    android:contentDescription="PDF" />
+                    android:contentDescription="@string/l_pdf" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRegisterPayment"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PAGAR"
+                    android:text="@string/l_pagar"
                     android:textSize="12sp"
                     android:textColor="#10B981"
                     android:paddingHorizontal="8dp" />

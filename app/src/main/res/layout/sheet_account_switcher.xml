@@ -22,7 +22,7 @@
         android:id="@+id/tvAccountSwitcherTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cambiar de cuenta"
+        android:text="@string/l_cambiar_de_cuenta"
         android:textColor="@color/slate_900"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="12dp"
-        android:text="Cada cuenta tiene sus propios datos. Los avisos llegan solo de la cuenta activa."
+        android:text="@string/l_cada_cuenta_tiene_sus_propios_datos"
         android:textColor="@color/slate_500"
         android:textSize="12.5sp" />
 
@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:layout_weight="1"
-            android:text="Agregar otra cuenta"
+            android:text="@string/l_agregar_otra_cuenta"
             android:textColor="@color/purple_700"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -103,7 +103,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Cambiando de cuenta…"
+            android:text="@string/l_cambiando_de_cuenta"
             android:textColor="@color/slate_700"
             android:textSize="13.5sp" />
     </LinearLayout>

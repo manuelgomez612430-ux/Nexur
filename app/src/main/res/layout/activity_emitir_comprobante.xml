@@ -40,7 +40,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Volver"
+                    android:contentDescription="@string/l_volver"
                     android:src="@android:drawable/ic_menu_revert"
                     app:tint="@color/slate_900" />
             </com.google.android.material.card.MaterialCardView>
@@ -58,7 +58,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Mi ticketera"
+                    android:text="@string/l_mi_ticketera"
                     android:textColor="@color/slate_900"
                     android:textSize="19sp"
                     android:textStyle="bold" />
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Impresión térmica Bluetooth, A4 y vista previa en vivo"
+                    android:text="@string/l_impresion_termica_bluetooth_a4_y_vista"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -118,7 +118,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.04"
-                        android:text="CONEXIÓN DE TICKETERA / IMPRESORA"
+                        android:text="@string/l_conexion_de_ticketera_impresora"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -141,7 +141,7 @@
                                 android:id="@+id/tvPrinterStatus"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="⚪ Sin ticketera Bluetooth vinculada"
+                                android:text="@string/l_sin_ticketera_bluetooth_vinculada"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -151,7 +151,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Conecta una impresora térmica Bluetooth o elige A4"
+                                android:text="@string/l_conecta_una_impresora_termica_bluetooth"
                                 android:textColor="@color/slate_500"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -163,7 +163,7 @@
                             android:layout_height="40dp"
                             android:minWidth="0dp"
                             android:paddingHorizontal="14dp"
-                            android:text="Conectar"
+                            android:text="@string/l_conectar"
                             android:textAllCaps="false"
                             android:textColor="@color/gomezmart_primary"
                             android:textSize="13sp"
@@ -180,7 +180,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:paddingVertical="4dp"
-                        android:text="Quitar ticketera vinculada"
+                        android:text="@string/l_quitar_ticketera_vinculada"
                         android:textColor="@color/red_600"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -209,7 +209,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.04"
-                        android:text="FORMATO DE PAPEL"
+                        android:text="@string/l_formato_de_papel"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -229,7 +229,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="58 mm"
+                            android:text="@string/l_58_mm"
                             android:textSize="13sp" />
 
                         <com.google.android.material.chip.Chip
@@ -237,7 +237,7 @@
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="80 mm"
+                            android:text="@string/l_80_mm"
                             android:textSize="13sp" />
 
                         <com.google.android.material.chip.Chip
@@ -254,7 +254,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:letterSpacing="0.04"
-                        android:text="TIPO DE COMPROBANTE"
+                        android:text="@string/l_tipo_de_comprobante"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -274,7 +274,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="Nota de venta"
+                            android:text="@string/l_nota_de_venta"
                             android:textSize="13sp" />
 
                         <com.google.android.material.chip.Chip
@@ -284,7 +284,7 @@
                             android:layout_height="wrap_content"
                             android:alpha="0.72"
                             android:checkable="false"
-                            android:text="🔒 Boleta · Próximamente"
+                            android:text="@string/l_boleta_proximamente"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp"
                             app:chipBackgroundColor="@color/slate_100"
@@ -298,7 +298,7 @@
                             android:layout_height="wrap_content"
                             android:alpha="0.72"
                             android:checkable="false"
-                            android:text="🔒 Factura · Próximamente"
+                            android:text="@string/l_factura_proximamente"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp"
                             app:chipBackgroundColor="@color/slate_100"
@@ -323,7 +323,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="9dp"
-                            android:text="Solo Nota de Venta está activa · Boleta y Factura electrónica SUNAT estarán disponibles próximamente."
+                            android:text="@string/l_solo_nota_de_venta_esta_activa"
                             android:textColor="@color/amber_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -363,7 +363,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.04"
-                            android:text="VISTA PREVIA REAL EN VIVO"
+                            android:text="@string/l_vista_previa_real_en_vivo"
                             android:textColor="@color/slate_600"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -383,7 +383,7 @@
                                 android:layout_height="wrap_content"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="3dp"
-                                android:text="58 mm · Térmico B/N"
+                                android:text="@string/l_58_mm_termico_b_n"
                                 android:textColor="@color/slate_700"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -418,7 +418,7 @@
                                 android:layout_gravity="center_horizontal"
                                 android:layout_marginBottom="8dp"
                                 android:adjustViewBounds="true"
-                                android:contentDescription="Logo del comprobante en blanco y negro"
+                                android:contentDescription="@string/l_logo_del_comprobante_en_blanco_y"
                                 android:maxWidth="170dp"
                                 android:maxHeight="54dp"
                                 android:scaleType="fitCenter" />
@@ -475,7 +475,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginBottom="6dp"
                                         android:adjustViewBounds="true"
-                                        android:contentDescription="Logo del comprobante A4"
+                                        android:contentDescription="@string/l_logo_del_comprobante_a4"
                                         android:maxWidth="116dp"
                                         android:maxHeight="36dp"
                                         android:scaleType="fitStart" />
@@ -484,7 +484,7 @@
                                         android:id="@+id/tvA4BusinessName"
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:text="MI NEGOCIO"
+                                        android:text="@string/l_mi_negocio"
                                         android:textColor="@color/slate_900"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
@@ -551,7 +551,7 @@
                                             android:layout_width="match_parent"
                                             android:layout_height="wrap_content"
                                             android:gravity="center"
-                                            android:text="NOTA DE VENTA"
+                                            android:text="@string/l_nota_de_venta_2"
                                             android:textColor="@color/slate_900"
                                             android:textSize="9.5sp"
                                             android:textStyle="bold" />
@@ -562,7 +562,7 @@
                                             android:layout_height="wrap_content"
                                             android:layout_marginTop="3dp"
                                             android:gravity="center"
-                                            android:text="NV01-000001"
+                                            android:text="@string/l_nv01_000001"
                                             android:textColor="@color/gomezmart_primary"
                                             android:textSize="9.5sp"
                                             android:textStyle="bold" />
@@ -589,7 +589,7 @@
                                     android:letterSpacing="0.03"
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="4dp"
-                                    android:text="MODO SIMULACIÓN · SIN VALIDEZ TRIBUTARIA"
+                                    android:text="@string/l_modo_simulacion_sin_validez_tributaria"
                                     android:textColor="@color/amber_700"
                                     android:textSize="8.5sp"
                                     android:textStyle="bold" />
@@ -615,7 +615,7 @@
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
-                                        android:text="Cliente: Cliente de prueba"
+                                        android:text="@string/l_cliente_cliente_de_prueba"
                                         android:textColor="@color/slate_900"
                                         android:textSize="9sp"
                                         android:textStyle="bold" />
@@ -634,7 +634,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Documento: ---"
+                                    android:text="@string/l_documento"
                                     android:textColor="@color/slate_600"
                                     android:textSize="8.5sp" />
                             </LinearLayout>
@@ -654,7 +654,7 @@
                                     android:layout_width="34dp"
                                     android:layout_height="wrap_content"
                                     android:gravity="center"
-                                    android:text="CANT."
+                                    android:text="@string/l_cant"
                                     android:textColor="@color/white"
                                     android:textSize="8sp"
                                     android:textStyle="bold" />
@@ -664,7 +664,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:paddingHorizontal="4dp"
-                                    android:text="DESCRIPCIÓN"
+                                    android:text="@string/l_descripcion_2"
                                     android:textColor="@color/white"
                                     android:textSize="8sp"
                                     android:textStyle="bold" />
@@ -673,7 +673,7 @@
                                     android:layout_width="54dp"
                                     android:layout_height="wrap_content"
                                     android:gravity="end"
-                                    android:text="P. UNIT."
+                                    android:text="@string/l_p_unit"
                                     android:textColor="@color/white"
                                     android:textSize="8sp"
                                     android:textStyle="bold" />
@@ -682,7 +682,7 @@
                                     android:layout_width="58dp"
                                     android:layout_height="wrap_content"
                                     android:gravity="end"
-                                    android:text="IMPORTE"
+                                    android:text="@string/l_importe"
                                     android:textColor="@color/white"
                                     android:textSize="8sp"
                                     android:textStyle="bold" />
@@ -719,7 +719,7 @@
                                             android:layout_width="0dp"
                                             android:layout_height="wrap_content"
                                             android:layout_weight="1"
-                                            android:text="SUBTOTAL:"
+                                            android:text="@string/l_subtotal"
                                             android:textColor="@color/slate_600"
                                             android:textSize="9sp" />
 
@@ -743,7 +743,7 @@
                                             android:layout_width="0dp"
                                             android:layout_height="wrap_content"
                                             android:layout_weight="1"
-                                            android:text="IGV (18%):"
+                                            android:text="@string/l_igv_18"
                                             android:textColor="@color/slate_600"
                                             android:textSize="9sp" />
 
@@ -771,7 +771,7 @@
                                             android:layout_width="0dp"
                                             android:layout_height="wrap_content"
                                             android:layout_weight="1"
-                                            android:text="TOTAL:"
+                                            android:text="@string/l_total"
                                             android:textColor="@color/slate_900"
                                             android:textSize="10.5sp"
                                             android:textStyle="bold" />
@@ -820,7 +820,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:gravity="center"
-                                android:text="Emitido con GoMezMart"
+                                android:text="@string/l_emitido_con_gomezmart"
                                 android:textColor="@color/gomezmart_primary"
                                 android:textSize="8.5sp"
                                 android:textStyle="bold" />
@@ -833,7 +833,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:gravity="center"
-                        android:text="Logo B/N real: GoMezMart (Plan Gratuito)"
+                        android:text="@string/l_logo_b_n_real_gomezmart_plan"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -860,7 +860,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.04"
-                        android:text="SIMULADOR CON TU INVENTARIO"
+                        android:text="@string/l_simulador_con_tu_inventario"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -869,7 +869,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Prueba cómo salen tus productos sin afectar caja, ventas ni stock."
+                        android:text="@string/l_prueba_como_salen_tus_productos_sin"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
 
@@ -891,7 +891,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Total simulado"
+                            android:text="@string/l_total_simulado"
                             android:textColor="@color/slate_600"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -912,7 +912,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
                         android:layout_marginTop="12dp"
-                        android:text="+ Elegir producto de mi inventario"
+                        android:text="@string/l_elegir_producto_de_mi_inventario"
                         android:textAllCaps="false"
                         android:textColor="@color/gomezmart_primary"
                         android:textSize="13sp"
@@ -942,7 +942,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.04"
-                        android:text="PERSONALIZACIÓN DEL TICKET"
+                        android:text="@string/l_personalizacion_del_ticket"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -952,7 +952,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:layout_marginBottom="12dp"
-                        android:text="Cada cambio actualiza la vista previa al instante."
+                        android:text="@string/l_cada_cambio_actualiza_la_vista_previa"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
 
@@ -961,7 +961,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="Razón social / Nombre del negocio"
+                        android:hint="@string/l_razon_social_nombre_del_negocio"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -981,7 +981,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="RUC / ID Fiscal"
+                        android:hint="@string/l_ruc_id_fiscal"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -1001,7 +1001,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="Dirección"
+                        android:hint="@string/l_direccion"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -1021,7 +1021,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:hint="Teléfono"
+                        android:hint="@string/l_telefono"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -1051,7 +1051,7 @@
                             android:layout_weight="1"
                             android:alpha="0.55"
                             android:enabled="false"
-                            android:hint="Serie Boleta (Próximamente)"
+                            android:hint="@string/l_serie_boleta_proximamente"
                             app:boxCornerRadiusBottomEnd="12dp"
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
@@ -1076,7 +1076,7 @@
                             android:layout_weight="1"
                             android:alpha="0.55"
                             android:enabled="false"
-                            android:hint="Serie Factura (Próximamente)"
+                            android:hint="@string/l_serie_factura_proximamente"
                             app:boxCornerRadiusBottomEnd="12dp"
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
@@ -1098,7 +1098,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Pie de página del ticket"
+                        android:hint="@string/l_pie_de_pagina_del_ticket"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
@@ -1142,7 +1142,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Usar logo de mi empresa"
+                                    android:text="@string/l_usar_logo_de_mi_empresa"
                                     android:textColor="@color/slate_900"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
@@ -1163,7 +1163,7 @@
                                         android:layout_height="wrap_content"
                                         android:paddingHorizontal="7dp"
                                         android:paddingVertical="2dp"
-                                        android:text="PRO / EMPRESARIAL"
+                                        android:text="@string/l_pro_empresarial"
                                         android:textColor="@color/purple_700"
                                         android:textSize="10sp"
                                         android:textStyle="bold" />
@@ -1175,7 +1175,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="En plan Gratuito los tickets muestran el logo de GoMezMart."
+                                android:text="@string/l_en_plan_gratuito_los_tickets_muestran"
                                 android:textColor="@color/slate_500"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -1220,7 +1220,7 @@
                 android:layout_height="48dp"
                 android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                android:text="Imprimir prueba"
+                android:text="@string/l_imprimir_prueba"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp"
@@ -1233,7 +1233,7 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:text="Guardar"
+                android:text="@string/l_guardar"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="14sp"

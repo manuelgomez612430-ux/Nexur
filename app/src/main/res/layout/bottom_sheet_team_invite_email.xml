@@ -29,7 +29,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Volver al paso anterior"
+            android:contentDescription="@string/l_volver_al_paso_anterior"
             android:padding="8dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/slate_700" />
@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.06"
-                android:text="PASO 2 DE 2 · INVITACIÓN"
+                android:text="@string/l_paso_2_de_2_invitacion"
                 android:textColor="@color/purple_600"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -55,7 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Crear código de invitación"
+                android:text="@string/l_crear_codigo_de_invitacion"
                 android:textColor="@color/slate_900"
                 android:textSize="18.5sp"
                 android:textStyle="bold" />
@@ -66,7 +66,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:padding="8dp"
             android:src="@drawable/ic_close_rounded_24"
             app:tint="@color/slate_500" />
@@ -107,7 +107,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:contentDescription="Rol seleccionado"
+                    android:contentDescription="@string/l_rol_seleccionado"
                     android:src="@drawable/ic_check_circle_24"
                     app:tint="@color/purple_600" />
 
@@ -117,7 +117,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="Rol: Cobranza · 1 permiso"
+                    android:text="@string/l_rol_cobranza_1_permiso"
                     android:textColor="@color/purple_800"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -128,7 +128,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="4dp"
-                    android:text="Cambiar"
+                    android:text="@string/l_cambiar_3"
                     android:textColor="@color/purple_600"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -142,7 +142,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Correo del colaborador (opcional)"
+            android:hint="@string/l_correo_del_colaborador_opcional"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -183,7 +183,7 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:layout_marginTop="1dp"
-                    android:contentDescription="Seguridad"
+                    android:contentDescription="@string/l_seguridad"
                     android:src="@drawable/ic_shield_lock_24"
                     app:tint="@color/slate_500" />
 
@@ -193,7 +193,7 @@
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:lineSpacingExtra="2dp"
-                    android:text="Si escribes su correo, solo esa cuenta con correo verificado podrá usar el código. Si lo dejas vacío, lo usa quien lo reciba primero."
+                    android:text="@string/l_si_escribes_su_correo_solo_esa"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -205,7 +205,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="18dp"
-            android:text="Generar código y QR"
+            android:text="@string/l_generar_codigo_y_qr"
             android:textColor="@color/white"
             android:textSize="14.5sp"
             android:textStyle="bold"

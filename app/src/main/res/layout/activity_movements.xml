@@ -30,13 +30,13 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_menu_revert"
                     app:tint="@android:color/white"
-                    android:contentDescription="Regresar" />
+                    android:contentDescription="@string/l_regresar" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:text="Movimientos"
+                    android:text="@string/l_movimientos"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white" />
@@ -49,7 +49,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/stat_notify_sync"
                     app:tint="?attr/colorOnSurface"
-                    android:contentDescription="Sincronización" />
+                    android:contentDescription="@string/l_sincronizacion" />
 
                 <ImageButton
                     android:id="@+id/btnFilterMovements"
@@ -59,7 +59,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_menu_sort_by_size"
                     app:tint="@android:color/white"
-                    android:contentDescription="Filtrar por categoría" />
+                    android:contentDescription="@string/l_filtrar_por_categoria" />
             </RelativeLayout>
 
             <TextView
@@ -67,7 +67,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Mostrando: Todos"
+                android:text="@string/l_mostrando_todos"
                 android:textColor="#BDC3C7"
                 android:textSize="13sp"
                 android:gravity="center" />
@@ -104,7 +104,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="No hay registros para este filtro"
+            android:text="@string/l_no_hay_registros_para_este_filtro"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:textStyle="bold" />

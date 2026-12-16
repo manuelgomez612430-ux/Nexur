@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="☁️ Copia de Seguridad de Chats"
+            android:text="@string/l_copia_de_seguridad_de_chats"
             android:textColor="@color/slate_900"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -33,7 +33,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
             android:gravity="center"
-            android:text="Tus chats viven en tu dispositivo y sobreviven a actualizaciones. Respalda o sincroniza tu historial con la nube en cualquier momento."
+            android:text="@string/l_tus_chats_viven_en_tu_dispositivo"
             android:textColor="@color/slate_500"
             android:textSize="12sp" />
 
@@ -65,7 +65,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Nube • Plan Gratis"
+                        android:text="@string/l_nube_plan_gratis"
                         android:textColor="@color/purple_800"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -74,7 +74,7 @@
                         android:id="@+id/tvBackupQuotaBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0.0 MB / 15 MB"
+                        android:text="@string/l_0_0_mb_15_mb"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -95,7 +95,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Espacio compartido con tu catálogo y respaldos. El texto comprimido ocupa muy pocos KB."
+                    android:text="@string/l_espacio_compartido_con_tu_catalogo_y"
                     android:textColor="@color/slate_600"
                     android:textSize="11sp" />
 
@@ -106,7 +106,7 @@
                     android:layout_height="36dp"
                     android:layout_gravity="end"
                     android:layout_marginTop="4dp"
-                    android:text="Ampliar espacio (250 MB / 1.5 GB) →"
+                    android:text="@string/l_ampliar_espacio_250_mb_1_5"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -134,7 +134,7 @@
                     android:id="@+id/tvLastBackupStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Última copia: Nunca"
+                    android:text="@string/l_ultima_copia_nunca"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -144,7 +144,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Calculando chats y multimedia local..."
+                    android:text="@string/l_calculando_chats_y_multimedia_local"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -155,7 +155,7 @@
             android:id="@+id/btnRunBackupNow"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:text="Hacer copia de seguridad ahora"
+            android:text="@string/l_hacer_copia_de_seguridad_ahora"
             android:textColor="@color/white"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -191,7 +191,7 @@
                 android:id="@+id/swBackupAutoEnabled"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Copia automática en la nube"
+                android:text="@string/l_copia_automatica_en_la_nube"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp" />
 
@@ -208,7 +208,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Frecuencia"
+                    android:text="@string/l_frecuencia"
                     android:textColor="@color/slate_600"
                     android:textSize="13sp" />
 
@@ -224,7 +224,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Manual"
+                        android:text="@string/l_manual"
                         android:textSize="12sp"
                         app:checkedIconVisible="false" />
 
@@ -233,7 +233,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Diario"
+                        android:text="@string/l_diario"
                         android:textSize="12sp"
                         app:checkedIconVisible="false" />
 
@@ -242,7 +242,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Semanal"
+                        android:text="@string/l_semanal"
                         android:textSize="12sp"
                         app:checkedIconVisible="false" />
                 </com.google.android.material.chip.ChipGroup>
@@ -253,7 +253,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="Respaldar solo con Wi-Fi"
+                android:text="@string/l_respaldar_solo_con_wi_fi"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp" />
 
@@ -261,7 +261,7 @@
                 android:id="@+id/swBackupIncludeMedia"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Incluir fotos y multimedia"
+                android:text="@string/l_incluir_fotos_y_multimedia"
                 android:textColor="@color/slate_800"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -279,7 +279,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="Sincronizar nube"
+                android:text="@string/l_sincronizar_nube"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
                 app:backgroundTint="@color/purple_50"
@@ -292,7 +292,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Borrar copia nube"
+                android:text="@string/l_borrar_copia_nube"
                 android:textColor="@color/red_600"
                 android:textSize="13sp" />
         </LinearLayout>

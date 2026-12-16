@@ -36,7 +36,7 @@
                 android:id="@+id/tvCommitmentDesc"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pago de Internet"
+                android:text="@string/l_pago_de_internet"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -45,7 +45,7 @@
                 android:id="@+id/tvCommitmentInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Vence: 15 de cada mes"
+                android:text="@string/l_vence_15_de_cada_mes"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>

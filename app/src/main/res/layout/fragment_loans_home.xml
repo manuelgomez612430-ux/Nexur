@@ -50,7 +50,7 @@
                     android:id="@+id/ivProfileLoans"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Perfil del usuario"
+                    android:contentDescription="@string/l_perfil_del_usuario"
                     android:scaleType="centerCrop"
                     android:src="@drawable/gomezmart_icon" />
             </com.google.android.material.card.MaterialCardView>
@@ -67,7 +67,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Sistema de Préstamos"
+                    android:text="@string/l_sistema_de_prestamos"
                     android:textColor="#E9D5FF"
                     android:textSize="11sp" />
 
@@ -77,7 +77,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Usuario"
+                    android:text="@string/l_usuario"
                     android:textColor="@color/white"
                     android:textSize="17sp"
                     android:textStyle="bold"
@@ -93,7 +93,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginStart="8dp"
-                android:contentDescription="Reportar un error o sugerencia"
+                android:contentDescription="@string/l_reportar_un_error_o_sugerencia_2"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
@@ -196,7 +196,7 @@
                             android:ellipsize="end"
                             android:letterSpacing="0.06"
                             android:maxLines="1"
-                            android:text="SALDO TOTAL POR COBRAR"
+                            android:text="@string/l_saldo_total_por_cobrar"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -210,7 +210,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="3dp"
-                            android:text="Ver detalles ▾"
+                            android:text="@string/l_ver_detalles"
                             android:textColor="@color/purple_700"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -252,7 +252,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:text="Ganancia "
+                                android:text="@string/l_ganancia_2"
                                 android:textColor="@color/emerald_700"
                                 android:textSize="11sp" />
 
@@ -313,7 +313,7 @@
                                         android:layout_height="wrap_content"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Capital Prestado"
+                                        android:text="@string/l_capital_prestado"
                                         android:textColor="#1E40AF"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
@@ -349,7 +349,7 @@
                                             android:layout_weight="1"
                                             android:ellipsize="end"
                                             android:maxLines="1"
-                                            android:text="Negocio"
+                                            android:text="@string/l_negocio"
                                             android:textColor="#1E3A8A"
                                             android:textSize="10sp" />
 
@@ -376,7 +376,7 @@
                                             android:layout_weight="1"
                                             android:ellipsize="end"
                                             android:maxLines="1"
-                                            android:text="Personal"
+                                            android:text="@string/l_personal"
                                             android:textColor="#1E3A8A"
                                             android:textSize="10sp" />
 
@@ -416,7 +416,7 @@
                                         android:layout_height="wrap_content"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Proyectada"
+                                        android:text="@string/l_proyectada"
                                         android:textColor="#5B21B6"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
@@ -444,7 +444,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Intereses por cobrar al término de préstamos activos."
+                                        android:text="@string/l_intereses_por_cobrar_al_termino_de"
                                         android:textColor="#6D28D9"
                                         android:textSize="10sp" />
                                 </LinearLayout>
@@ -461,7 +461,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:minHeight="34dp"
-                            android:text="¿Cómo se calculan estas métricas?"
+                            android:text="@string/l_como_se_calculan_estas_metricas"
                             android:textColor="@color/purple_700"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -507,7 +507,7 @@
                         <ImageView
                             android:layout_width="32dp"
                             android:layout_height="32dp"
-                            android:contentDescription="Presupuesto"
+                            android:contentDescription="@string/l_presupuesto"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_accounts" />
 
@@ -525,7 +525,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Presupuesto Mensual"
+                                android:text="@string/l_presupuesto_mensual"
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -536,7 +536,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="S/ 0.00 disponibles"
+                                android:text="@string/l_s_0_00_disponibles"
                                 android:textColor="@color/emerald_700"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -551,7 +551,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="9dp"
                             android:paddingVertical="3dp"
-                            android:text="Ver ▾"
+                            android:text="@string/l_ver_2"
                             android:textColor="@color/emerald_700"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -586,7 +586,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Pulsa 'Ajustar' para establecer un presupuesto"
+                            android:text="@string/l_pulsa_ajustar_para_establecer_un_presupu"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp" />
 
@@ -597,7 +597,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:minHeight="42dp"
-                            android:text="Ajustar Capital Operativo"
+                            android:text="@string/l_ajustar_capital_operativo"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -639,7 +639,7 @@
                     <ImageView
                         android:layout_width="38dp"
                         android:layout_height="38dp"
-                        android:contentDescription="Cobranzas de hoy"
+                        android:contentDescription="@string/l_cobranzas_de_hoy"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_gm3d_calendar" />
 
@@ -656,7 +656,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="¿A quién cobramos hoy?"
+                            android:text="@string/l_a_quien_cobramos_hoy"
                             android:textColor="@color/white"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -668,7 +668,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Toca aquí para ver tu lista de cobranzas"
+                            android:text="@string/l_toca_aqui_para_ver_tu_lista"
                             android:textColor="#E9D5FF"
                             android:textSize="11.5sp" />
 
@@ -737,7 +737,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
-                            android:contentDescription="Nuevo Préstamo"
+                            android:contentDescription="@string/l_nuevo_prestamo_2"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_accounts" />
 
@@ -753,7 +753,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Nuevo Préstamo"
+                                android:text="@string/l_nuevo_prestamo_2"
                                 android:textColor="@color/white"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
@@ -766,7 +766,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="o nuevo cliente"
+                                android:text="@string/l_o_nuevo_cliente"
                                 android:textColor="#D1FAE5"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -799,7 +799,7 @@
                         <ImageView
                             android:layout_width="30dp"
                             android:layout_height="30dp"
-                            android:contentDescription="Registrar Gasto"
+                            android:contentDescription="@string/l_registrar_gasto_2"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_expenses" />
 
@@ -815,7 +815,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Registrar Gasto"
+                                android:text="@string/l_registrar_gasto_2"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
@@ -828,7 +828,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Salida de caja"
+                                android:text="@string/l_salida_de_caja"
                                 android:textColor="@color/red_600"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -857,7 +857,7 @@
                     android:ellipsize="end"
                     android:letterSpacing="0.06"
                     android:maxLines="1"
-                    android:text="HERRAMIENTAS"
+                    android:text="@string/l_herramientas"
                     android:textColor="@color/slate_500"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -872,7 +872,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
                     android:layout_marginEnd="6dp"
-                    android:contentDescription="Créditos IA del Estudio de fotos"
+                    android:contentDescription="@string/l_creditos_ia_del_estudio_de_fotos"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:maxLines="1"
@@ -880,7 +880,7 @@
                     android:minHeight="0dp"
                     android:paddingHorizontal="9dp"
                     android:paddingVertical="0dp"
-                    android:text="✨ Créditos IA"
+                    android:text="@string/l_creditos_ia"
                     android:textColor="@color/amber_700"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -907,7 +907,7 @@
                     android:minHeight="0dp"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="0dp"
-                    android:text="⭐ Plan Profesional"
+                    android:text="@string/l_plan_profesional"
                     android:textColor="@color/purple_700"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
@@ -973,7 +973,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Simulador"
+                                android:contentDescription="@string/l_simulador"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_metrics" />
 
@@ -983,7 +983,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Simulador"
+                                android:text="@string/l_simulador"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1017,7 +1017,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Cuentas"
+                                android:contentDescription="@string/l_cuentas"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_accounts" />
 
@@ -1027,7 +1027,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Cuentas"
+                                android:text="@string/l_cuentas"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1061,7 +1061,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Fechas y compromisos"
+                                android:contentDescription="@string/l_fechas_y_compromisos"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_calendar" />
 
@@ -1071,7 +1071,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Fechas"
+                                android:text="@string/l_fechas"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1114,7 +1114,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Historial"
+                                android:contentDescription="@string/l_historial"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_history" />
 
@@ -1124,7 +1124,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Historial"
+                                android:text="@string/l_historial"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1158,7 +1158,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Reorganizar"
+                                android:contentDescription="@string/l_reorganizar"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_reorganize" />
 
@@ -1168,7 +1168,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Reorganizar"
+                                android:text="@string/l_reorganizar"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1202,7 +1202,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Mis Gastos"
+                                android:contentDescription="@string/l_mis_gastos"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_expenses" />
 
@@ -1212,7 +1212,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Mis Gastos"
+                                android:text="@string/l_mis_gastos"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1252,7 +1252,7 @@
                         android:id="@+id/ivMarketHeroLogo"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:contentDescription="Editor de Página"
+                        android:contentDescription="@string/l_editor_de_pagina"
                         android:scaleType="fitCenter"
                         android:src="@drawable/logo_editor_negocio_virtual"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -1277,7 +1277,7 @@
                             android:ellipsize="end"
                             android:letterSpacing="0.06"
                             android:maxLines="1"
-                            android:text="MERCADO Y PÁGINA FINANCIERA"
+                            android:text="@string/l_mercado_y_pagina_financiera"
                             android:textColor="@color/purple_700"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
@@ -1289,7 +1289,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Editor de Página de Préstamos"
+                            android:text="@string/l_editor_de_pagina_de_prestamos"
                             android:textColor="@color/slate_900"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
@@ -1301,7 +1301,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Simulador en vivo, requisitos y cuotas"
+                            android:text="@string/l_simulador_en_vivo_requisitos_y_cuotas"
                             android:textColor="@color/slate_500"
                             android:textSize="11.5sp" />
 
@@ -1312,7 +1312,7 @@
                             android:layout_marginTop="6dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Abrir Editor ➔"
+                            android:text="@string/l_abrir_editor"
                             android:textColor="@color/purple_700"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />

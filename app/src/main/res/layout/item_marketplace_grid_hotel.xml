@@ -33,7 +33,7 @@
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:background="@color/slate_800"
-                android:contentDescription="Portada del hospedaje"
+                android:contentDescription="@string/l_portada_del_hospedaje"
                 android:scaleType="centerCrop"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintDimensionRatio="1:1"
@@ -91,7 +91,7 @@
                             android:id="@+id/ivHotelLogo"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Logo del hospedaje"
+                            android:contentDescription="@string/l_logo_del_hospedaje"
                             android:scaleType="centerCrop" />
 
                         <ProgressBar
@@ -112,7 +112,7 @@
                     android:layout_gravity="bottom|end"
                     android:layout_marginEnd="1dp"
                     android:layout_marginBottom="1dp"
-                    android:contentDescription="Hospedaje verificado"
+                    android:contentDescription="@string/l_hospedaje_verificado"
                     android:elevation="5dp"
                     android:src="@drawable/ic_verified_official"
                     android:visibility="gone" />
@@ -137,7 +137,7 @@
                 android:lineSpacingMultiplier="1.15"
                 android:maxLines="2"
                 android:minLines="2"
-                android:text="Nombre del Hospedaje"
+                android:text="@string/l_nombre_del_hospedaje"
                 android:textColor="@color/slate_900"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -163,7 +163,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
-                    android:text="Disponible"
+                    android:text="@string/l_disponible"
                     android:textColor="@color/emerald_700"
                     android:textSize="11.5sp" />
 

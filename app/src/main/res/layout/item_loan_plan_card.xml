@@ -32,7 +32,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="👤 Personal"
+                android:text="@string/l_personal_2"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -44,7 +44,7 @@
                 android:background="@color/emerald_50"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:text="En 24h"
+                android:text="@string/l_en_24h"
                 android:textColor="@color/emerald_700"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -58,7 +58,7 @@
             android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Préstamo Personal"
+            android:text="@string/l_prestamo_personal"
             android:textColor="@color/slate_900"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -71,7 +71,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:minLines="2"
-            android:text="Ideal para emergencias o compras planificadas"
+            android:text="@string/l_ideal_para_emergencias_o_compras_planifi"
             android:textColor="@color/slate_500"
             android:textSize="11.5sp" />
 
@@ -95,7 +95,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="2 a 6 meses · 6.0%/mes"
+            android:text="@string/l_2_a_6_meses_6_0"
             android:textColor="@color/purple_700"
             android:textSize="11.5sp"
             android:textStyle="bold" />
@@ -119,7 +119,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="✏️ Editar"
+                android:text="@string/l_editar_3"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 app:backgroundTint="@color/purple_50"
@@ -133,7 +133,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="Borrar"
+                android:text="@string/l_borrar"
                 android:textColor="@color/red_600"
                 android:textSize="11sp"
                 app:cornerRadius="10dp"
@@ -146,7 +146,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Toca para simular →"
+            android:text="@string/l_toca_para_simular"
             android:textColor="@color/purple_600"
             android:textSize="11.5sp"
             android:textStyle="bold" />

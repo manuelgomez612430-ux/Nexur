@@ -37,7 +37,7 @@
                 android:id="@+id/tvPhotoSourceTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Agregar fotos"
+                android:text="@string/l_agregar_fotos"
                 android:textColor="@color/slate_900"
                 android:textSize="19sp"
                 android:textStyle="bold" />
@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Elige cómo quieres añadir las fotos de tu producto"
+                android:text="@string/l_elige_como_quieres_anadir_las_fotos"
                 android:textColor="@color/slate_500"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -68,7 +68,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 android:src="@drawable/ic_close_rounded_24"
                 app:tint="@color/slate_600" />
         </com.google.android.material.card.MaterialCardView>
@@ -108,7 +108,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Tomar foto"
+                    android:contentDescription="@string/l_tomar_foto_2"
                     android:src="@drawable/ic_exp_camera"
                     app:tint="@color/purple_600" />
             </com.google.android.material.card.MaterialCardView>
@@ -124,7 +124,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tomar foto"
+                    android:text="@string/l_tomar_foto_2"
                     android:textColor="@color/slate_900"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -133,7 +133,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Usa la cámara de tu teléfono ahora"
+                    android:text="@string/l_usa_la_camara_de_tu_telefono"
                     android:textColor="@color/slate_500"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -181,7 +181,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Elegir de galería"
+                    android:contentDescription="@string/l_elegir_de_galeria"
                     android:src="@drawable/ic_photo_library_24"
                     app:tint="@color/sky_600" />
             </com.google.android.material.card.MaterialCardView>
@@ -203,7 +203,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Elegir de galería"
+                        android:text="@string/l_elegir_de_galeria"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -216,7 +216,7 @@
                         android:background="@drawable/bg_pill_purple_light"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="Hasta 3"
+                        android:text="@string/l_hasta_3"
                         android:textColor="@color/purple_700"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -227,7 +227,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Selecciona desde tus fotos o álbumes"
+                    android:text="@string/l_selecciona_desde_tus_fotos_o_albumes"
                     android:textColor="@color/slate_500"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -263,7 +263,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Podrás recortar el encuadre (1:1 o 16:9) antes de guardar"
+            android:text="@string/l_podras_recortar_el_encuadre_1_1"
             android:textColor="@color/slate_600"
             android:textSize="12sp" />
     </LinearLayout>

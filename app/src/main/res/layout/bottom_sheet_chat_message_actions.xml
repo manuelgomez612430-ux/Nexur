@@ -52,7 +52,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Mensaje"
+                    android:text="@string/l_mensaje"
                     android:textColor="@color/purple_700"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -156,7 +156,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Responder"
+                    android:text="@string/l_responder"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -165,7 +165,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Citar este mensaje en tu respuesta"
+                    android:text="@string/l_citar_este_mensaje_en_tu_respuesta"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -228,7 +228,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Reenviar"
+                    android:text="@string/l_reenviar"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -237,7 +237,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Enviar este mensaje a otro chat"
+                    android:text="@string/l_enviar_este_mensaje_a_otro_chat"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -301,7 +301,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Editar mensaje"
+                    android:text="@string/l_editar_mensaje"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -310,7 +310,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Corregir el texto enviado"
+                    android:text="@string/l_corregir_el_texto_enviado"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -373,7 +373,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Copiar texto"
+                    android:text="@string/l_copiar_texto"
                     android:textColor="#0F172A"
                     android:textSize="14.5sp"
                     android:textStyle="bold" />
@@ -382,7 +382,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Guardar en el portapapeles"
+                    android:text="@string/l_guardar_en_el_portapapeles"
                     android:textColor="#64748B"
                     android:textSize="12sp" />
             </LinearLayout>

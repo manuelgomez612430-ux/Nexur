@@ -61,7 +61,7 @@
                     android:id="@+id/tvSheetRoomName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Habitación 1"
+                    android:text="@string/l_habitacion_1_2"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -70,7 +70,7 @@
                     android:id="@+id/tvSheetRoomDetail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Simple · Piso 1"
+                    android:text="@string/l_simple_piso_1"
                     android:textSize="12sp"
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/slate_500"

@@ -30,7 +30,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:navigationIconTint="@color/white"
-            app:title="Registro de Clientes"
+            app:title="@string/l_registro_de_clientes"
             app:titleTextColor="@color/white" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -66,7 +66,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:contentDescription="Buscar"
+                    android:contentDescription="@string/l_buscar"
                     android:src="@drawable/ic_search_24"
                     app:tint="#64748B" />
 
@@ -77,7 +77,7 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:background="@null"
-                    android:hint="Buscar nombre, DNI, celular..."
+                    android:hint="@string/l_buscar_nombre_dni_celular"
                     android:imeOptions="actionSearch"
                     android:inputType="textPersonName"
                     android:maxLines="1"
@@ -90,7 +90,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Limpiar búsqueda"
+                    android:contentDescription="@string/l_limpiar_busqueda"
                     android:padding="4dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     android:visibility="gone"
@@ -114,7 +114,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center"
-                android:contentDescription="Ordenar lista"
+                android:contentDescription="@string/l_ordenar_lista"
                 android:src="@drawable/ic_sort_24"
                 app:tint="@color/purple_600" />
         </com.google.android.material.card.MaterialCardView>
@@ -152,7 +152,7 @@
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Clientes"
+                android:text="@string/l_clientes_2"
                 android:textAllCaps="false"
                 android:textColor="@color/toggle_text_color"
                 android:textSize="13sp"
@@ -168,7 +168,7 @@
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Libro de Estadías"
+                android:text="@string/l_libro_de_estadias"
                 android:textAllCaps="false"
                 android:textColor="@color/toggle_text_color"
                 android:textSize="13sp"
@@ -212,7 +212,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="Todos"
+                    android:text="@string/l_todos_2"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -220,7 +220,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Frecuentes (2+)"
+                    android:text="@string/l_frecuentes_2"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -228,7 +228,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⭐ VIP"
+                    android:text="@string/l_vip"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -236,7 +236,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⚠️ Alerta"
+                    android:text="@string/l_alerta"
                     android:textSize="12sp" />
 
                 <com.google.android.material.chip.Chip
@@ -244,7 +244,7 @@
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Extranjeros"
+                    android:text="@string/l_extranjeros"
                     android:textSize="12sp" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
@@ -279,7 +279,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Todos"
+                        android:text="@string/l_todos_2"
                         android:textSize="12sp" />
 
                     <com.google.android.material.chip.Chip
@@ -287,7 +287,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hoy"
+                        android:text="@string/l_hoy_2"
                         android:textSize="12sp" />
 
                     <com.google.android.material.chip.Chip
@@ -295,7 +295,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ayer"
+                        android:text="@string/l_ayer"
                         android:textSize="12sp" />
 
                     <com.google.android.material.chip.Chip
@@ -303,7 +303,7 @@
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Este Mes"
+                        android:text="@string/l_este_mes_2"
                         android:textSize="12sp" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
@@ -325,7 +325,7 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Elegir Fecha"
+                    android:contentDescription="@string/l_elegir_fecha"
                     android:src="@android:drawable/ic_menu_my_calendar"
                     app:tint="@color/purple_600" />
             </com.google.android.material.card.MaterialCardView>
@@ -338,7 +338,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Viendo fecha"
+        android:text="@string/l_viendo_fecha"
         android:textColor="@color/purple_600"
         android:textSize="11.5sp"
         android:textStyle="bold"
@@ -381,7 +381,7 @@
                     android:id="@+id/tvSummaryLabelCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CLIENTES"
+                    android:text="@string/l_clientes"
                     android:textColor="#94A3B8"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
@@ -412,7 +412,7 @@
                     android:id="@+id/tvSummaryLabelMiddle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FRECUENTES"
+                    android:text="@string/l_frecuentes"
                     android:textColor="#94A3B8"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
@@ -444,7 +444,7 @@
                     android:id="@+id/tvSummaryLabelRight"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="RECAUDACIÓN"
+                    android:text="@string/l_recaudacion"
                     android:textColor="#94A3B8"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
@@ -499,7 +499,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Aún no hay clientes registrados"
+            android:text="@string/l_aun_no_hay_clientes_registrados"
             android:textColor="@color/slate_800"
             android:textSize="16.5sp"
             android:textStyle="bold" />
@@ -509,7 +509,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Los clientes se guardan automáticamente al alquilar una habitación, o puedes registrar uno manualmente."
+            android:text="@string/l_los_clientes_se_guardan_automaticamente"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
@@ -522,7 +522,7 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="18dp"
-        android:text="Nuevo cliente"
+        android:text="@string/l_nuevo_cliente"
         android:textAllCaps="false"
         android:textColor="@color/white"
         android:textStyle="bold"

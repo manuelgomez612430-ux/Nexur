@@ -19,7 +19,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Agregar al inventario"
+        android:text="@string/l_agregar_al_inventario"
         android:textColor="@color/slate_900"
         android:textSize="19sp"
         android:textStyle="bold" />
@@ -46,7 +46,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="➕ Agregar producto"
+                android:text="@string/l_agregar_producto_2"
                 android:textColor="@color/slate_900"
                 android:textSize="15.5sp"
                 android:textStyle="bold" />
@@ -55,7 +55,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Ficha completa: rápido para inventario o con fotos para el Mercado."
+                android:text="@string/l_ficha_completa_rapido_para_inventario_o"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -83,7 +83,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⚡ Carga rápida múltiple"
+                android:text="@string/l_carga_rapida_multiple"
                 android:textColor="@color/slate_900"
                 android:textSize="15.5sp"
                 android:textStyle="bold" />
@@ -92,7 +92,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Muchos productos en fila: nombre, precio y stock. Solo inventario."
+                android:text="@string/l_muchos_productos_en_fila_nombre_precio"
                 android:textColor="@color/slate_600"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -25,7 +25,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Compartir en el chat"
+            android:text="@string/l_compartir_en_el_chat"
             android:textColor="@color/slate_900"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -72,7 +72,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tomar una foto"
+                        android:text="@string/l_tomar_una_foto"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -80,7 +80,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Abre la cámara de tu celular"
+                        android:text="@string/l_abre_la_camara_de_tu_celular"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -127,7 +127,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Elegir de la galería"
+                        android:text="@string/l_elegir_de_la_galeria"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -135,7 +135,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Selecciona fotos o imágenes guardadas"
+                        android:text="@string/l_selecciona_fotos_o_imagenes_guardadas"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -182,7 +182,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Catálogo de productos"
+                        android:text="@string/l_catalogo_de_productos"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -190,7 +190,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Envía una tarjeta interactiva de tu negocio"
+                        android:text="@string/l_envia_una_tarjeta_interactiva_de_tu"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>

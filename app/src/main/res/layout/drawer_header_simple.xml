@@ -38,7 +38,7 @@
                     android:padding="4dp"
                     android:src="@drawable/logotipo_de_gomezmart"
                     android:scaleType="fitCenter"
-                    android:contentDescription="Logo" />
+                    android:contentDescription="@string/l_logo" />
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="16dp"
-                android:text="Mi Hospedaje"
+                android:text="@string/l_mi_hospedaje"
                 android:textColor="@android:color/white"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:layout_gravity="center_horizontal"
-            android:text="SISTEMA ACTIVO"
+            android:text="@string/l_sistema_activo"
             android:textColor="@android:color/white"
             android:textSize="10sp"
             android:alpha="0.7"
@@ -96,7 +96,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="👤 Mi Cuenta"
+                android:text="@string/l_mi_cuenta_2"
                 android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -105,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Tus datos y permisos asignados."
+                android:text="@string/l_tus_datos_y_permisos_asignados"
                 android:textColor="@android:color/white"
                 android:textSize="10sp"
                 android:alpha="0.8" />

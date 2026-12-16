@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Aumento Directo"
+            android:text="@string/l_aumento_directo"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface" />
@@ -21,7 +21,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Este monto se sumará a la deuda total sin intereses adicionales."
+            android:text="@string/l_este_monto_se_sumara_a_la"
             android:textSize="13sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp"
@@ -32,7 +32,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Monto a entregar (S/)"
+            android:hint="@string/l_monto_a_entregar_s"
             app:prefixText="S/ "
             android:layout_marginBottom="16dp">
             <com.google.android.material.textfield.TextInputEditText
@@ -46,7 +46,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Origen de los fondos 💰"
+            android:text="@string/l_origen_de_los_fondos"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"
@@ -92,7 +92,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Presupuesto del Negocio"
+                        android:text="@string/l_presupuesto_del_negocio"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -100,7 +100,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Descuenta de caja"
+                        android:text="@string/l_descuenta_de_caja"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
@@ -154,7 +154,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Capital Personal"
+                        android:text="@string/l_capital_personal"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -162,7 +162,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Bolsillo propio"
+                        android:text="@string/l_bolsillo_propio"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>

@@ -50,7 +50,7 @@
                     android:layout_height="40dp"
                     android:layout_gravity="top|end"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400" />
 
@@ -80,7 +80,7 @@
                             android:letterSpacing="0.03"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
-                            android:text="👑 Cortesía Empresarial · 30 días"
+                            android:text="@string/l_cortesia_empresarial_30_dias"
                             android:textColor="@color/amber_700"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -101,7 +101,7 @@
                             android:layout_height="112dp"
                             android:layout_gravity="center"
                             android:clickable="true"
-                            android:contentDescription="Nexi celebrando tu plan"
+                            android:contentDescription="@string/l_nexi_celebrando_tu_plan"
                             android:focusable="true" />
                     </FrameLayout>
 
@@ -111,7 +111,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:gravity="center"
-                        android:text="¡Felicidades!"
+                        android:text="@string/l_felicidades"
                         android:textColor="@color/slate_900"
                         android:textSize="21sp"
                         android:textStyle="bold" />
@@ -123,7 +123,7 @@
                         android:layout_marginTop="4dp"
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
-                        android:text="Manuel Gomez te regaló 30 días de Plan Empresarial"
+                        android:text="@string/l_manuel_gomez_te_regalo_30_dias"
                         android:textColor="@color/slate_600"
                         android:textSize="13.5sp" />
                 </LinearLayout>
@@ -154,7 +154,7 @@
                         android:layout_height="54dp"
                         android:layout_gravity="center"
                         android:clickable="true"
-                        android:contentDescription="Nexi asistente"
+                        android:contentDescription="@string/l_nexi_asistente"
                         android:focusable="true" />
                 </FrameLayout>
 
@@ -172,7 +172,7 @@
                         android:background="@drawable/bg_pill_amber_light"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="👑 CORTESÍA ACTIVA"
+                        android:text="@string/l_cortesia_activa"
                         android:textColor="@color/amber_700"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -182,7 +182,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Plan Empresarial"
+                        android:text="@string/l_plan_empresarial"
                         android:textColor="@color/slate_900"
                         android:textSize="19sp"
                         android:textStyle="bold" />
@@ -192,7 +192,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Regalo de Manuel Gomez · 30 días otorgados"
+                        android:text="@string/l_regalo_de_manuel_gomez_30_dias"
                         android:textColor="@color/slate_500"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -202,7 +202,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400" />
             </LinearLayout>
@@ -239,7 +239,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.06"
-                            android:text="VIGENCIA DE TU REGALO"
+                            android:text="@string/l_vigencia_de_tu_regalo"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -251,7 +251,7 @@
                             android:background="@drawable/bg_pill_amber_light"
                             android:paddingHorizontal="9dp"
                             android:paddingVertical="3dp"
-                            android:text="28 de 30 días"
+                            android:text="@string/l_28_de_30_dias"
                             android:textColor="@color/amber_700"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -262,7 +262,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="28 días restantes"
+                        android:text="@string/l_28_dias_restantes"
                         android:textColor="@color/slate_900"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -284,7 +284,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Activo hasta el 29 dic. 2026"
+                        android:text="@string/l_activo_hasta_el_29_dic_2026"
                         android:textColor="@color/slate_600"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -314,7 +314,7 @@
                         android:id="@+id/tvPlanExpiringTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="⏳ Tu regalo vence pronto"
+                        android:text="@string/l_tu_regalo_vence_pronto"
                         android:textColor="@color/amber_700"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -338,7 +338,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:letterSpacing="0.06"
-                android:text="USO DE TUS BENEFICIOS"
+                android:text="@string/l_uso_de_tus_beneficios"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -374,7 +374,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="☁️ Almacenamiento en la Nube"
+                            android:text="@string/l_almacenamiento_en_la_nube"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -383,7 +383,7 @@
                             android:id="@+id/tvUsageCloudValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2.4 MB / 1.5 GB"
+                            android:text="@string/l_2_4_mb_1_5_gb"
                             android:textColor="@color/slate_800"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -415,7 +415,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Catálogo, fotos y respaldo de chats · Toca para respaldar"
+                        android:text="@string/l_catalogo_fotos_y_respaldo_de_chats"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -452,7 +452,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🤖 Copiloto Nexi IA (hoy)"
+                            android:text="@string/l_copiloto_nexi_ia_hoy"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -461,7 +461,7 @@
                             android:id="@+id/tvUsageNexiValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0 / 50 usadas"
+                            android:text="@string/l_0_50_usadas"
                             android:textColor="@color/slate_800"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -493,7 +493,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="50 consultas disponibles hoy · Toca para hablar con Nexi"
+                        android:text="@string/l_50_consultas_disponibles_hoy_toca_para"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -530,7 +530,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="✨ Créditos IA (Estudio Fotográfico)"
+                            android:text="@string/l_creditos_ia_estudio_fotografico"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -539,7 +539,7 @@
                             android:id="@+id/tvUsageCreditsValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0 créditos"
+                            android:text="@string/l_0_creditos"
                             android:textColor="@color/slate_800"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -559,7 +559,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="0 del plan · 0 comprados · +20% extra al recargar"
+                        android:text="@string/l_0_del_plan_0_comprados_20"
                         android:textColor="@color/slate_500"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -573,7 +573,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:letterSpacing="0.06"
-                android:text="TAMBIÉN INCLUYE TU PLAN"
+                android:text="@string/l_tambien_incluye_tu_plan"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -631,7 +631,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="18dp"
-                android:text="Listo"
+                android:text="@string/l_listo"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="14.5sp"
@@ -650,7 +650,7 @@
                 android:focusable="true"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="6dp"
-                android:text="Ver todos los planes"
+                android:text="@string/l_ver_todos_los_planes"
                 android:textColor="@color/slate_600"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />

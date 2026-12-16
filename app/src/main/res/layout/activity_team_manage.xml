@@ -26,7 +26,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Volver"
+                android:contentDescription="@string/l_volver"
                 android:padding="8dp"
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/slate_900" />
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Equipo"
+                android:text="@string/l_equipo"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -57,7 +57,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="3dp"
-                    android:text="Hotel"
+                    android:text="@string/l_hotel"
                     android:textColor="@color/purple_700"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
@@ -132,7 +132,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Activos"
+                                android:text="@string/l_activos"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -188,7 +188,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Códigos abiertos"
+                                android:text="@string/l_codigos_abiertos"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -243,7 +243,7 @@
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:layout_gravity="center"
-                            android:contentDescription="Códigos activos"
+                            android:contentDescription="@string/l_codigos_activos"
                             android:src="@drawable/ic_qr_code_24"
                             app:tint="@color/purple_600" />
                     </com.google.android.material.card.MaterialCardView>
@@ -259,7 +259,7 @@
                             android:id="@+id/tvOpenInvitesTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="1 código sin usar"
+                            android:text="@string/l_1_codigo_sin_usar"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -269,7 +269,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Toca para revisar o anular códigos abiertos"
+                            android:text="@string/l_toca_para_revisar_o_anular_codigos"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -288,7 +288,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="6dp"
-                            android:text="Ver"
+                            android:text="@string/l_ver"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -347,7 +347,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tareas y pagos del equipo"
+                            android:text="@string/l_tareas_y_pagos_del_equipo"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -356,7 +356,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Delega tareas, programa sueldos y registra pagos"
+                            android:text="@string/l_delega_tareas_programa_sueldos_y_registr"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -388,7 +388,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:letterSpacing="0.06"
-                    android:text="MIEMBROS DEL EQUIPO"
+                    android:text="@string/l_miembros_del_equipo"
                     android:textColor="@color/slate_500"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -396,7 +396,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Toca para editar"
+                    android:text="@string/l_toca_para_editar"
                     android:textColor="@color/slate_400"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -460,7 +460,7 @@
                                     android:layout_width="36dp"
                                     android:layout_height="36dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Equipo de trabajo"
+                                    android:contentDescription="@string/l_equipo_de_trabajo"
                                     android:src="@drawable/ic_exp_people"
                                     app:tint="@color/purple_600" />
                             </com.google.android.material.card.MaterialCardView>
@@ -479,7 +479,7 @@
                                     android:layout_width="14dp"
                                     android:layout_height="14dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Acceso seguro"
+                                    android:contentDescription="@string/l_acceso_seguro"
                                     android:src="@drawable/ic_shield_lock_24"
                                     app:tint="@color/white" />
                             </com.google.android.material.card.MaterialCardView>
@@ -489,7 +489,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="18dp"
-                            android:text="Forma tu equipo de trabajo"
+                            android:text="@string/l_forma_tu_equipo_de_trabajo_2"
                             android:textAlignment="center"
                             android:textColor="@color/slate_900"
                             android:textSize="20sp"
@@ -501,7 +501,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:lineSpacingExtra="3dp"
-                            android:text="Delega tareas sin compartir tu contraseña. Cada colaborador entra con los permisos exactos que elijas."
+                            android:text="@string/l_delega_tareas_sin_compartir_tu_contrasen"
                             android:textAlignment="center"
                             android:textColor="@color/slate_500"
                             android:textSize="13.5sp" />
@@ -512,7 +512,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="52dp"
                             android:layout_marginTop="22dp"
-                            android:text="Crear código de invitación"
+                            android:text="@string/l_crear_codigo_de_invitacion"
                             android:textColor="@color/white"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
@@ -547,7 +547,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="CÓMO FUNCIONA"
+                            android:text="@string/l_como_funciona"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -589,7 +589,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Elige un rol y sus permisos"
+                                    android:text="@string/l_elige_un_rol_y_sus_permisos"
                                     android:textColor="@color/slate_900"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -599,7 +599,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Recepción, Limpieza, Mantenimiento o Administración."
+                                    android:text="@string/l_recepcion_limpieza_mantenimiento_o_admin"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -642,7 +642,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Comparte el código o QR"
+                                    android:text="@string/l_comparte_el_codigo_o_qr"
                                     android:textColor="@color/slate_900"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -651,7 +651,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Tu colaborador lo ingresa en «Unirme a un equipo». Sirve una sola vez."
+                                    android:text="@string/l_tu_colaborador_lo_ingresa_en_unirme"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -694,7 +694,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Control total en cualquier momento"
+                                    android:text="@string/l_control_total_en_cualquier_momento"
                                     android:textColor="@color/slate_900"
                                     android:textSize="13.5sp"
                                     android:textStyle="bold" />
@@ -703,7 +703,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Ajusta permisos, suspende o retira el acceso al instante cuando lo necesites."
+                                    android:text="@string/l_ajusta_permisos_suspende_o_retira_el"
                                     android:textColor="@color/slate_500"
                                     android:textSize="12sp" />
                             </LinearLayout>
@@ -722,7 +722,7 @@
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="20dp"
-        android:text="Invitar"
+        android:text="@string/l_invitar"
         android:textColor="@color/white"
         android:textStyle="bold"
         android:visibility="gone"

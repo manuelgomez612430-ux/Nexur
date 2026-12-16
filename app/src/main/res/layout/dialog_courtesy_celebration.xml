@@ -59,7 +59,7 @@
                             android:layout_gravity="top|end"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
-                            android:contentDescription="Cerrar"
+                            android:contentDescription="@string/l_cerrar"
                             android:focusable="true"
                             android:gravity="center"
                             android:text="✕"
@@ -91,7 +91,7 @@
                                     android:letterSpacing="0.04"
                                     android:paddingHorizontal="12dp"
                                     android:paddingVertical="5dp"
-                                    android:text="🎁 Cortesía Pro · 7 días"
+                                    android:text="@string/l_cortesia_pro_7_dias"
                                     android:textColor="@color/purple_700"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold" />
@@ -113,7 +113,7 @@
                                     android:layout_height="118dp"
                                     android:layout_gravity="center"
                                     android:clickable="true"
-                                    android:contentDescription="Nexi celebrando tu plan de cortesía"
+                                    android:contentDescription="@string/l_nexi_celebrando_tu_plan_de_cortesia"
                                     android:focusable="true" />
                             </FrameLayout>
 
@@ -123,7 +123,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:gravity="center"
-                                android:text="¡Felicidades!"
+                                android:text="@string/l_felicidades"
                                 android:textColor="@color/slate_900"
                                 android:textSize="21sp"
                                 android:textStyle="bold" />
@@ -136,7 +136,7 @@
                                 android:gravity="center"
                                 android:lineSpacingExtra="2dp"
                                 android:paddingHorizontal="6dp"
-                                android:text="Recibiste 7 días de Plan Profesional de cortesía"
+                                android:text="@string/l_recibiste_7_dias_de_plan_profesional"
                                 android:textColor="@color/slate_600"
                                 android:textSize="13.5sp" />
                         </LinearLayout>
@@ -184,7 +184,7 @@
                                     android:ellipsize="end"
                                     android:lineSpacingExtra="2dp"
                                     android:maxLines="3"
-                                    android:text="“Disfruta todos los beneficios de tu plan de cortesía.” — GoMezMart"
+                                    android:text="@string/l_disfruta_todos_los_beneficios_de_tu"
                                     android:textColor="@color/slate_700"
                                     android:textSize="12sp"
                                     android:textStyle="italic" />
@@ -228,7 +228,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="3dp"
-                                        android:text="250 MB"
+                                        android:text="@string/l_250_mb"
                                         android:textColor="@color/slate_900"
                                         android:textSize="12.5sp"
                                         android:textStyle="bold" />
@@ -236,7 +236,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Nube y chats"
+                                        android:text="@string/l_nube_y_chats"
                                         android:textColor="@color/slate_500"
                                         android:textSize="10.5sp" />
                                 </LinearLayout>
@@ -272,7 +272,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="3dp"
-                                        android:text="10 / día"
+                                        android:text="@string/l_10_dia"
                                         android:textColor="@color/slate_900"
                                         android:textSize="12.5sp"
                                         android:textStyle="bold" />
@@ -280,7 +280,7 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Nexi IA"
+                                        android:text="@string/l_nexi_ia"
                                         android:textColor="@color/slate_500"
                                         android:textSize="10.5sp" />
                                 </LinearLayout>
@@ -316,7 +316,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="3dp"
-                                        android:text="Insignia"
+                                        android:text="@string/l_insignia"
                                         android:textColor="@color/slate_900"
                                         android:textSize="12.5sp"
                                         android:textStyle="bold" />
@@ -325,7 +325,7 @@
                                         android:id="@+id/tvBenefitBadgeLabel"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Perfil Pro"
+                                        android:text="@string/l_perfil_pro"
                                         android:textColor="@color/slate_500"
                                         android:textSize="10.5sp" />
                                 </LinearLayout>
@@ -350,7 +350,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="Activo hasta el 05 dic. 2026"
+                                    android:text="@string/l_activo_hasta_el_05_dic_2026"
                                     android:textColor="@color/slate_600"
                                     android:textSize="12sp" />
 
@@ -358,7 +358,7 @@
                                     android:id="@+id/tvCourtesyDaysChip"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="7d restantes"
+                                    android:text="@string/l_7d_restantes"
                                     android:textColor="@color/purple_700"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -400,7 +400,7 @@
                                     android:id="@+id/tvCourtesyExpiringTitle"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="⏳ Tu regalo vence pronto"
+                                    android:text="@string/l_tu_regalo_vence_pronto"
                                     android:textColor="@color/amber_700"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -456,7 +456,7 @@
                                         android:id="@+id/tvNextStepTitle"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Haz tu primera consulta a Nexi IA"
+                                        android:text="@string/l_haz_tu_primera_consulta_a_nexi"
                                         android:textColor="@color/slate_900"
                                         android:textSize="12.5sp"
                                         android:textStyle="bold" />
@@ -465,7 +465,7 @@
                                         android:id="@+id/tvNextStepSub"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Siguiente paso sugerido · 1/3 completado"
+                                        android:text="@string/l_siguiente_paso_sugerido_1_3_completado"
                                         android:textColor="@color/slate_500"
                                         android:textSize="11sp" />
                                 </LinearLayout>
@@ -487,7 +487,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="52dp"
                             android:layout_marginTop="18dp"
-                            android:text="¡Gracias, Nexi! Disfrutar regalo"
+                            android:text="@string/l_gracias_nexi_disfrutar_regalo"
                             android:textAllCaps="false"
                             android:textColor="@color/white"
                             android:textSize="14.5sp"
@@ -507,7 +507,7 @@
                             android:focusable="true"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="4dp"
-                            android:text="Renovar o ampliar plan"
+                            android:text="@string/l_renovar_o_ampliar_plan"
                             android:textColor="@color/purple_700"
                             android:textSize="12.5sp"
                             android:textStyle="bold"

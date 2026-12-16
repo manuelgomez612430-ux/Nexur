@@ -33,7 +33,7 @@
                 android:id="@+id/tvProductCardName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Producto"
+                android:text="@string/l_nombre_del_producto_2"
                 android:textColor="@color/slate_900"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -70,7 +70,7 @@
                     android:layout_width="15dp"
                     android:layout_height="13dp"
                     android:layout_marginStart="4dp"
-                    android:contentDescription="Estado del mensaje"
+                    android:contentDescription="@string/l_estado_del_mensaje"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_msg_status_clock"
                     android:visibility="gone" />
@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="PEDIR 🛵"
+                android:text="@string/l_pedir"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:cornerRadius="8dp" />

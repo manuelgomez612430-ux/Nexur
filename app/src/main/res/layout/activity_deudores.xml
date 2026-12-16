@@ -30,7 +30,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:clickable="true"
-                android:contentDescription="Volver"
+                android:contentDescription="@string/l_volver"
                 android:focusable="true"
                 app:cardBackgroundColor="#26FFFFFF"
                 app:cardCornerRadius="20dp"
@@ -56,7 +56,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Estado de sincronización"
+                android:contentDescription="@string/l_estado_de_sincronizacion"
                 android:src="@android:drawable/stat_notify_sync"
                 app:tint="@android:color/white" />
 
@@ -65,7 +65,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Exportar o compartir"
+                android:contentDescription="@string/l_exportar_o_compartir"
                 android:src="@drawable/ic_export_24"
                 app:tint="@android:color/white" />
 
@@ -74,7 +74,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Ayuda"
+                android:contentDescription="@string/l_ayuda"
                 android:src="@drawable/ic_help_outline_24"
                 app:tint="@android:color/white" />
         </LinearLayout>
@@ -90,7 +90,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Control de deudas"
+                android:text="@string/l_control_de_deudas"
                 android:textColor="@android:color/white"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -102,7 +102,7 @@
                 android:background="@drawable/bg_caja_status_pill"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="5dp"
-                android:text="● Al día"
+                android:text="@string/l_al_dia"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -113,7 +113,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Lo que tus clientes te deben, en un solo lugar"
+            android:text="@string/l_lo_que_tus_clientes_te_deben"
             android:textColor="#D8CCF5"
             android:textSize="13sp" />
 
@@ -122,7 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:letterSpacing="0.08"
-            android:text="TOTAL POR COBRAR"
+            android:text="@string/l_total_por_cobrar"
             android:textColor="#C4B5FD"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -157,7 +157,7 @@
                 <TextView
                     android:id="@+id/tvStatVencidoLabel"
                     style="@style/CajaHeroStatLabel"
-                    android:text="Vencido" />
+                    android:text="@string/l_vencido" />
             </LinearLayout>
 
             <LinearLayout
@@ -169,7 +169,7 @@
                     tools:text="S/ 920" />
                 <TextView
                     style="@style/CajaHeroStatLabel"
-                    android:text="Cobrado este mes" />
+                    android:text="@string/l_cobrado_este_mes" />
             </LinearLayout>
 
             <LinearLayout style="@style/CajaHeroStat">
@@ -179,7 +179,7 @@
                     tools:text="14" />
                 <TextView
                     style="@style/CajaHeroStatLabel"
-                    android:text="Clientes deben" />
+                    android:text="@string/l_clientes_deben" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -225,7 +225,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:lineSpacingExtra="2dp"
-                        android:text="💡 Anota cada fiado y cada abono: verás cuánto te deben, desde cuándo y quién está vencido. Toca un cliente para ver su historial y cobrarle por WhatsApp."
+                        android:text="@string/l_anota_cada_fiado_y_cada_abono"
                         android:textColor="@android:color/white"
                         android:textSize="12sp" />
 
@@ -234,7 +234,7 @@
                         style="@style/App.InfoPanelHideButton"
                         android:layout_width="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:contentDescription="Ocultar ayuda de deudas" />
+                        android:contentDescription="@string/l_ocultar_ayuda_de_deudas" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -247,7 +247,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
-                android:text="💡 Cómo funciona · Mostrar ▾"
+                android:text="@string/l_como_funciona_mostrar"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -312,7 +312,7 @@
                         android:id="@+id/btnMassReminder"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Avisar"
+                        android:text="@string/l_avisar"
                         android:textAllCaps="false"
                         app:backgroundTint="@color/red_600"
                         app:cornerRadius="12dp"
@@ -330,7 +330,7 @@
 
                 <TextView
                     style="@style/CajaSectionTitle"
-                    android:text="ANTIGÜEDAD DE LO QUE TE DEBEN" />
+                    android:text="@string/l_antiguedad_de_lo_que_te_deben" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/CajaCard"
@@ -358,25 +358,25 @@
 
                         <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="14dp">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_green" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Hasta 30 días" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_hasta_30_dias" />
                             <TextView android:id="@+id/tvAge1" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_amber" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="31 a 60 días" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_31_a_60_dias" />
                             <TextView android:id="@+id/tvAge2" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_orange" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="61 a 90 días" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_61_a_90_dias" />
                             <TextView android:id="@+id/tvAge3" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_red" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Más de 90 días" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_mas_de_90_dias" />
                             <TextView android:id="@+id/tvAge4" style="@style/CajaRowValue" />
                         </LinearLayout>
 
@@ -407,14 +407,14 @@
                     style="@style/CajaSectionTitle"
                     android:layout_width="0dp"
                     android:layout_weight="1"
-                    android:text="CLIENTES" />
+                    android:text="@string/l_clientes" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSortDeudores"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Mayor deuda"
+                    android:text="@string/l_mayor_deuda"
                     android:textAllCaps="false"
                     android:textColor="@color/purple_600"
                     app:icon="@drawable/ic_sort_24"
@@ -427,7 +427,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:hint="Buscar por nombre o teléfono"
+                android:hint="@string/l_buscar_por_nombre_o_telefono"
                 app:boxBackgroundColor="@android:color/white"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
@@ -467,35 +467,35 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Deben" />
+                        android:text="@string/l_deben" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFilterOverdue"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vencidos" />
+                        android:text="@string/l_vencidos" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFilterSoon"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vencen pronto" />
+                        android:text="@string/l_vencen_pronto" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFilterNoDate"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sin fecha" />
+                        android:text="@string/l_sin_fecha" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFilterPaid"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pagados" />
+                        android:text="@string/l_pagados" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
@@ -533,7 +533,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="¡Nadie te debe!"
+                    android:text="@string/l_nadie_te_debe"
                     android:textColor="@color/slate_900"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -544,7 +544,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center"
-                    android:text="Cuando fíes a un cliente, anótalo con «Nuevo fiado»."
+                    android:text="@string/l_cuando_fies_a_un_cliente_anotalo"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -570,7 +570,7 @@
             android:layout_height="58dp"
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
-            android:text="Cobrar"
+            android:text="@string/l_cobrar"
             android:textColor="@color/emerald_700"
             android:textSize="15sp"
             android:textStyle="bold"
@@ -585,7 +585,7 @@
             android:layout_width="0dp"
             android:layout_height="58dp"
             android:layout_weight="1.4"
-            android:text="Nuevo fiado"
+            android:text="@string/l_nuevo_fiado"
             android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/purple_600"

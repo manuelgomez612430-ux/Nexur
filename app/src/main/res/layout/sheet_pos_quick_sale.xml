@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Venta sin registro"
+            android:text="@string/l_venta_sin_registro"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -79,7 +79,7 @@
                             android:id="@+id/tvQuickPhotoEmptyTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Producto sin foto"
+                            android:text="@string/l_producto_sin_foto"
                             android:textColor="@color/slate_800"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -87,7 +87,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Opcional · se guarda automáticamente"
+                            android:text="@string/l_opcional_se_guarda_automaticamente"
                             android:textColor="@color/slate_500"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -101,7 +101,7 @@
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:paddingHorizontal="12dp"
-                        android:text="Agregar foto"
+                        android:text="@string/l_agregar_foto"
                         android:textAllCaps="false"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
@@ -122,7 +122,7 @@
                         android:id="@+id/ivQuickSalePhoto"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="Foto del producto"
+                        android:contentDescription="@string/l_foto_del_producto"
                         android:scaleType="fitCenter" />
 
                     <LinearLayout
@@ -141,7 +141,7 @@
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:paddingHorizontal="10dp"
-                            android:text="Cambiar"
+                            android:text="@string/l_cambiar_3"
                             android:textAllCaps="false"
                             android:textColor="@color/slate_800"
                             android:textSize="11sp"
@@ -177,7 +177,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:hint="Nombre del producto (opcional)"
+            android:hint="@string/l_nombre_del_producto_opcional"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -221,7 +221,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="4dp"
-                    android:text="VENDIDOS ANTERIORMENTE"
+                    android:text="@string/l_vendidos_anteriormente"
                     android:textColor="@color/slate_500"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -250,7 +250,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Precio"
+                android:hint="@string/l_precio_2"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -282,7 +282,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="4dp"
                     android:letterSpacing="0.05"
-                    android:text="UNIDADES"
+                    android:text="@string/l_unidades"
                     android:textColor="@color/slate_500"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -367,7 +367,7 @@
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:enabled="false"
-                android:text="Al carrito"
+                android:text="@string/l_al_carrito"
                 android:textAllCaps="false"
                 android:textColor="@color/slate_900"
                 android:textSize="14sp"
@@ -382,7 +382,7 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1.3"
                 android:enabled="false"
-                android:text="Cobrar ahora"
+                android:text="@string/l_cobrar_ahora"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="15sp"

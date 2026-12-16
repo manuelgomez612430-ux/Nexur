@@ -40,7 +40,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Registrar Cuenta por Pagar"
+                        android:text="@string/l_registrar_cuenta_por_pagar"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
@@ -48,7 +48,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Controla tus deudas con proveedores, bancos o servicios."
+                        android:text="@string/l_controla_tus_deudas_con_proveedores_banc"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginTop="2dp" />
@@ -64,14 +64,14 @@
                     android:padding="6dp"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     app:tint="@color/slate_400"
-                    android:contentDescription="Cerrar" />
+                    android:contentDescription="@string/l_cerrar" />
             </LinearLayout>
 
             <!-- PLANTILLAS RÁPIDAS (1 TOQUE) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PAGOS FRECUENTES (1 TOQUE)"
+                android:text="@string/l_pagos_frecuentes_1_toque"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -96,7 +96,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="⚡ Luz"
+                        android:text="@string/l_luz"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -109,7 +109,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="💧 Agua"
+                        android:text="@string/l_agua"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -122,7 +122,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📶 Internet"
+                        android:text="@string/l_internet"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -135,7 +135,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📦 Proveedor"
+                        android:text="@string/l_proveedor"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -148,7 +148,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🏦 Préstamo"
+                        android:text="@string/l_prestamo"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -161,7 +161,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🏠 Alquiler"
+                        android:text="@string/l_alquiler"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -174,7 +174,7 @@
                         style="@style/Widget.Material3.Chip.Assist.Elevated"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="👷 Sueldos"
+                        android:text="@string/l_sueldos"
                         android:textSize="12sp"
                         app:chipCornerRadius="14dp"
                         app:chipBackgroundColor="@color/purple_50"
@@ -188,7 +188,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="¿CUÁNDO Y CÓMO SE PAGA?"
+                android:text="@string/l_cuando_y_como_se_paga"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -211,7 +211,7 @@
                     android:layout_width="0dp"
                     android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Una vez"
+                    android:text="@string/l_una_vez"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -220,7 +220,7 @@
                     android:layout_width="0dp"
                     android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Diario"
+                    android:text="@string/l_diario"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -229,7 +229,7 @@
                     android:layout_width="0dp"
                     android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Mensual"
+                    android:text="@string/l_mensual"
                     android:textSize="13sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -245,7 +245,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TIPO DE PAGO MENSUAL"
+                    android:text="@string/l_tipo_de_pago_mensual"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_600"
@@ -266,7 +266,7 @@
                         android:layout_width="0dp"
                         android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:text="👤 Persona / Banco"
+                        android:text="@string/l_persona_banco"
                         android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -275,7 +275,7 @@
                         android:layout_width="0dp"
                         android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:text="⚡ Servicio Fijo"
+                        android:text="@string/l_servicio_fijo"
                         android:textSize="12sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
@@ -286,7 +286,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="¿A quién se le debe? (Acreedor / Proveedor) *"
+                android:hint="@string/l_a_quien_se_le_debe_acreedor"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -312,7 +312,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Concepto (Ej: Préstamo, Luz, Mercancía) *"
+                android:hint="@string/l_concepto_ej_prestamo_luz_mercancia"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -346,7 +346,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Monto Total *"
+                    android:hint="@string/l_monto_total"
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxCornerRadiusBottomStart="16dp"
                     app:boxCornerRadiusTopEnd="16dp"
@@ -373,7 +373,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Monto Cuota"
+                    android:hint="@string/l_monto_cuota"
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxCornerRadiusBottomStart="16dp"
                     app:boxCornerRadiusTopEnd="16dp"
@@ -381,7 +381,7 @@
                     app:boxStrokeColor="@color/purple_700"
                     app:prefixText="S/ "
                     app:prefixTextColor="@color/purple_700"
-                    app:helperText="Opcional"
+                    app:helperText="@string/l_opcional"
                     android:layout_marginStart="6dp">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -401,7 +401,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
-                android:text="📅 Seleccionar fecha de pago"
+                android:text="@string/l_seleccionar_fecha_de_pago"
                 android:textSize="13.5sp"
                 android:textColor="@color/purple_700"
                 app:cornerRadius="16dp"
@@ -416,7 +416,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Día de cada mes a pagar (1 al 31)"
+                android:hint="@string/l_dia_de_cada_mes_a_pagar"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -451,7 +451,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:textColor="@color/slate_600"
                     android:textSize="14sp"
                     android:layout_marginEnd="8dp" />
@@ -461,7 +461,7 @@
                     style="@style/Widget.Material3.Button"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:text="Guardar Cuenta"
+                    android:text="@string/l_guardar_cuenta"
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     android:textStyle="bold"

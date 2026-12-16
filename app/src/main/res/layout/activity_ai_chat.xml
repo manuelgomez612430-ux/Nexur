@@ -87,7 +87,7 @@
                     android:id="@+id/tvHeaderAiTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nexi • Asesor IA"
+                    android:text="@string/l_nexi_asesor_ia"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -109,7 +109,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="En línea • Listo para ayudarte"
+                        android:text="@string/l_en_linea_listo_para_ayudarte"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -204,7 +204,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="¡Hola, soy Nexi! ✨"
+                    android:text="@string/l_hola_soy_nexi"
                     android:textColor="#1E1B4B"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -215,7 +215,7 @@
                     android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:maxWidth="320dp"
-                    android:text="Tu copiloto inteligente para Préstamos, Hotel y Tienda. Elige una pregunta sugerida o escribe tu consulta:"
+                    android:text="@string/l_tu_copiloto_inteligente_para_prestamos_h"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp"
                     android:lineSpacingExtra="2dp" />
@@ -261,7 +261,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="Cobranzas de hoy"
+                                android:text="@string/l_cobranzas_de_hoy"
                                 android:textColor="#065F46"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -269,7 +269,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="¿A quiénes cobro hoy?"
+                                android:text="@string/l_a_quienes_cobro_hoy"
                                 android:textColor="@color/slate_400"
                                 android:textSize="10sp"
                                 android:maxLines="1"
@@ -310,7 +310,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="Morosidad y mora"
+                                android:text="@string/l_morosidad_y_mora"
                                 android:textColor="#9A3412"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -318,7 +318,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Clientes con retraso"
+                                android:text="@string/l_clientes_con_retraso"
                                 android:textColor="@color/slate_400"
                                 android:textSize="10sp"
                                 android:maxLines="1"
@@ -367,7 +367,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="Rentabilidad y caja"
+                                android:text="@string/l_rentabilidad_y_caja"
                                 android:textColor="#0369A1"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -375,7 +375,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Ganancias acumuladas"
+                                android:text="@string/l_ganancias_acumuladas"
                                 android:textColor="@color/slate_400"
                                 android:textSize="10sp"
                                 android:maxLines="1"
@@ -416,7 +416,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:text="Consejos clave"
+                                android:text="@string/l_consejos_clave"
                                 android:textColor="#6D28D9"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -424,7 +424,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Mejorar recaudación"
+                                android:text="@string/l_mejorar_recaudacion"
                                 android:textColor="@color/slate_400"
                                 android:textSize="10sp"
                                 android:maxLines="1"
@@ -472,7 +472,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginEnd="8dp"
-                    android:text="📲 Enviar WhatsApp de Cobranza"
+                    android:text="@string/l_enviar_whatsapp_de_cobranza"
                     android:textColor="#7C3AED"
                     app:backgroundTint="#F5F3FF"
                     app:strokeWidth="1dp"
@@ -488,7 +488,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginEnd="8dp"
-                    android:text="➕ Nuevo Préstamo"
+                    android:text="@string/l_nuevo_prestamo"
                     android:textColor="#059669"
                     app:backgroundTint="#ECFDF5"
                     app:strokeWidth="1dp"
@@ -503,7 +503,7 @@
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
-                    android:text="💸 Registrar Gasto"
+                    android:text="@string/l_registrar_gasto"
                     android:textColor="#E11D48"
                     app:backgroundTint="#FFF1F2"
                     app:strokeWidth="1dp"
@@ -541,7 +541,7 @@
                     android:layout_height="wrap_content"
                     android:minHeight="44dp"
                     android:background="@android:color/transparent"
-                    android:hint="Pregúntale a Nexi..."
+                    android:hint="@string/l_preguntale_a_nexi"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="4"
                     android:paddingHorizontal="16dp"

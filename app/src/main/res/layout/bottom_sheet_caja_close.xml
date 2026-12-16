@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cerrar caja"
+            android:text="@string/l_cerrar_caja"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Cuenta el efectivo del cajón. Yape, Plin y tarjeta no se cuentan aquí."
+            android:text="@string/l_cuenta_el_efectivo_del_cajon_yape"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
 
@@ -43,7 +43,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Billetes y monedas" />
+                android:text="@string/l_billetes_y_monedas" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnModeTotal"
@@ -51,7 +51,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Solo el total" />
+                android:text="@string/l_solo_el_total" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <LinearLayout
@@ -67,7 +67,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:hint="Total de efectivo contado"
+            android:hint="@string/l_total_de_efectivo_contado"
             android:visibility="gone"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
@@ -103,12 +103,12 @@
                 android:padding="16dp">
 
                 <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="0dp">
-                    <TextView style="@style/CajaRowLabel" android:text="Contado" />
+                    <TextView style="@style/CajaRowLabel" android:text="@string/l_contado" />
                     <TextView android:id="@+id/tvCloseCounted" style="@style/CajaRowValue" android:textSize="16sp" />
                 </LinearLayout>
 
                 <LinearLayout style="@style/FilaCajaResumen">
-                    <TextView style="@style/CajaRowLabel" android:text="Debía haber" />
+                    <TextView style="@style/CajaRowLabel" android:text="@string/l_debia_haber" />
                     <TextView android:id="@+id/tvCloseExpected" style="@style/CajaRowValue" />
                 </LinearLayout>
 
@@ -122,7 +122,7 @@
                     <TextView
                         android:id="@+id/tvCloseStatus"
                         style="@style/CajaRowLabel"
-                        android:text="Diferencia"
+                        android:text="@string/l_diferencia"
                         android:textStyle="bold" />
                     <TextView
                         android:id="@+id/tvCloseDiff"
@@ -138,7 +138,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Dejas en caja para el próximo turno (opcional)"
+            android:hint="@string/l_dejas_en_caja_para_el_proximo"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -159,7 +159,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Nota del cierre (opcional)"
+            android:hint="@string/l_nota_del_cierre_opcional"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
@@ -179,7 +179,7 @@
             android:layout_width="match_parent"
             android:layout_height="58dp"
             android:layout_marginTop="18dp"
-            android:text="Confirmar cierre"
+            android:text="@string/l_confirmar_cierre"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/slate_900"

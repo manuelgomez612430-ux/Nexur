@@ -30,7 +30,7 @@
                 android:id="@+id/tvRoleTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cobranza"
+                android:text="@string/l_cobranza"
                 android:textColor="@color/slate_900"
                 android:textSize="15.5sp"
                 android:textStyle="bold" />
@@ -51,7 +51,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="1 permiso"
+                    android:text="@string/l_1_permiso"
                     android:textColor="@color/slate_600"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -83,7 +83,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Rol seleccionado"
+                    android:contentDescription="@string/l_rol_seleccionado"
                     android:src="@drawable/ic_check_circle_24"
                     android:visibility="gone"
                     app:tint="@color/purple_600" />

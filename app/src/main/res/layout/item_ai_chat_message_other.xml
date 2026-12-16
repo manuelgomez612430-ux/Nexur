@@ -61,7 +61,7 @@
                 android:id="@+id/tvAiSenderName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nexi • Asesor IA ✨"
+                android:text="@string/l_nexi_asesor_ia_2"
                 android:textColor="#7C3AED"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -71,7 +71,7 @@
                 android:id="@+id/tvMessageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mensaje recibido de Nexi"
+                android:text="@string/l_mensaje_recibido_de_nexi"
                 android:textColor="#1E293B"
                 android:textSize="14sp"
                 android:lineSpacingExtra="2dp" />
@@ -82,7 +82,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="📲 Enviar por WhatsApp"
+                android:text="@string/l_enviar_por_whatsapp_2"
                 android:textSize="11sp"
                 android:visibility="gone"
                 app:cornerRadius="10dp" />

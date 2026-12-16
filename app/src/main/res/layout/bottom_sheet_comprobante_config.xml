@@ -24,7 +24,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Configurar Comprobantes"
+            android:text="@string/l_configurar_comprobantes"
             android:textColor="?attr/colorOnSurface"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -33,7 +33,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Personaliza los datos del emisor y pie de página para tu Nota de Venta PDF (Boleta y Factura: próximamente)."
+            android:text="@string/l_personaliza_los_datos_del_emisor_y"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
@@ -42,7 +42,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:hint="Razón Social / Nombre comercial">
+            android:hint="@string/l_razon_social_nombre_comercial">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etConfigRazonSocial"
@@ -57,7 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="RUC / ID Fiscal">
+            android:hint="@string/l_ruc_id_fiscal">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etConfigRuc"
@@ -73,7 +73,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Dirección del local">
+            android:hint="@string/l_direccion_del_local">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etConfigDireccion"
@@ -88,7 +88,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Teléfono del local">
+            android:hint="@string/l_telefono_del_local">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etConfigTelefono"
@@ -113,7 +113,7 @@
                 android:layout_weight="1"
                 android:alpha="0.55"
                 android:enabled="false"
-                android:hint="Serie Boleta (Próximamente)">
+                android:hint="@string/l_serie_boleta_proximamente">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etConfigSerieBoleta"
@@ -133,7 +133,7 @@
                 android:layout_weight="1"
                 android:alpha="0.55"
                 android:enabled="false"
-                android:hint="Serie Factura (Próximamente)">
+                android:hint="@string/l_serie_factura_proximamente">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etConfigSerieFactura"
@@ -151,7 +151,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Mensaje de pie de página">
+            android:hint="@string/l_mensaje_de_pie_de_pagina">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etConfigFooter"
@@ -168,7 +168,7 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="16dp"
-            android:text="👁️ Ver simulación"
+            android:text="@string/l_ver_simulacion"
             android:textAllCaps="false"
             android:textStyle="bold"
             app:cornerRadius="14dp" />
@@ -185,7 +185,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textAllCaps="false" />
 
             <com.google.android.material.button.MaterialButton
@@ -193,7 +193,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:layout_marginStart="8dp"
-                android:text="Guardar"
+                android:text="@string/l_guardar"
                 android:textAllCaps="false"
                 android:textStyle="bold"
                 app:cornerRadius="14dp" />

@@ -108,7 +108,7 @@
                             android:id="@+id/tvCurrentLocation"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Perú"
+                            android:text="@string/l_peru"
                             android:textSize="13sp"
                             android:fontFamily="sans-serif-medium"
                             android:textColor="@color/white"
@@ -271,7 +271,7 @@
                             android:layout_weight="1"
                             android:gravity="center"
                             android:background="@drawable/bg_marketplace_chip_active"
-                            android:text="🇵🇪 Nacional"
+                            android:text="@string/l_nacional_2"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="@color/white"
@@ -286,7 +286,7 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="🌍 Global"
+                            android:text="@string/l_global"
                             android:textSize="12sp"
                             android:textColor="@color/slate_600"
                             android:maxLines="1"
@@ -427,7 +427,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Ordenar ▾"
+                            android:text="@string/l_ordenar"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp" />
 
@@ -443,7 +443,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Precio ▾"
+                            android:text="@string/l_precio_3"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp" />
 
@@ -459,7 +459,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Entrega ▾"
+                            android:text="@string/l_entrega_2"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp" />
 
@@ -475,7 +475,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Categoría ▾"
+                            android:text="@string/l_categoria_4"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp" />
 
@@ -491,7 +491,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Verificados ✓"
+                            android:text="@string/l_verificados"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp" />
 
@@ -506,7 +506,7 @@
                             android:maxLines="1"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="7dp"
-                            android:text="Limpiar"
+                            android:text="@string/l_limpiar"
                             android:textColor="@color/red_600"
                             android:textSize="12.5sp"
                             android:visibility="gone" />
@@ -536,7 +536,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="16dp"
                         android:paddingVertical="13dp"
-                        android:text="Ver todos los resultados"
+                        android:text="@string/l_ver_todos_los_resultados"
                         android:textColor="@color/purple_700"
                         android:textSize="13.5sp"
                         android:textStyle="bold"
@@ -572,7 +572,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="⭐ Destacados"
+                        android:text="@string/l_destacados"
                         android:textColor="@color/slate_900"
                         android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
@@ -584,7 +584,7 @@
                         android:minHeight="32dp"
                         android:gravity="center_vertical"
                         android:paddingHorizontal="4dp"
-                        android:text="Ver todos"
+                        android:text="@string/l_ver_todos"
                         android:textColor="@color/purple_700"
                         android:fontFamily="sans-serif-medium"
                         android:textSize="12sp"

@@ -28,7 +28,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginEnd="16dp"
-                android:text="PUBLICAR"
+                android:text="@string/l_publicar"
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -47,7 +47,7 @@
                 android:id="@+id/txtToolbarTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Configuración de Negocio Virtual"
+                android:text="@string/l_configuracion_de_negocio_virtual"
                 android:textColor="@color/white"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -57,7 +57,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:alpha="0.85"
-                android:text="Configura los detalles de tu negocio y mantenlos siempre al día. Cuando tu perfil esté listo, publícalo en el Mercado GoMezMart para conectar con más clientes y potenciar tu crecimiento."
+                android:text="@string/l_configura_los_detalles_de_tu_negocio"
                 android:textColor="@color/white"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
@@ -124,7 +124,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="PANEL DE CONFIGURACIÓN PÚBLICA"
+                android:text="@string/l_panel_de_configuracion_publica"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -152,7 +152,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="16dp"
-                        android:text="IDENTIDAD COMERCIAL"
+                        android:text="@string/l_identidad_comercial"
                         android:textColor="@color/slate_400"
                         android:textSize="10sp"
                         android:textStyle="bold"
@@ -163,7 +163,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:hint="Nombre de tu Negocio"
+                        android:hint="@string/l_nombre_de_tu_negocio"
                         app:startIconDrawable="@android:drawable/ic_menu_manage">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -177,7 +177,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Cuéntanos sobre tu negocio"
+                        android:hint="@string/l_cuentanos_sobre_tu_negocio"
                         app:startIconDrawable="@android:drawable/ic_menu_edit">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -213,7 +213,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="16dp"
-                        android:text="CONTACTO PÚBLICO"
+                        android:text="@string/l_contacto_publico"
                         android:textColor="@color/slate_400"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -223,7 +223,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:hint="RUC / DNI (Público)"
+                        android:hint="@string/l_ruc_dni_publico"
                         app:startIconDrawable="@android:drawable/ic_menu_agenda">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -238,7 +238,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:hint="Dirección de tu establecimiento"
+                        android:hint="@string/l_direccion_de_tu_establecimiento"
                         app:startIconDrawable="@android:drawable/ic_menu_directions">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -252,7 +252,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Tu número de WhatsApp"
+                        android:hint="@string/l_tu_numero_de_whatsapp"
                         app:startIconDrawable="@android:drawable/ic_menu_call">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -287,7 +287,7 @@
                         android:id="@+id/switchPublishStore"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="ACTIVAR TIENDA ONLINE"
+                        android:text="@string/l_activar_tienda_online"
                         android:textColor="@color/vibrant_purple"
                         android:textStyle="bold" />
 
@@ -296,7 +296,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:alpha="0.7"
-                        android:text="Activa tu vitrina para que tus servicios y habitaciones sean visibles para todos los usuarios de la red GoMezMart."
+                        android:text="@string/l_activa_tu_vitrina_para_que_tus"
                         android:textColor="@color/slate_900"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -309,7 +309,7 @@
                 android:layout_marginStart="32dp"
                 android:layout_marginTop="32dp"
                 android:layout_marginBottom="12dp"
-                android:text="DATOS PRIVADOS"
+                android:text="@string/l_datos_privados"
                 android:textColor="@color/slate_400"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -335,7 +335,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:hint="Nombre del Propietario">
+                        android:hint="@string/l_nombre_del_propietario">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOwnerName"
@@ -348,7 +348,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:hint="DNI del Propietario">
+                        android:hint="@string/l_dni_del_propietario">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOwnerDni"
@@ -367,7 +367,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:hint="Moneda">
+                            android:hint="@string/l_moneda">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etCurrencySymbol"
@@ -382,7 +382,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:hint="PIN de seguridad">
+                            android:hint="@string/l_pin_de_seguridad">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etSecurityPin"
@@ -398,7 +398,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="24dp"
-                        android:text="IR AL MERCADO GOMEZMART"
+                        android:text="@string/l_ir_al_mercado_gomezmart"
                         android:textColor="@color/white"
                         android:textStyle="bold"
                         app:backgroundTint="@color/sky_600"

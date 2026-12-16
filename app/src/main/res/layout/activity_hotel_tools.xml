@@ -14,7 +14,7 @@
             android:id="@+id/toolbarTools"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Inventario de Herramientas"
+            app:title="@string/l_inventario_de_herramientas"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -47,7 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Inventario de Activos Vacío"
+            android:text="@string/l_inventario_de_activos_vacio"
             android:textColor="@color/slate_800"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -56,7 +56,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Registra toallas, sábanas, herramientas o equipos de tu hotel para llevar el control de su vida útil y recibir alertas preventivas."
+            android:text="@string/l_registra_toallas_sabanas_herramientas_o"
             android:textAlignment="center"
             android:textColor="@color/slate_500"
             android:textSize="14sp" />
@@ -67,7 +67,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Registrar Primer Activo"
+            android:text="@string/l_registrar_primer_activo"
             app:backgroundTint="@color/purple_600"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add"
@@ -80,7 +80,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:text="Registrar Herramienta"
+        android:text="@string/l_registrar_herramienta"
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"

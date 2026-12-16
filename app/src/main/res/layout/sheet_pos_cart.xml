@@ -31,7 +31,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Carrito actual"
+            android:text="@string/l_carrito_actual"
             android:textColor="@color/slate_900"
             android:textSize="19sp"
             android:textStyle="bold" />
@@ -56,7 +56,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
-            android:text="Vaciar"
+            android:text="@string/l_vaciar"
             android:textColor="@color/red_600"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -66,7 +66,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
-        android:text="Toca el número de cantidad para escribir un valor exacto."
+        android:text="@string/l_toca_el_numero_de_cantidad_para"
         android:textColor="@color/slate_500"
         android:textSize="12sp" />
 
@@ -100,7 +100,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TOTAL"
+                android:text="@string/l_total_3"
                 android:textColor="@color/slate_500"
                 android:textSize="10sp"
                 android:textStyle="bold"
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="50dp"
             android:paddingHorizontal="24dp"
-            android:text="Cobrar"
+            android:text="@string/l_cobrar"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="15sp"

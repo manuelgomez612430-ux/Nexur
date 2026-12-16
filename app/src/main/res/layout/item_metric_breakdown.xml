@@ -24,7 +24,7 @@
             android:id="@+id/tvRowTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Capital prestado"
+            android:text="@string/l_capital_prestado_2"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:text="Dinero que está en la calle"
+            android:text="@string/l_dinero_que_esta_en_la_calle"
             android:textSize="11sp"
             android:textColor="@color/slate_500" />
     </LinearLayout>

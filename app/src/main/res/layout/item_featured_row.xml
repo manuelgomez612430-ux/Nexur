@@ -45,7 +45,7 @@
                 android:background="@drawable/bg_pill_featured"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="2dp"
-                android:text="★ Destacado"
+                android:text="@string/l_destacado"
                 android:textColor="@color/white"
                 android:textSize="10sp"
                 android:textStyle="bold"

@@ -18,7 +18,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_800"
-            app:title="Ajustes de la App"
+            app:title="@string/l_ajustes_de_la_app"
             app:titleCentered="true" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CONFIGURACIÓN GENERAL"
+                android:text="@string/l_configuracion_general"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -74,7 +74,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🔔  Todas las Notificaciones"
+                                android:text="@string/l_todas_las_notificaciones"
                                 android:textSize="16sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/purple_800" />
@@ -82,7 +82,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Activar o desactivar todas las alertas de la app"
+                                android:text="@string/l_activar_o_desactivar_todas_las_alertas"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_600"
                                 android:layout_marginTop="4dp" />
@@ -104,7 +104,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SONIDOS"
+                android:text="@string/l_sonidos"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -142,7 +142,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🔊  Sonidos de la app"
+                                android:text="@string/l_sonidos_de_la_app"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_800" />
@@ -150,7 +150,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Ventas, cobros, escaneos, pedidos y celebraciones. No suenan con el teléfono en silencio o vibración."
+                                android:text="@string/l_ventas_cobros_escaneos_pedidos_y_celebra"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_500"
                                 android:layout_marginTop="2dp" />
@@ -182,7 +182,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🎵  Tono de cada aviso"
+                            android:text="@string/l_tono_de_cada_aviso"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_800" />
@@ -190,7 +190,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cada tipo de aviso tiene su propio sonido GoMezMart. Toca para cambiarlo o silenciarlo en Android."
+                            android:text="@string/l_cada_tipo_de_aviso_tiene_su"
                             android:textSize="12sp"
                             android:textColor="@color/purple_600"
                             android:layout_marginTop="2dp" />
@@ -203,7 +203,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="NOTIFICACIONES POR CATEGORÍA"
+                android:text="@string/l_notificaciones_por_categoria"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -243,7 +243,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📦  Pedidos y Envíos"
+                                android:text="@string/l_pedidos_y_envios"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_800" />
@@ -251,7 +251,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Estado de tus compras, reservas y entregas"
+                                android:text="@string/l_estado_de_tus_compras_reservas_y"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_500"
                                 android:layout_marginTop="2dp" />
@@ -287,7 +287,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="💬  Mensajes y Chats"
+                                android:text="@string/l_mensajes_y_chats"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_800" />
@@ -295,7 +295,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Nuevos mensajes de vendedores y clientes"
+                                android:text="@string/l_nuevos_mensajes_de_vendedores_y_clientes"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_500"
                                 android:layout_marginTop="2dp" />
@@ -331,7 +331,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🏷️  Ofertas y Promociones"
+                                android:text="@string/l_ofertas_y_promociones"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_800" />
@@ -339,7 +339,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Descuentos, novedades y productos destacados"
+                                android:text="@string/l_descuentos_novedades_y_productos_destaca"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_500"
                                 android:layout_marginTop="2dp" />
@@ -375,7 +375,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📢  Avisos del Sistema"
+                                android:text="@string/l_avisos_del_sistema"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_800" />
@@ -383,7 +383,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Comunicados sobre tu cuenta e información relevante"
+                                android:text="@string/l_comunicados_sobre_tu_cuenta_e_informacio"
                                 android:textSize="12sp"
                                 android:textColor="@color/slate_500"
                                 android:layout_marginTop="2dp" />
@@ -403,7 +403,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:text="Tus preferencias se guardan automáticamente."
+                android:text="@string/l_tus_preferencias_se_guardan_automaticame"
                 android:textAlignment="center"
                 android:textColor="@color/slate_400"
                 android:textSize="12sp" />

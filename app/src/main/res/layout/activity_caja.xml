@@ -30,7 +30,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:clickable="true"
-                android:contentDescription="Volver"
+                android:contentDescription="@string/l_volver"
                 android:focusable="true"
                 app:cardBackgroundColor="#26FFFFFF"
                 app:cardCornerRadius="20dp"
@@ -56,7 +56,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Estado de sincronización"
+                android:contentDescription="@string/l_estado_de_sincronizacion"
                 android:src="@android:drawable/stat_notify_sync"
                 app:tint="@android:color/white" />
 
@@ -65,7 +65,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Historial de cierres"
+                android:contentDescription="@string/l_historial_de_cierres"
                 android:src="@drawable/ic_pos_history_24"
                 app:tint="@android:color/white" />
 
@@ -74,7 +74,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Ayuda"
+                android:contentDescription="@string/l_ayuda"
                 android:src="@drawable/ic_help_outline_24"
                 app:tint="@android:color/white" />
         </LinearLayout>
@@ -90,7 +90,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Control de caja"
+                android:text="@string/l_control_de_caja"
                 android:textColor="@android:color/white"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -102,7 +102,7 @@
                 android:background="@drawable/bg_caja_status_pill"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="5dp"
-                android:text="● Cerrada"
+                android:text="@string/l_cerrada"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -113,7 +113,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Abre un turno para empezar a controlar tu efectivo"
+            android:text="@string/l_abre_un_turno_para_empezar_a"
             android:textColor="#D8CCF5"
             android:textSize="13sp" />
 
@@ -124,7 +124,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:letterSpacing="0.08"
-            android:text="EFECTIVO QUE DEBE HABER EN CAJA"
+            android:text="@string/l_efectivo_que_debe_haber_en_caja"
             android:textColor="#C4B5FD"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -157,7 +157,7 @@
                 <TextView
                     android:id="@+id/tvHeroStat1Label"
                     style="@style/CajaHeroStatLabel"
-                    android:text="Ventas" />
+                    android:text="@string/l_ventas" />
             </LinearLayout>
 
             <LinearLayout
@@ -170,7 +170,7 @@
                 <TextView
                     android:id="@+id/tvHeroStat2Label"
                     style="@style/CajaHeroStatLabel"
-                    android:text="Tickets" />
+                    android:text="@string/l_tickets" />
             </LinearLayout>
 
             <LinearLayout style="@style/CajaHeroStat">
@@ -181,7 +181,7 @@
                 <TextView
                     android:id="@+id/tvHeroStat3Label"
                     style="@style/CajaHeroStatLabel"
-                    android:text="Turno" />
+                    android:text="@string/l_turno" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -228,7 +228,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:lineSpacingExtra="2dp"
-                        android:text="💡 Abre la caja con el sencillo que tienes. Durante el día anota cada entrada o salida de efectivo y, al cerrar, cuenta billetes y monedas: te diremos si sobra o falta."
+                        android:text="@string/l_abre_la_caja_con_el_sencillo"
                         android:textColor="@android:color/white"
                         android:textSize="12sp" />
 
@@ -237,7 +237,7 @@
                         style="@style/App.InfoPanelHideButton"
                         android:layout_width="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:contentDescription="Ocultar ayuda de la caja" />
+                        android:contentDescription="@string/l_ocultar_ayuda_de_la_caja" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -250,7 +250,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
-                android:text="💡 Cómo funciona · Mostrar ▾"
+                android:text="@string/l_como_funciona_mostrar"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -277,7 +277,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Abrir turno"
+                            android:text="@string/l_abrir_turno"
                             android:textColor="@color/slate_900"
                             android:textSize="18sp"
                             android:textStyle="bold" />
@@ -286,7 +286,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="¿Con cuánto efectivo empiezas? Es el sencillo para dar vuelto."
+                            android:text="@string/l_con_cuanto_efectivo_empiezas_es_el"
                             android:textColor="@color/slate_500"
                             android:textSize="13sp" />
 
@@ -296,7 +296,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
-                            android:hint="Base inicial"
+                            android:hint="@string/l_base_inicial"
                             app:boxCornerRadiusBottomEnd="14dp"
                             app:boxCornerRadiusBottomStart="14dp"
                             app:boxCornerRadiusTopEnd="14dp"
@@ -334,7 +334,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="58dp"
                             android:layout_marginTop="14dp"
-                            android:text="Abrir caja"
+                            android:text="@string/l_abrir_caja"
                             android:textSize="16sp"
                             android:textStyle="bold"
                             app:backgroundTint="@color/purple_600"
@@ -356,14 +356,14 @@
                         style="@style/CajaSectionTitle"
                         android:layout_width="0dp"
                         android:layout_weight="1"
-                        android:text="CIERRES RECIENTES" />
+                        android:text="@string/l_cierres_recientes" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnVerHistorialCaja"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ver todo"
+                        android:text="@string/l_ver_todo"
                         android:textColor="@color/purple_600" />
                 </LinearLayout>
 
@@ -380,7 +380,7 @@
                     android:background="@drawable/bg_caja_empty"
                     android:gravity="center"
                     android:padding="18dp"
-                    android:text="Aún no tienes cierres. Cuando cierres tu primer turno lo verás aquí."
+                    android:text="@string/l_aun_no_tienes_cierres_cuando_cierres"
                     android:textColor="@color/slate_500"
                     android:textSize="13sp"
                     android:visibility="gone" />
@@ -409,7 +409,7 @@
 
                         <LinearLayout style="@style/CajaActionInner">
                             <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_green" android:text="+" />
-                            <TextView style="@style/CajaActionLabel" android:text="Ingreso" android:textColor="@color/emerald_700" />
+                            <TextView style="@style/CajaActionLabel" android:text="@string/l_ingreso" android:textColor="@color/emerald_700" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
@@ -422,7 +422,7 @@
 
                         <LinearLayout style="@style/CajaActionInner">
                             <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_red" android:text="−" />
-                            <TextView style="@style/CajaActionLabel" android:text="Egreso" android:textColor="@color/red_700" />
+                            <TextView style="@style/CajaActionLabel" android:text="@string/l_egreso" android:textColor="@color/red_700" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
@@ -434,7 +434,7 @@
 
                         <LinearLayout style="@style/CajaActionInner">
                             <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_purple" android:text="↗" />
-                            <TextView style="@style/CajaActionLabel" android:text="Retiro" android:textColor="@color/purple_700" />
+                            <TextView style="@style/CajaActionLabel" android:text="@string/l_retiro" android:textColor="@color/purple_700" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
@@ -443,7 +443,7 @@
                 <TextView
                     style="@style/CajaSectionTitle"
                     android:layout_marginTop="22dp"
-                    android:text="EFECTIVO EN EL CAJÓN" />
+                    android:text="@string/l_efectivo_en_el_cajon" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/CajaCard"
@@ -460,27 +460,27 @@
                         android:paddingBottom="14dp">
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView style="@style/CajaRowLabel" android:text="Base inicial" />
+                            <TextView style="@style/CajaRowLabel" android:text="@string/l_base_inicial" />
                             <TextView android:id="@+id/tvCajaBase" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView style="@style/CajaRowLabel" android:text="Ventas en efectivo" />
+                            <TextView style="@style/CajaRowLabel" android:text="@string/l_ventas_en_efectivo" />
                             <TextView android:id="@+id/tvCajaVentasEfectivo" style="@style/CajaRowValue" android:textColor="@color/emerald_600" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView style="@style/CajaRowLabel" android:text="Ingresos manuales" />
+                            <TextView style="@style/CajaRowLabel" android:text="@string/l_ingresos_manuales" />
                             <TextView android:id="@+id/tvCajaIngresos" style="@style/CajaRowValue" android:textColor="@color/emerald_600" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView android:id="@+id/tvCajaGastosLabel" style="@style/CajaRowLabel" android:text="Gastos pagados" />
+                            <TextView android:id="@+id/tvCajaGastosLabel" style="@style/CajaRowLabel" android:text="@string/l_gastos_pagados" />
                             <TextView android:id="@+id/tvCajaGastos" style="@style/CajaRowValue" android:textColor="@color/red_600" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView style="@style/CajaRowLabel" android:text="Egresos y retiros" />
+                            <TextView style="@style/CajaRowLabel" android:text="@string/l_egresos_y_retiros" />
                             <TextView android:id="@+id/tvCajaEgresos" style="@style/CajaRowValue" android:textColor="@color/red_600" />
                         </LinearLayout>
 
@@ -493,7 +493,7 @@
                         <LinearLayout style="@style/FilaCajaResumen">
                             <TextView
                                 style="@style/CajaRowLabel"
-                                android:text="Debe haber en caja"
+                                android:text="@string/l_debe_haber_en_caja"
                                 android:textColor="@color/slate_900"
                                 android:textStyle="bold" />
                             <TextView
@@ -509,7 +509,7 @@
                 <TextView
                     style="@style/CajaSectionTitle"
                     android:layout_marginTop="22dp"
-                    android:text="VENTAS DEL TURNO" />
+                    android:text="@string/l_ventas_del_turno" />
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/CajaCard"
@@ -543,7 +543,7 @@
                                 android:id="@+id/tvVentasTickets"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 tickets"
+                                android:text="@string/l_0_tickets"
                                 android:textColor="@color/slate_500"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -565,19 +565,19 @@
 
                         <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="14dp">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_green" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Efectivo" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_efectivo" />
                             <TextView android:id="@+id/tvCajaEfectivoMetodo" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_purple" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Yape / Plin / Transferencia" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_yape_plin_transferencia" />
                             <TextView android:id="@+id/tvCajaDigital" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_sky" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Tarjeta (POS)" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_tarjeta_pos" />
                             <TextView android:id="@+id/tvCajaTarjeta" style="@style/CajaRowValue" />
                         </LinearLayout>
 
@@ -586,7 +586,7 @@
                             style="@style/FilaCajaResumen"
                             android:visibility="gone">
                             <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_slate" />
-                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Otros métodos" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="@string/l_otros_metodos" />
                             <TextView android:id="@+id/tvCajaOtros" style="@style/CajaRowValue" />
                         </LinearLayout>
 
@@ -597,7 +597,7 @@
                             android:layout_marginTop="12dp"
                             android:background="@drawable/bg_caja_empty"
                             android:padding="10dp"
-                            android:text="Solo las ventas en efectivo entran al cajón. Yape, Plin y tarjeta revísalos en tu app o banco."
+                            android:text="@string/l_solo_las_ventas_en_efectivo_entran"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -616,14 +616,14 @@
                         style="@style/CajaSectionTitle"
                         android:layout_width="0dp"
                         android:layout_weight="1"
-                        android:text="MOVIMIENTOS DEL TURNO" />
+                        android:text="@string/l_movimientos_del_turno" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnShareParcial"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Compartir"
+                        android:text="@string/l_compartir"
                         android:textColor="@color/purple_600"
                         app:icon="@drawable/ic_share_24"
                         app:iconTint="@color/purple_600" />
@@ -652,7 +652,7 @@
                             style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Ver todos"
+                            android:text="@string/l_ver_todos"
                             android:textColor="@color/purple_600"
                             android:visibility="gone" />
                     </LinearLayout>
@@ -663,7 +663,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:text="Mantén presionado un ingreso, egreso o retiro para anularlo."
+                    android:text="@string/l_manten_presionado_un_ingreso_egreso_o"
                     android:textColor="@color/slate_400"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -687,7 +687,7 @@
             android:id="@+id/btnCerrarCaja"
             android:layout_width="match_parent"
             android:layout_height="58dp"
-            android:text="Contar y cerrar caja"
+            android:text="@string/l_contar_y_cerrar_caja"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/slate_900"

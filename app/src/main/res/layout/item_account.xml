@@ -40,7 +40,7 @@
                 android:id="@+id/tvAccountName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Yape BCP"
+                android:text="@string/l_yape_bcp"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -49,7 +49,7 @@
                 android:id="@+id/tvAccountBank"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="BCP • *4589"
+                android:text="@string/l_bcp_4589"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="2dp" />
@@ -58,7 +58,7 @@
                 android:id="@+id/tvAccountOrigin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="💼 Presupuesto"
+                android:text="@string/l_presupuesto_2"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:paddingHorizontal="8dp"
@@ -87,7 +87,7 @@
                 android:id="@+id/tvAccountType"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Billetera"
+                android:text="@string/l_billetera"
                 android:textSize="11sp"
                 android:textColor="@color/slate_500"
                 android:layout_marginTop="2dp" />

@@ -41,7 +41,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Eliminar negocio"
+                    android:contentDescription="@string/l_eliminar_negocio"
                     android:src="@drawable/ic_delete_outline_24"
                     app:tint="@color/red_600" />
             </com.google.android.material.card.MaterialCardView>
@@ -63,7 +63,7 @@
                         android:id="@+id/tvDeleteSheetTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Eliminar negocio"
+                        android:text="@string/l_eliminar_negocio"
                         android:textColor="@color/slate_900"
                         android:textSize="18.5sp"
                         android:textStyle="bold" />
@@ -84,7 +84,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="7dp"
                             android:paddingVertical="2dp"
-                            android:text="Irreversible"
+                            android:text="@string/l_irreversible"
                             android:textColor="@color/red_600"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -98,7 +98,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="ManuCredit · Préstamos"
+                    android:text="@string/l_manucredit_prestamos"
                     android:textColor="@color/slate_500"
                     android:textSize="12.5sp" />
             </LinearLayout>
@@ -108,7 +108,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Cerrar"
+                android:contentDescription="@string/l_cerrar"
                 android:padding="8dp"
                 android:src="@drawable/ic_close_rounded_24"
                 app:tint="@color/slate_500" />
@@ -155,7 +155,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Se borrará en la nube y en este teléfono"
+                            android:text="@string/l_se_borrara_en_la_nube_y"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -166,7 +166,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:lineSpacingExtra="2dp"
-                            android:text="Clientes, préstamos, pagos, configuración y colaboradores de este sistema."
+                            android:text="@string/l_clientes_prestamos_pagos_configuracion_y"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -202,7 +202,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Se conserva intacto"
+                            android:text="@string/l_se_conserva_intacto"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -212,7 +212,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:lineSpacingExtra="2dp"
-                            android:text="Tu cuenta, tus chats personales y tus otros negocios."
+                            android:text="@string/l_tu_cuenta_tus_chats_personales_y"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -249,7 +249,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Perfil público"
+                            android:text="@string/l_perfil_publico"
                             android:textColor="@color/slate_900"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -260,7 +260,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:lineSpacingExtra="2dp"
-                            android:text="Sin cambios, porque este negocio estaba en borrador privado."
+                            android:text="@string/l_sin_cambios_porque_este_negocio_estaba"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -301,7 +301,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="¿Solo quieres liberar espacio?"
+                        android:text="@string/l_solo_quieres_liberar_espacio"
                         android:textColor="@color/purple_800"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -310,7 +310,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Desinstala el módulo sin borrar tu negocio"
+                        android:text="@string/l_desinstala_el_modulo_sin_borrar_tu"
                         android:textColor="@color/purple_700"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -319,7 +319,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Desinstalar ›"
+                    android:text="@string/l_desinstalar"
                     android:textColor="@color/purple_700"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
@@ -333,7 +333,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:checked="true"
-            android:text="También desinstalar el módulo de este teléfono"
+            android:text="@string/l_tambien_desinstalar_el_modulo_de_este"
             android:textColor="@color/slate_700"
             android:textSize="13sp"
             android:visibility="gone" />
@@ -349,7 +349,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Escribe ELIMINAR para confirmar"
+                android:text="@string/l_escribe_eliminar_para_confirmar"
                 android:textColor="@color/red_700"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -374,7 +374,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
-                    android:hint="ELIMINAR"
+                    android:hint="@string/l_eliminar_2"
                     android:imeOptions="actionDone"
                     android:inputType="textCapCharacters|textNoSuggestions"
                     android:letterSpacing="0.1"
@@ -401,7 +401,7 @@
                 android:layout_height="50dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:text="Cancelar"
+                android:text="@string/l_cancelar"
                 android:textColor="@color/slate_700"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -415,7 +415,7 @@
                 android:layout_height="50dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1.45"
-                android:text="Eliminar negocio"
+                android:text="@string/l_eliminar_negocio"
                 android:textColor="@color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"

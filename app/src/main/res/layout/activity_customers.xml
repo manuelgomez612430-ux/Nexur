@@ -24,7 +24,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 app:tint="@android:color/white"
-                android:contentDescription="Volver" />
+                android:contentDescription="@string/l_volver" />
             <ImageButton
                 android:id="@+id/btnHelpCustomers"
                 android:layout_width="40dp"
@@ -33,14 +33,14 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_help"
                 app:tint="@android:color/white"
-                android:contentDescription="Ayuda" />
+                android:contentDescription="@string/l_ayuda" />
         </RelativeLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Directorio de Clientes"
+            android:text="@string/l_directorio_de_clientes"
             android:textColor="@android:color/white"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -63,6 +63,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:tint="@android:color/white"
         app:backgroundTint="?attr/colorPrimary"
-        android:contentDescription="Añadir Cliente" />
+        android:contentDescription="@string/l_anadir_cliente" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

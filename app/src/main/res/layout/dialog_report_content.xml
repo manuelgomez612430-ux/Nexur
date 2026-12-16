@@ -27,7 +27,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Reportar tienda 🚩"
+            android:text="@string/l_reportar_tienda_2"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Tu denuncia es confidencial y ayuda a mantener GoMezMart seguro."
+            android:text="@string/l_tu_denuncia_es_confidencial_y_ayuda"
             android:textColor="@color/slate_500"
             android:textSize="13sp" />
 
@@ -48,7 +48,7 @@
             android:layout_gravity="start"
             android:layout_marginTop="20dp"
             android:letterSpacing="0.08"
-            android:text="MOTIVO DEL REPORTE"
+            android:text="@string/l_motivo_del_reporte"
             android:textColor="@color/slate_400"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -68,7 +68,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Detalles adicionales (opcional)"
+            android:hint="@string/l_detalles_adicionales_opcional"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
@@ -92,7 +92,7 @@
                 android:id="@+id/btnSubmitModerationReport"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
-                android:text="Enviar denuncia 🚩"
+                android:text="@string/l_enviar_denuncia"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="14.5sp"
@@ -115,7 +115,7 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="6dp"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textAllCaps="false"
             android:textColor="@color/slate_400" />
 

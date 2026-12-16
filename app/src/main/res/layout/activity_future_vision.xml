@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="?attr/actionBarSize"
-            app:title="Visión y Sostenibilidad"
+            app:title="@string/l_vision_y_sostenibilidad"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert"
             app:navigationIconTint="@color/slate_900" />
@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mi Misión 🛡️"
+                android:text="@string/l_mi_mision"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_800" />
@@ -46,7 +46,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="GoMezMart tiene una misión clara: ser tu aliado tecnológico. No buscamos ser solo una app, sino una herramienta potente, intuitiva y accesible que te dé el control total de tu negocio sin complicaciones técnicas, creciendo junto a ti."
+                android:text="@string/l_gomezmart_tiene_una_mision_clara_ser"
                 android:textSize="15sp"
                 android:textColor="@color/slate_700"
                 android:lineSpacingExtra="4dp" />
@@ -79,7 +79,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="Promesa GoMezMart: Nunca permitiré anuncios en el sistema. Tu enfoque debe estar en tu negocio, no en publicidad molesta."
+                        android:text="@string/l_promesa_gomezmart_nunca_permitire_anunci"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/emerald_700" />
@@ -91,7 +91,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:text="Seguridad y Confianza 💎"
+                android:text="@string/l_seguridad_y_confianza"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -100,7 +100,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Entiendo que tu información es lo más valioso. Por eso, GoMezMart es un sistema 100% seguro y blindado. Aunque como todo software puede tener pequeños errores en los que trabajo incansablemente para corregir, mi compromiso es ofrecerte una infraestructura robusta y estable de primera calidad.\n\nMantener este nivel de seguridad y estar a la vanguardia tecnológica requiere una inversión constante de tiempo y recursos, los cuales hoy asumo personalmente."
+                android:text="@string/l_entiendo_que_tu_informacion_es_lo"
                 android:textSize="15sp"
                 android:textColor="@color/slate_600"
                 android:lineSpacingExtra="4dp" />
@@ -110,7 +110,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="¿Por qué donar? 🤝"
+                android:text="@string/l_por_que_donar"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900" />
@@ -119,7 +119,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Las donaciones son el motor que permite que GoMezMart siga siendo gratuito en su gran mayoría. Tu aporte ayuda a cubrir los costos de servidores y compensa el tiempo dedicado a crear nuevas funciones de alta calidad que otros bloquean tras pagos excesivos.\n\nEs un incentivo para que este proyecto siga vivo, se mantenga actualizado frente a la competencia y siempre esté a tu servicio."
+                android:text="@string/l_las_donaciones_son_el_motor_que"
                 android:textSize="15sp"
                 android:textColor="@color/slate_600"
                 android:lineSpacingExtra="4dp" />
@@ -128,7 +128,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Cada granito de arena cuenta. Tu aporte voluntario me motiva a seguir construyendo la mejor herramienta para tu negocio. ❤️"
+                android:text="@string/l_cada_granito_de_arena_cuenta_tu"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textAlignment="center"

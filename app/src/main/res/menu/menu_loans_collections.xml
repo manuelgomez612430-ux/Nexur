@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_export_daily"
-        android:title="Reporte del Día (PDF)"
+        android:title="@string/l_reporte_del_dia_pdf"
         android:icon="@android:drawable/ic_menu_save"
         app:showAsAction="ifRoom" />
 </menu>

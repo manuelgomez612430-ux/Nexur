@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="Mis Ubicaciones"
+                android:text="@string/l_mis_ubicaciones"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -64,7 +64,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Guarda tus direcciones para realizar pedidos más rápido en el Mercado."
+                android:text="@string/l_guarda_tus_direcciones_para_realizar_ped"
                 android:textColor="@color/slate_500"
                 android:textSize="14sp"
                 android:layout_marginBottom="24dp" />
@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
                 android:layout_marginTop="16dp"
-                android:text="➕ AGREGAR NUEVA UBICACIÓN"
+                android:text="@string/l_agregar_nueva_ubicacion"
                 android:textStyle="bold"
                 app:cornerRadius="16dp" />
 

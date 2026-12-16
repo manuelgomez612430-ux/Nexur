@@ -19,7 +19,7 @@
                 android:id="@+id/toolbarLoansExpenses"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Mis Gastos"
+                app:title="@string/l_mis_gastos"
                 app:titleTextColor="?attr/colorOnSurface"
                 app:navigationIcon="@android:drawable/ic_menu_revert"
                 app:navigationIconTint="?attr/colorOnSurface" />
@@ -91,7 +91,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TOTAL GASTADO"
+                            android:text="@string/l_total_gastado"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="#B0FFFFFF"
@@ -112,7 +112,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HISTORIAL DE SALIDAS"
+                android:text="@string/l_historial_de_salidas"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp"
@@ -139,7 +139,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center"
         android:layout_marginBottom="24dp"
-        android:text="Registrar Gasto"
+        android:text="@string/l_registrar_gasto_2"
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"

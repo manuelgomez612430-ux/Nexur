@@ -26,7 +26,7 @@
                 android:id="@+id/tvGuestName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Huésped"
+                android:text="@string/l_nombre_del_huesped"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:text="Nacional"
+                android:text="@string/l_nacional"
                 android:textSize="10sp"
                 app:chipMinHeight="24dp" />
         </RelativeLayout>
@@ -50,7 +50,7 @@
             android:id="@+id/tvGuestDoc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="DNI: 12345678"
+            android:text="@string/l_dni_12345678"
             android:textSize="13sp"
             android:textColor="@color/slate_500" />
 
@@ -76,7 +76,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HABITACIÓN"
+                    android:text="@string/l_habitacion_2"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -84,7 +84,7 @@
                     android:id="@+id/tvRoomNumber"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Piso 1 - Hab 101"
+                    android:text="@string/l_piso_1_hab_101"
                     android:textSize="13sp"
                     android:textColor="@color/slate_800" />
             </LinearLayout>
@@ -98,7 +98,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ESTANCIA"
+                    android:text="@string/l_estancia"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -106,7 +106,7 @@
                     android:id="@+id/tvStayDuration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2 Noches"
+                    android:text="@string/l_2_noches"
                     android:textSize="13sp"
                     android:textColor="@color/slate_800" />
             </LinearLayout>
@@ -121,7 +121,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PROCEDENCIA"
+                    android:text="@string/l_procedencia_2"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -129,7 +129,7 @@
                     android:id="@+id/tvOrigin"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lima, Perú"
+                    android:text="@string/l_lima_peru"
                     android:textSize="13sp"
                     android:textColor="@color/slate_800" />
             </LinearLayout>
@@ -144,7 +144,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CONSUMO EXTRA"
+                    android:text="@string/l_consumo_extra"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -173,7 +173,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PAGO TOTAL"
+                android:text="@string/l_pago_total"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_600"

@@ -14,7 +14,7 @@
             android:id="@+id/toolbarBookingRequest"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Reservar Habitación"
+            app:title="@string/l_reservar_habitacion"
             app:navigationIcon="@android:drawable/ic_menu_revert" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -47,7 +47,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ESTÁS RESERVANDO"
+                        android:text="@string/l_estas_reservando"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="#B0FFFFFF"
@@ -56,7 +56,7 @@
                         android:id="@+id/tvBookingRoomName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Habitación 101"
+                        android:text="@string/l_habitacion_101"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         android:textColor="@color/white" />
@@ -64,7 +64,7 @@
                         android:id="@+id/tvBookingRoomPrice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="S/ 50.00 la noche"
+                        android:text="@string/l_s_50_00_la_noche"
                         android:textSize="14sp"
                         android:textColor="#E0FFFFFF"
                         android:layout_marginTop="4dp" />
@@ -88,7 +88,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="TUS DATOS"
+                        android:text="@string/l_tus_datos"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
@@ -98,7 +98,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nombres y Apellidos"
+                        android:hint="@string/l_nombres_y_apellidos"
                         android:layout_marginBottom="12dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingName"
@@ -111,7 +111,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="DNI / Documento"
+                        android:hint="@string/l_dni_documento"
                         android:layout_marginBottom="12dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingDoc"
@@ -124,7 +124,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Número de Celular"
+                        android:hint="@string/l_numero_de_celular"
                         android:layout_marginBottom="12dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingPhone"
@@ -136,7 +136,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="NACIONALIDAD"
+                        android:text="@string/l_nacionalidad"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
@@ -155,21 +155,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Nacional" />
+                            android:text="@string/l_nacional" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnBookingForeigner"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Extranjero" />
+                            android:text="@string/l_extranjero" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="¿De dónde viene / llega?"
+                        android:hint="@string/l_de_donde_viene_llega"
                         android:layout_marginTop="12dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingOrigin"
@@ -198,7 +198,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="DETALLES DE RESERVA"
+                        android:text="@string/l_detalles_de_reserva"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
@@ -208,7 +208,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Noches de Estadía"
+                        android:hint="@string/l_noches_de_estadia"
                         android:layout_marginBottom="12dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingStay"
@@ -221,7 +221,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Fecha de Reserva"
+                        android:hint="@string/l_fecha_de_reserva"
                         app:startIconDrawable="@android:drawable/ic_menu_my_calendar">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBookingDate"
@@ -238,7 +238,7 @@
                 android:id="@+id/btnSubmitBooking"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
-                android:text="ENVIAR SOLICITUD DE RESERVA"
+                android:text="@string/l_enviar_solicitud_de_reserva"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:backgroundTint="@color/purple_600" />
@@ -249,7 +249,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="12dp"
-                android:text="CONSULTAR / HABLAR CON EL HOTEL 💬"
+                android:text="@string/l_consultar_hablar_con_el_hotel"
                 android:textColor="@color/purple_700"
                 android:textSize="13sp"
                 android:textStyle="bold"

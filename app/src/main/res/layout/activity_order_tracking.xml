@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="Seguimiento en Vivo"
+                android:text="@string/l_seguimiento_en_vivo"
                 android:textColor="@color/slate_900"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -82,7 +82,7 @@
                         android:id="@+id/tvTrackingStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="EL PEDIDO ESTÁ EN RUTA"
+                        android:text="@string/l_el_pedido_esta_en_ruta"
                         android:textColor="@color/purple_600"
                         android:textSize="18sp"
                         android:textStyle="bold"
@@ -93,7 +93,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Tienda: Comercial Gómez"
+                        android:text="@string/l_tienda_comercial_gomez"
                         android:textColor="@color/slate_600"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -135,7 +135,7 @@
                             android:id="@+id/tvCancelledTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="PEDIDO CANCELADO"
+                            android:text="@string/l_pedido_cancelado"
                             android:textColor="@color/red_600"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -145,7 +145,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Lo sentimos, el negocio ha tenido que rechazar o cancelar tu solicitud."
+                            android:text="@string/l_lo_sentimos_el_negocio_ha_tenido"
                             android:textColor="@color/red_600"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -186,7 +186,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="Pedido realizado"
+                        android:text="@string/l_pedido_realizado"
                         android:textColor="@color/slate_400"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -217,7 +217,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="Preparando tu pedido"
+                        android:text="@string/l_preparando_tu_pedido"
                         android:textColor="@color/slate_400"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -248,7 +248,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="¡Pedido en camino! 🛵"
+                        android:text="@string/l_pedido_en_camino"
                         android:textColor="@color/slate_400"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -274,7 +274,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="Entregado ✅"
+                        android:text="@string/l_entregado"
                         android:textColor="@color/slate_400"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -320,7 +320,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:layout_marginTop="32dp"
-                android:text="Contactar con la Tienda 💬"
+                android:text="@string/l_contactar_con_la_tienda"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:backgroundTint="@color/purple_600" />

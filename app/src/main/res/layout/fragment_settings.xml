@@ -18,7 +18,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Configuración"
+            android:text="@string/l_configuracion"
             android:textSize="28sp"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"
@@ -27,7 +27,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Gestiona tu cuenta y preferencias"
+            android:text="@string/l_gestiona_tu_cuenta_y_preferencias"
             android:textSize="14sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="24dp" />
@@ -82,7 +82,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="Nombre de Usuario"
+                    android:text="@string/l_nombre_de_usuario"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="correo@ejemplo.com"
+                    android:text="@string/l_correo_ejemplo_com"
                     android:textColor="@color/slate_500"
                     android:textSize="14sp" />
 
@@ -121,7 +121,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:gravity="center"
-                        android:text="ADMINISTRADOR"
+                        android:text="@string/l_administrador"
                         android:textColor="@color/purple_600"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -139,7 +139,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="MI NEGOCIO"
+            android:text="@string/l_mi_negocio"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/slate_400"
@@ -189,7 +189,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ajustes de Cuenta"
+                            android:text="@string/l_ajustes_de_cuenta"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -197,7 +197,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Seguridad y eliminación de cuenta"
+                            android:text="@string/l_seguridad_y_eliminacion_de_cuenta"
                             android:textSize="12sp"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -243,7 +243,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Copia de seguridad de chats"
+                            android:text="@string/l_copia_de_seguridad_de_chats_2"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -251,7 +251,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Respaldo en la nube cifrado según tu plan"
+                            android:text="@string/l_respaldo_en_la_nube_cifrado_segun"
                             android:textSize="12sp"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -269,7 +269,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AYUDA Y SOPORTE"
+            android:text="@string/l_ayuda_y_soporte"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/slate_400"
@@ -317,7 +317,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Guía de Inicio"
+                            android:text="@string/l_guia_de_inicio"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -325,7 +325,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Repetir el tour interactivo"
+                            android:text="@string/l_repetir_el_tour_interactivo"
                             android:textSize="12sp"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -367,7 +367,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Acceso anticipado"
+                            android:text="@string/l_acceso_anticipado"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
@@ -375,7 +375,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Buscar actualizaciones"
+                            android:text="@string/l_buscar_actualizaciones"
                             android:textSize="12sp"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>

@@ -36,7 +36,7 @@
                     android:id="@+id/tvToolName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Nombre Herramienta"
+                    android:text="@string/l_nombre_herramienta"
                     android:textStyle="bold"
                     android:textSize="16sp"
                     android:textColor="@color/slate_900" />
@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:text="ACTIVO"
+                android:text="@string/l_activo"
                 android:textSize="10sp"
                 app:chipMinHeight="24dp"
                 app:chipBackgroundColor="@color/emerald_50"
@@ -58,7 +58,7 @@
             android:id="@+id/tvToolCode"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="CÓDIGO: #T001"
+            android:text="@string/l_codigo_t001"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/purple_600" />
@@ -83,7 +83,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TIEMPO DE USO"
+                    android:text="@string/l_tiempo_de_uso"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -91,7 +91,7 @@
                     android:id="@+id/tvUsageTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2 Meses"
+                    android:text="@string/l_2_meses"
                     android:textSize="13sp"
                     android:textColor="@color/slate_800" />
             </LinearLayout>
@@ -105,7 +105,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="VIDA ÚTIL RESTANTE"
+                    android:text="@string/l_vida_util_restante"
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_400" />
@@ -113,7 +113,7 @@
                     android:id="@+id/tvRemainingTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="4 Meses"
+                    android:text="@string/l_4_meses"
                     android:textSize="13sp"
                     android:textColor="@color/emerald_600" />
             </LinearLayout>
@@ -131,7 +131,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Dar de baja"
+                android:text="@string/l_dar_de_baja"
                 android:textSize="12sp"
                 android:textColor="@color/slate_400" />
 
@@ -141,7 +141,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Renovar"
+                android:text="@string/l_renovar"
                 android:textSize="12sp"
                 app:cornerRadius="12dp"
                 app:backgroundTint="@color/sky_600"

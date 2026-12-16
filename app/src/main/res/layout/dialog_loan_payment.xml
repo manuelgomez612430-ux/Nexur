@@ -15,7 +15,7 @@
         android:id="@+id/tvDialogTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Registrar Cobro"
+        android:text="@string/l_registrar_cobro"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />
@@ -24,7 +24,7 @@
         android:id="@+id/tvDialogClientName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cliente: Manuel"
+        android:text="@string/l_cliente_manuel"
         android:textSize="14sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_marginTop="4dp" />
@@ -49,7 +49,7 @@
                 android:id="@+id/tvDialogInstallmentInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CUOTA #1"
+                android:text="@string/l_cuota_1"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorPrimary"
@@ -59,7 +59,7 @@
                 android:id="@+id/tvDialogAmountDue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Saldo pendiente: S/ 115.00"
+                android:text="@string/l_saldo_pendiente_s_115_00"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface"
@@ -69,7 +69,7 @@
                 android:id="@+id/tvDialogLateFee"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⚠️ Mora por atraso: S/ 0.00"
+                android:text="@string/l_mora_por_atraso_s_0_00"
                 android:textSize="12sp"
                 android:textColor="@color/red_600"
                 android:layout_marginTop="4dp"
@@ -80,7 +80,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Monto a recibir hoy:"
+        android:text="@string/l_monto_a_recibir_hoy"
         android:textSize="12sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurfaceVariant"
@@ -113,7 +113,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cuenta o banco donde ingresa el dinero:"
+        android:text="@string/l_cuenta_o_banco_donde_ingresa_el"
         android:textSize="12sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurfaceVariant"
@@ -136,7 +136,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Comprobante o captura del pago (Opcional):"
+        android:text="@string/l_comprobante_o_captura_del_pago_opcional"
         android:textSize="12sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurfaceVariant"
@@ -155,7 +155,7 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="48dp"
-            android:text="📷 Adjuntar Comprobante"
+            android:text="@string/l_adjuntar_comprobante"
             android:textSize="12sp"
             app:cornerRadius="12dp" />
 
@@ -190,7 +190,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
@@ -198,7 +198,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Registrar Cobro"
+            android:text="@string/l_registrar_cobro"
             app:cornerRadius="12dp"
             app:backgroundTint="?attr/colorPrimary" />
     </LinearLayout>

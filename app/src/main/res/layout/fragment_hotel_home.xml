@@ -49,7 +49,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:background="@drawable/bg_login_glass_pill"
-                    android:contentDescription="Menú lateral"
+                    android:contentDescription="@string/l_menu_lateral"
                     android:padding="9dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_menu_rounded_24"
@@ -68,7 +68,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Viernes, 3 de Septiembre"
+                        android:text="@string/l_viernes_3_de_septiembre"
                         android:textColor="#E9D5FF"
                         android:textSize="11sp" />
 
@@ -78,7 +78,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="¡Hola, Recepción!"
+                        android:text="@string/l_hola_recepcion"
                         android:textColor="@color/white"
                         android:textSize="17sp"
                         android:textStyle="bold"
@@ -134,7 +134,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:letterSpacing="0.06"
-                            android:text="ESTADO DE OCUPACIÓN"
+                            android:text="@string/l_estado_de_ocupacion"
                             android:textColor="@color/slate_500"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -146,7 +146,7 @@
                             android:background="@drawable/bg_occupancy_badge"
                             android:paddingHorizontal="9dp"
                             android:paddingVertical="3dp"
-                            android:text="0% Ocupado"
+                            android:text="@string/l_0_ocupado"
                             android:textColor="@color/purple_700"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -200,7 +200,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Ocupadas"
+                                android:text="@string/l_ocupadas"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -237,7 +237,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Libres"
+                                android:text="@string/l_libres"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -274,7 +274,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Reservas"
+                                android:text="@string/l_reservas"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -311,7 +311,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Limpiar"
+                                android:text="@string/l_limpiar"
                                 android:textColor="@color/slate_500"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -367,7 +367,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Hospedar"
+                                android:contentDescription="@string/l_hospedar"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_checkin" />
 
@@ -377,7 +377,7 @@
                                 android:layout_marginTop="4dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Hospedar"
+                                android:text="@string/l_hospedar"
                                 android:textColor="@color/slate_900"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -414,7 +414,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Salida"
+                                android:contentDescription="@string/l_salida"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_checkout" />
 
@@ -424,7 +424,7 @@
                                 android:layout_marginTop="4dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Salida"
+                                android:text="@string/l_salida"
                                 android:textColor="@color/slate_900"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -461,7 +461,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Limpieza"
+                                android:contentDescription="@string/l_limpieza_2"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_clean" />
 
@@ -472,7 +472,7 @@
                                 android:layout_marginTop="4dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Limpieza"
+                                android:text="@string/l_limpieza_2"
                                 android:textColor="@color/slate_900"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -513,7 +513,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:letterSpacing="0.06"
-                                android:text="HOY"
+                                android:text="@string/l_hoy"
                                 android:textColor="@color/sky_700"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
@@ -522,7 +522,7 @@
                                 android:id="@+id/btnHideHotelHoy"
                                 style="@style/App.InfoPanelHideButton"
                                 android:layout_width="wrap_content"
-                                android:contentDescription="Ocultar el panel Hoy"
+                                android:contentDescription="@string/l_ocultar_el_panel_hoy"
                                 android:textColor="@color/sky_700"
                                 app:backgroundTint="#14000000"
                                 app:iconTint="@color/sky_700"
@@ -655,7 +655,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Mapa del Hotel"
+                                android:text="@string/l_mapa_del_hotel"
                                 android:textColor="@color/white"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
@@ -667,7 +667,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Cargando disponibilidad..."
+                                android:text="@string/l_cargando_disponibilidad"
                                 android:textColor="#EDE9FE"
                                 android:textSize="12sp" />
 
@@ -678,7 +678,7 @@
                                 android:background="@drawable/bg_gm_hero_pill_glass"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="3dp"
-                                android:text="Explorar pisos ➔"
+                                android:text="@string/l_explorar_pisos"
                                 android:textColor="@color/white"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
@@ -688,7 +688,7 @@
                             android:id="@+id/frameMapHeroArt"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
-                            android:contentDescription="Mapa del Hotel"
+                            android:contentDescription="@string/l_mapa_del_hotel"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_gm3d_hotel_map"
                             app:layout_constraintBottom_toBottomOf="parent"
@@ -712,7 +712,7 @@
                         android:ellipsize="end"
                         android:letterSpacing="0.06"
                         android:maxLines="1"
-                        android:text="OPERACIÓN"
+                        android:text="@string/l_operacion"
                         android:textColor="@color/slate_500"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
@@ -727,7 +727,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="30dp"
                         android:layout_marginEnd="6dp"
-                        android:contentDescription="Créditos IA del Estudio de fotos"
+                        android:contentDescription="@string/l_creditos_ia_del_estudio_de_fotos"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:maxLines="1"
@@ -735,7 +735,7 @@
                         android:minHeight="0dp"
                         android:paddingHorizontal="9dp"
                         android:paddingVertical="0dp"
-                        android:text="✨ Créditos IA"
+                        android:text="@string/l_creditos_ia"
                         android:textColor="@color/amber_700"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
@@ -762,7 +762,7 @@
                         android:minHeight="0dp"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="0dp"
-                        android:text="⭐ Plan Profesional"
+                        android:text="@string/l_plan_profesional"
                         android:textColor="@color/purple_700"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
@@ -823,7 +823,7 @@
                                     android:letterSpacing="0.04"
                                     android:paddingHorizontal="7dp"
                                     android:paddingVertical="2dp"
-                                    android:text="EN VIVO"
+                                    android:text="@string/l_en_vivo"
                                     android:textColor="@color/sky_700"
                                     android:textSize="9sp"
                                     android:textStyle="bold" />
@@ -834,7 +834,7 @@
                                     android:layout_height="42dp"
                                     android:layout_centerHorizontal="true"
                                     android:layout_marginTop="14dp"
-                                    android:contentDescription="Reservas"
+                                    android:contentDescription="@string/l_reservas"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_gm3d_reservations" />
 
@@ -860,7 +860,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Reservas"
+                                android:text="@string/l_reservas"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -869,7 +869,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Ver solicitudes ➔"
+                                android:text="@string/l_ver_solicitudes"
                                 android:textColor="@color/sky_700"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -914,7 +914,7 @@
                                     android:letterSpacing="0.04"
                                     android:paddingHorizontal="7dp"
                                     android:paddingVertical="2dp"
-                                    android:text="TIENDA"
+                                    android:text="@string/l_tienda_2"
                                     android:textColor="@color/emerald_700"
                                     android:textSize="9sp"
                                     android:textStyle="bold" />
@@ -924,7 +924,7 @@
                                     android:layout_height="42dp"
                                     android:layout_centerHorizontal="true"
                                     android:layout_marginTop="14dp"
-                                    android:contentDescription="Tienda y extras"
+                                    android:contentDescription="@string/l_tienda_y_extras"
                                     android:scaleType="fitCenter"
                                     android:src="@drawable/ic_gm3d_minibar" />
                             </RelativeLayout>
@@ -940,7 +940,7 @@
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Tienda / Extras"
+                                android:text="@string/l_tienda_extras"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -956,7 +956,7 @@
                                 android:minHeight="0dp"
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="0dp"
-                                android:text="Vender QR"
+                                android:text="@string/l_vender_qr"
                                 android:textColor="@color/white"
                                 android:textSize="11sp"
                                 android:textStyle="bold"
@@ -1005,7 +1005,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Averías"
+                                android:contentDescription="@string/l_averias"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_issues" />
 
@@ -1016,7 +1016,7 @@
                                 android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Averías"
+                                android:text="@string/l_averias"
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -1055,7 +1055,7 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Clientes"
+                                android:contentDescription="@string/l_clientes_2"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_guests" />
 
@@ -1066,7 +1066,7 @@
                                 android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Clientes"
+                                android:text="@string/l_clientes_2"
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -1089,7 +1089,7 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="10dp"
                     android:letterSpacing="0.06"
-                    android:text="HERRAMIENTAS Y EQUIPO"
+                    android:text="@string/l_herramientas_y_equipo"
                     android:textColor="@color/slate_500"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -1150,7 +1150,7 @@
                                     <ImageView
                                         android:layout_width="32dp"
                                         android:layout_height="32dp"
-                                        android:contentDescription="Cuentas"
+                                        android:contentDescription="@string/l_cuentas"
                                         android:scaleType="fitCenter"
                                         android:src="@drawable/ic_gm3d_accounts" />
 
@@ -1160,7 +1160,7 @@
                                         android:layout_marginTop="5dp"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Cuentas"
+                                        android:text="@string/l_cuentas"
                                         android:textColor="@color/slate_900"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -1191,7 +1191,7 @@
                                     <ImageView
                                         android:layout_width="32dp"
                                         android:layout_height="32dp"
-                                        android:contentDescription="Herramientas"
+                                        android:contentDescription="@string/l_herramientas_2"
                                         android:scaleType="fitCenter"
                                         android:src="@drawable/ic_gm3d_tools" />
 
@@ -1201,7 +1201,7 @@
                                         android:layout_marginTop="5dp"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Herramientas"
+                                        android:text="@string/l_herramientas_2"
                                         android:textColor="@color/slate_900"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -1241,7 +1241,7 @@
                                     <ImageView
                                         android:layout_width="32dp"
                                         android:layout_height="32dp"
-                                        android:contentDescription="Gastos"
+                                        android:contentDescription="@string/l_gastos"
                                         android:scaleType="fitCenter"
                                         android:src="@drawable/ic_gm3d_expenses" />
 
@@ -1251,7 +1251,7 @@
                                         android:layout_marginTop="5dp"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Gastos"
+                                        android:text="@string/l_gastos"
                                         android:textColor="@color/slate_900"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -1287,7 +1287,7 @@
                                             android:id="@+id/tvIconTeam"
                                             android:layout_width="32dp"
                                             android:layout_height="32dp"
-                                            android:contentDescription="Colaboradores"
+                                            android:contentDescription="@string/l_colaboradores"
                                             android:scaleType="fitCenter"
                                             android:src="@drawable/ic_gm3d_team" />
 
@@ -1308,7 +1308,7 @@
                                         android:layout_marginTop="5dp"
                                         android:ellipsize="end"
                                         android:maxLines="1"
-                                        android:text="Equipo"
+                                        android:text="@string/l_equipo"
                                         android:textColor="@color/slate_900"
                                         android:textSize="11.5sp"
                                         android:textStyle="bold" />
@@ -1344,7 +1344,7 @@
                             android:id="@+id/ivMarketHeroLogo"
                             android:layout_width="44dp"
                             android:layout_height="44dp"
-                            android:contentDescription="Mi página virtual"
+                            android:contentDescription="@string/l_mi_pagina_virtual"
                             android:scaleType="fitCenter"
                             android:src="@drawable/logo_editor_negocio_virtual"
                             app:layout_constraintBottom_toBottomOf="parent"
@@ -1369,7 +1369,7 @@
                                 android:ellipsize="end"
                                 android:letterSpacing="0.06"
                                 android:maxLines="1"
-                                android:text="MERCADO Y PÁGINA WEB"
+                                android:text="@string/l_mercado_y_pagina_web"
                                 android:textColor="@color/purple_700"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
@@ -1381,7 +1381,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Subir negocio al mercado"
+                                android:text="@string/l_subir_negocio_al_mercado"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -1393,7 +1393,7 @@
                                 android:layout_marginTop="1dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Catálogo en línea y reservas"
+                                android:text="@string/l_catalogo_en_linea_y_reservas"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11.5sp" />
 
@@ -1404,7 +1404,7 @@
                                 android:layout_marginTop="6dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Crear mi página ➔"
+                                android:text="@string/l_crear_mi_pagina"
                                 android:textColor="@color/purple_700"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />

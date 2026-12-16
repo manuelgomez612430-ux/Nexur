@@ -42,7 +42,7 @@
                     android:layout_gravity="top|end"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
-                    android:contentDescription="Cerrar"
+                    android:contentDescription="@string/l_cerrar"
                     android:focusable="true"
                     android:gravity="center"
                     android:text="✕"
@@ -72,7 +72,7 @@
                             android:letterSpacing="0.03"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="5dp"
-                            android:text="🚀 Nueva actualización"
+                            android:text="@string/l_nueva_actualizacion"
                             android:textColor="@color/purple_700"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -91,7 +91,7 @@
                             android:layout_width="102dp"
                             android:layout_height="102dp"
                             android:layout_gravity="center"
-                            android:contentDescription="Nexi te avisa de una actualización disponible" />
+                            android:contentDescription="@string/l_nexi_te_avisa_de_una_actualizacion" />
                     </FrameLayout>
 
                     <TextView
@@ -100,7 +100,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:gravity="center"
-                        android:text="¡Nueva versión disponible!"
+                        android:text="@string/l_nueva_version_disponible"
                         android:textColor="@color/slate_900"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -121,7 +121,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="Actualiza GoMezMart en Google Play para disfrutar las últimas mejoras, funciones y sincronización en tiempo real."
+                    android:text="@string/l_actualiza_gomezmart_en_google_play_para"
                     android:textColor="@color/slate_600"
                     android:textSize="13.5sp" />
 
@@ -130,7 +130,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="20dp"
-                    android:text="Actualizar ahora en Play Store"
+                    android:text="@string/l_actualizar_ahora_en_play_store"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14.5sp"
@@ -144,7 +144,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
                     android:layout_marginTop="6dp"
-                    android:text="Más tarde"
+                    android:text="@string/l_mas_tarde"
                     android:textAllCaps="false"
                     android:textColor="@color/slate_500"
                     android:textSize="13.5sp"

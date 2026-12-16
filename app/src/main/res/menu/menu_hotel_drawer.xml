@@ -5,81 +5,81 @@
         <item
             android:id="@+id/menu_account_settings"
             android:icon="@drawable/ic_person_profile"
-            android:title="Ajustes de Cuenta" />
+            android:title="@string/l_ajustes_de_cuenta" />
     </group>
 
-    <item android:title="Gestión de Huéspedes">
+    <item android:title="@string/l_gestion_de_huespedes">
         <menu>
             <item
                 android:id="@+id/menu_hotel_guests"
                 android:icon="@android:drawable/ic_menu_my_calendar"
-                android:title="Registro de Clientes" />
+                android:title="@string/l_registro_de_clientes" />
             <item
                 android:id="@+id/menu_hotel_bookings"
                 android:icon="@android:drawable/ic_menu_today"
-                android:title="Control de Reservas" />
+                android:title="@string/l_control_de_reservas" />
             <item
                 android:id="@+id/menu_hotel_payments"
                 android:icon="@android:drawable/ic_menu_save"
-                android:title="Cuentas por Pagar" />
+                android:title="@string/l_cuentas_por_pagar" />
             <item
                 android:id="@+id/menu_hotel_expenses"
                 android:icon="@drawable/ic_exp_receipt"
-                android:title="Control de Gastos" />
+                android:title="@string/l_control_de_gastos" />
             <item
                 android:id="@+id/menu_manage_orders"
                 android:icon="@android:drawable/ic_menu_send"
-                android:title="Pedidos de Restaurante / Room Service" />
+                android:title="@string/l_pedidos_de_restaurante_room_service" />
         </menu>
     </item>
 
-    <item android:title="Infraestructura">
+    <item android:title="@string/l_infraestructura">
         <menu>
             <item
                 android:id="@+id/menu_hotel_rooms_graph"
                 android:icon="@android:drawable/ic_menu_sort_by_size"
-                android:title="Disponibilidad Gráfica" />
+                android:title="@string/l_disponibilidad_grafica" />
             <item
                 android:id="@+id/menu_hotel_maintenance"
                 android:icon="@android:drawable/ic_menu_manage"
-                android:title="Fallas y Mantenimiento" />
+                android:title="@string/l_fallas_y_mantenimiento" />
             <item
                 android:id="@+id/menu_hotel_tools"
                 android:icon="@android:drawable/ic_menu_agenda"
-                android:title="Inventario de Herramientas" />
+                android:title="@string/l_inventario_de_herramientas" />
         </menu>
     </item>
 
-    <item android:title="Sistema">
+    <item android:title="@string/l_sistema">
         <menu>
             <item
                 android:id="@+id/menu_toggle_hotel_nexi"
                 android:icon="@drawable/ic_nexi_avatar"
-                android:title="Asistente Nexi en Pantalla" />
+                android:title="@string/l_asistente_nexi_en_pantalla" />
             <item
                 android:id="@+id/menu_team"
                 android:icon="@drawable/ic_exp_people"
-                android:title="Mi equipo" />
+                android:title="@string/l_mi_equipo" />
             <item
                 android:id="@+id/menu_join_team"
                 android:icon="@drawable/ic_exp_people"
-                android:title="Unirme a un equipo" />
+                android:title="@string/l_unirme_a_un_equipo" />
             <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"
-                android:title="Sistemas y Módulos Descargados" />
+                android:title="@string/l_sistemas_y_modulos_descargados" />
             <item
                 android:id="@+id/menu_report_error"
                 android:icon="@android:drawable/ic_dialog_alert"
-                android:title="Reportar un problema" />
+                android:title="@string/l_reportar_un_problema" />
             <item
                 android:id="@+id/menu_changelog"
                 android:icon="@android:drawable/ic_menu_agenda"
-                android:title="Registro de Cambios" />
+                android:title="@string/l_registro_de_cambios" />
             <item
                 android:id="@+id/menu_logout"
                 android:icon="@android:drawable/ic_menu_close_clear_cancel"
-                android:title="Cerrar Sesión" />
+                android:title="@string/l_cerrar_sesion" />
         </menu>
     </item>
 </menu>

@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Origen de Fondos 💰"
+        android:text="@string/l_origen_de_fondos"
         android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface" />
@@ -18,7 +18,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Selecciona de dónde proviene el capital entregado en este préstamo"
+        android:text="@string/l_selecciona_de_donde_proviene_el_capital"
         android:textSize="13sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_marginTop="4dp"
@@ -65,7 +65,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Presupuesto del Negocio"
+                    android:text="@string/l_presupuesto_del_negocio"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -73,7 +73,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Afecta y descuenta el saldo disponible en tu presupuesto de caja"
+                    android:text="@string/l_afecta_y_descuenta_el_saldo_disponible"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500"
                     android:layout_marginTop="2dp" />
@@ -130,7 +130,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Capital Personal"
+                    android:text="@string/l_capital_personal"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
@@ -138,7 +138,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Dinero de tu bolsillo propio (fuera del presupuesto del negocio)"
+                    android:text="@string/l_dinero_de_tu_bolsillo_propio_fuera"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500"
                     android:layout_marginTop="2dp" />
@@ -166,7 +166,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
@@ -174,7 +174,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Guardar Origen"
+            android:text="@string/l_guardar_origen"
             app:cornerRadius="12dp"
             app:backgroundTint="@color/purple_600" />
     </LinearLayout>

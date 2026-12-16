@@ -55,7 +55,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Ubicación Seleccionada"
+                android:text="@string/l_ubicacion_seleccionada"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -66,7 +66,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Buscando dirección..."
+                android:text="@string/l_buscando_direccion"
                 android:textColor="@color/slate_900"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -76,7 +76,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
                 android:layout_marginTop="20dp"
-                android:text="CONFIRMAR UBICACIÓN"
+                android:text="@string/l_confirmar_ubicacion"
                 android:textStyle="bold"
                 app:cornerRadius="16dp"
                 app:backgroundTint="@color/purple_600" />

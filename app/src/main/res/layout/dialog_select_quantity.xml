@@ -18,7 +18,7 @@
             android:id="@+id/tvQtyDialogTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Selecciona la cantidad"
+            android:text="@string/l_selecciona_la_cantidad"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900" />
@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Nombre del Producto"
+            android:text="@string/l_nombre_del_producto_2"
             android:textColor="@color/slate_500"
             android:textSize="14sp"
             android:gravity="center" />
@@ -92,7 +92,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Total a pagar:"
+                android:text="@string/l_total_a_pagar"
                 android:textSize="16sp"
                 android:textColor="@color/slate_600" />
 
@@ -111,7 +111,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginTop="24dp"
-            android:text="AGREGAR"
+            android:text="@string/l_agregar_2"
             android:textStyle="bold"
             android:textSize="16sp"
             app:cornerRadius="18dp"
@@ -123,7 +123,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Cancelar"
+            android:text="@string/l_cancelar"
             android:textColor="@color/slate_400" />
 
     </LinearLayout>

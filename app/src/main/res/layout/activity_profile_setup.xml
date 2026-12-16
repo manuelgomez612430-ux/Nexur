@@ -28,7 +28,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="¡Último paso! ✨"
+                android:text="@string/l_ultimo_paso"
                 android:textColor="@color/white"
                 android:textSize="26sp"
                 android:textStyle="bold"
@@ -38,7 +38,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Para mejorar la seguridad y la identificación en nuestra red global, ahora es necesario contar con tu nombre completo y una foto de perfil (opcional)."
+                android:text="@string/l_para_mejorar_la_seguridad_y_la"
                 android:textColor="@color/white"
                 android:textSize="14sp"
                 android:gravity="center"
@@ -111,7 +111,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="32dp"
-                        android:text="Información Personal"
+                        android:text="@string/l_informacion_personal_2"
                         android:textColor="@color/slate_900"
                         android:textStyle="bold"
                         android:textSize="16sp" />
@@ -121,7 +121,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:hint="Correo electrónico (Obligatorio)"
+                        android:hint="@string/l_correo_electronico_obligatorio"
                         app:startIconDrawable="@android:drawable/ic_dialog_email">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSetupEmail"
@@ -135,7 +135,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Nombres"
+                        android:hint="@string/l_nombres"
                         app:startIconDrawable="@android:drawable/ic_menu_edit">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSetupNames"
@@ -149,7 +149,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Apellidos"
+                        android:hint="@string/l_apellidos"
                         app:startIconDrawable="@android:drawable/ic_menu_edit">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSetupSurnames"
@@ -163,7 +163,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Número de Celular (Opcional)"
+                        android:hint="@string/l_numero_de_celular_opcional_2"
                         app:startIconDrawable="@android:drawable/stat_sys_phone_call">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSetupPhone"
@@ -177,7 +177,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="* El correo, nombres y apellidos son obligatorios. El número de celular es opcional."
+                        android:text="@string/l_el_correo_nombres_y_apellidos_son"
                         android:textSize="11sp"
                         android:textColor="@color/slate_500" />
 
@@ -186,7 +186,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="20dp"
-                        android:text="MANTENER DATOS ACTUALES Y CONTINUAR ✨"
+                        android:text="@string/l_mantener_datos_actuales_y_continuar"
                         android:textStyle="bold"
                         android:textColor="@color/purple_800"
                         app:backgroundTint="@color/purple_100"
@@ -198,7 +198,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="12dp"
-                        android:text="GUARDAR CAMBIOS Y CONTINUAR"
+                        android:text="@string/l_guardar_cambios_y_continuar"
                         android:textStyle="bold"
                         app:cornerRadius="16dp" />
 
@@ -208,7 +208,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="4dp"
-                        android:text="CERRAR SESIÓN"
+                        android:text="@string/l_cerrar_sesion_2"
                         android:textColor="@color/red_600" />
 
                 </LinearLayout>

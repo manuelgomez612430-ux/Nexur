@@ -24,7 +24,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mapa Interactivo"
+                android:text="@string/l_mapa_interactivo"
                 android:textColor="@color/white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -114,7 +114,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Piso sin diseño"
+            android:text="@string/l_piso_sin_diseno"
             android:textColor="@color/slate_400"
             android:textStyle="bold" />
     </LinearLayout>
@@ -127,7 +127,7 @@
         android:layout_height="56dp"
         android:layout_marginBottom="24dp"
         android:paddingHorizontal="32dp"
-        android:text="Editar este Plano"
+        android:text="@string/l_editar_este_plano"
         app:cornerRadius="28dp"
         app:icon="@android:drawable/ic_menu_edit"
         app:layout_constraintBottom_toBottomOf="parent"

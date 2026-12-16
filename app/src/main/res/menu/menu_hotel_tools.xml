@@ -4,7 +4,7 @@
     <item
         android:id="@+id/action_delete_tools"
         android:icon="@android:drawable/ic_menu_delete"
-        android:title="Eliminar"
+        android:title="@string/l_eliminar"
         android:visible="false"
         app:showAsAction="always" />
 </menu>

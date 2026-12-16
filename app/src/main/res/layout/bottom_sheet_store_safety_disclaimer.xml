@@ -44,7 +44,7 @@
                 android:id="@+id/tvSheetSafetyTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Compra Segura GoMezMart"
+                android:text="@string/l_compra_segura_gomezmart"
                 android:textColor="@color/slate_900"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -53,7 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Consejos para comprar con confianza"
+                android:text="@string/l_consejos_para_comprar_con_confianza"
                 android:textColor="@color/slate_500"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -64,7 +64,7 @@
             android:layout_height="34dp"
             android:background="@drawable/bg_circle_slate"
             android:clickable="true"
-            android:contentDescription="Cerrar"
+            android:contentDescription="@string/l_cerrar"
             android:focusable="true"
             android:gravity="center"
             android:text="✕"
@@ -94,7 +94,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="3dp"
-                android:text="• Verifica el producto, el costo total con envío y las reseñas antes de transferir."
+                android:text="@string/l_verifica_el_producto_el_costo_total"
                 android:textColor="@color/slate_700"
                 android:textSize="13sp" />
 
@@ -103,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="3dp"
-                android:text="• Nunca compartas claves bancarias, fotos de tarjetas ni códigos SMS por chat."
+                android:text="@string/l_nunca_compartas_claves_bancarias_fotos_d"
                 android:textColor="@color/slate_700"
                 android:textSize="13sp" />
 
@@ -112,7 +112,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="3dp"
-                android:text="• GoMezMart es un escaparate de contacto y pedidos; la calidad, entrega, garantía y comprobantes son responsabilidad exclusiva del comercio."
+                android:text="@string/l_gomezmart_es_un_escaparate_de_contacto"
                 android:textColor="@color/slate_700"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -124,7 +124,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="🔒 Bloque fijo de confianza para compradores (no editable)."
+        android:text="@string/l_bloque_fijo_de_confianza_para_compradore"
         android:textColor="@color/slate_500"
         android:textSize="11.5sp"
         android:textStyle="italic"
@@ -137,7 +137,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="16dp"
-        android:text="🚩 Reportar irregularidad o producto prohibido"
+        android:text="@string/l_reportar_irregularidad_o_producto_prohib"
         android:textAllCaps="false"
         android:textColor="@color/red_700"
         android:textSize="13sp"

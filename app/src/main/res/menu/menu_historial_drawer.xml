@@ -3,5 +3,5 @@
     <item
         android:id="@+id/menu_clear_history"
         android:icon="@android:drawable/ic_menu_delete"
-        android:title="Vaciar Historial" />
+        android:title="@string/l_vaciar_historial" />
 </menu>

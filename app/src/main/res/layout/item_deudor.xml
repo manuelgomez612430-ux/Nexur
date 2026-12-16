@@ -128,7 +128,7 @@
                 style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:contentDescription="Recordar por WhatsApp"
+                android:contentDescription="@string/l_recordar_por_whatsapp"
                 app:icon="@drawable/ic_whatsapp_24"
                 app:iconTint="@color/emerald_600" />
 
@@ -137,7 +137,7 @@
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Abonar"
+                android:text="@string/l_abonar"
                 android:textAllCaps="false"
                 android:textColor="@color/emerald_700"
                 app:backgroundTint="@color/emerald_50"

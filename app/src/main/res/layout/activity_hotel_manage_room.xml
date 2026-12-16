@@ -18,7 +18,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:navigationIconTint="#0F172A"
-            app:title="Habitación"
+            app:title="@string/l_habitacion"
             app:titleTextAppearance="@style/TextAppearance.Material3.TitleMedium"
             app:titleTextColor="#0F172A">
 
@@ -33,7 +33,7 @@
                 android:backgroundTint="#ECFDF5"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="5dp"
-                android:text="🟢 En Estancia"
+                android:text="@string/l_en_estancia"
                 android:textColor="#059669"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -111,7 +111,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:letterSpacing="0.06"
-                                android:text="HUÉSPED"
+                                android:text="@string/l_huesped"
                                 android:textColor="#94A3B8"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -123,7 +123,7 @@
                                 android:layout_marginTop="1dp"
                                 android:ellipsize="end"
                                 android:maxLines="2"
-                                android:text="Nombre del Huésped"
+                                android:text="@string/l_nombre_del_huesped"
                                 android:textColor="#0F172A"
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
@@ -138,7 +138,7 @@
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:paddingHorizontal="10dp"
-                            android:text="Editar"
+                            android:text="@string/l_editar"
                             android:textColor="#7C3AED"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -166,7 +166,7 @@
                             android:backgroundTint="#F1F5F9"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="Doc: -"
+                            android:text="@string/l_doc"
                             android:textColor="#334155"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -180,7 +180,7 @@
                             android:backgroundTint="#F5F3FF"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="Nacional"
+                            android:text="@string/l_nacional"
                             android:textColor="#6D28D9"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -230,7 +230,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Sin teléfono"
+                            android:text="@string/l_sin_telefono"
                             android:textColor="#1E293B"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -244,7 +244,7 @@
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:paddingHorizontal="10dp"
-                            android:text="Llamar"
+                            android:text="@string/l_llamar"
                             android:textColor="@color/white"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
@@ -263,7 +263,7 @@
                             android:insetBottom="0dp"
                             android:minWidth="0dp"
                             android:paddingHorizontal="10dp"
-                            android:text="WhatsApp"
+                            android:text="@string/l_whatsapp"
                             android:textColor="@color/white"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
@@ -296,7 +296,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:letterSpacing="0.08"
-                android:text="RESUMEN DE CUENTA"
+                android:text="@string/l_resumen_de_cuenta"
                 android:textColor="#64748B"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -330,7 +330,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="TOTAL CUENTA"
+                            android:text="@string/l_total_cuenta"
                             android:textColor="#6D28D9"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -350,7 +350,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Pagado: S/ 0.00"
+                            android:text="@string/l_pagado_s_0_00"
                             android:textColor="#7C3AED"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -381,7 +381,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="ESTADO DE PAGO"
+                            android:text="@string/l_estado_de_pago"
                             android:textColor="#059669"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -401,7 +401,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="✓ TOTAL AL DÍA"
+                            android:text="@string/l_total_al_dia"
                             android:textColor="#059669"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -415,7 +415,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:letterSpacing="0.08"
-                android:text="ESTANCIA"
+                android:text="@string/l_estancia"
                 android:textColor="#64748B"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -450,7 +450,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="ENTRADA"
+                            android:text="@string/l_entrada"
                             android:textColor="#94A3B8"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -485,7 +485,7 @@
                         android:backgroundTint="#EEF2FF"
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="6dp"
-                        android:text="1 noche"
+                        android:text="@string/l_1_noche"
                         android:textColor="#4F46E5"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -502,7 +502,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.06"
-                            android:text="ENTREGA"
+                            android:text="@string/l_entrega"
                             android:textColor="#94A3B8"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -512,7 +512,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Por definir"
+                            android:text="@string/l_por_definir"
                             android:textColor="#0F172A"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -535,7 +535,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:letterSpacing="0.08"
-                android:text="ACCIONES RÁPIDAS"
+                android:text="@string/l_acciones_rapidas"
                 android:textColor="#64748B"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -588,7 +588,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="+ Consumo"
+                            android:text="@string/l_consumo"
                             android:textColor="#7C3AED"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -597,7 +597,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Frigobar / Tienda"
+                            android:text="@string/l_frigobar_tienda"
                             android:textColor="#9333EA"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -647,7 +647,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Limpia"
+                            android:text="@string/l_limpia"
                             android:textColor="#059669"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -657,7 +657,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Tocar para aseo"
+                            android:text="@string/l_tocar_para_aseo"
                             android:textColor="#10B981"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -705,7 +705,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="+ Noches"
+                            android:text="@string/l_noches_2"
                             android:textColor="#0284C7"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -714,7 +714,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Sumar estancia"
+                            android:text="@string/l_sumar_estancia"
                             android:textColor="#0369A1"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -753,7 +753,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:letterSpacing="0.08"
-                    android:text="HISTORIAL DE MOVIMIENTOS"
+                    android:text="@string/l_historial_de_movimientos"
                     android:textColor="#64748B"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
@@ -796,7 +796,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:paddingVertical="14dp"
-                        android:text="Sin movimientos registrados"
+                        android:text="@string/l_sin_movimientos_registrados"
                         android:textColor="#94A3B8"
                         android:textSize="12.5sp"
                         android:visibility="gone" />
@@ -835,7 +835,7 @@
                 android:layout_height="52dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="DAR SALIDA Y LIBERAR HABITACIÓN"
+                android:text="@string/l_dar_salida_y_liberar_habitacion"
                 android:textColor="@color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -855,7 +855,7 @@
                 android:layout_marginTop="8dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="+ Registrar Pago o Adelanto Adicional"
+                android:text="@string/l_registrar_pago_o_adelanto_adicional"
                 android:textColor="#334155"
                 android:textSize="13sp"
                 android:textStyle="bold"

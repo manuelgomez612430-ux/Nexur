@@ -17,7 +17,7 @@
             android:id="@+id/toolbarTeam"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Gestión de Colaboradores"
+            app:title="@string/l_gestion_de_colaboradores"
             app:titleTextColor="@color/slate_900"
             app:titleTextAppearance="@style/TextAppearance.Material3.TitleMedium"
             app:navigationIcon="@drawable/ic_arrow_back"
@@ -32,7 +32,7 @@
                 android:layout_marginEnd="16dp"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="0dp"
-                android:text="Solicitudes (0)"
+                android:text="@string/l_solicitudes_0"
                 android:textColor="@color/purple_700"
                 app:backgroundTint="@color/purple_50"
                 app:cornerRadius="18dp"
@@ -99,7 +99,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Acceso Seguro por Roles"
+                            android:text="@string/l_acceso_seguro_por_roles"
                             android:textStyle="bold"
                             android:textColor="@color/purple_800"
                             android:textSize="14sp" />
@@ -108,7 +108,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Delega tareas con confianza. Configura qué secciones puede ver y gestionar cada colaborador."
+                            android:text="@string/l_delega_tareas_con_confianza_configura_qu"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:lineSpacingExtra="1dp" />
@@ -157,7 +157,7 @@
                             android:id="@+id/tvPendingRequestsTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Solicitudes Pendientes"
+                            android:text="@string/l_solicitudes_pendientes"
                             android:textStyle="bold"
                             android:textColor="@color/purple_800"
                             android:textSize="15sp" />
@@ -167,7 +167,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Tienes solicitudes nuevas"
+                            android:text="@string/l_tienes_solicitudes_nuevas"
                             android:textColor="@color/purple_700"
                             android:textSize="12.5sp" />
                     </LinearLayout>
@@ -177,7 +177,7 @@
                         style="@style/Widget.Material3.Button"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Revisar"
+                        android:text="@string/l_revisar"
                         android:textSize="12.5sp"
                         android:textColor="@color/white"
                         app:backgroundTint="@color/purple_600"
@@ -224,7 +224,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
-                    android:text="¡Forma tu equipo de trabajo!"
+                    android:text="@string/l_forma_tu_equipo_de_trabajo"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900"
                     android:textSize="19sp" />
@@ -234,7 +234,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Invita a recepcionistas, personal de limpieza o administradores para operar el hotel juntos en tiempo real."
+                    android:text="@string/l_invita_a_recepcionistas_personal_de_limp"
                     android:textAlignment="center"
                     android:textColor="@color/slate_500"
                     android:textSize="14sp"
@@ -246,7 +246,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:text="Invitar Primer Colaborador"
+                    android:text="@string/l_invitar_primer_colaborador"
                     android:textColor="@color/white"
                     android:textStyle="bold"
                     android:textSize="14sp"
@@ -270,7 +270,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ROLES Y PERMISOS DISPONIBLES"
+                        android:text="@string/l_roles_y_permisos_disponibles"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_500"
@@ -280,7 +280,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛎️ Recepción: Check-in/out, reservas y registro."
+                        android:text="@string/l_recepcion_check_in_out_reservas_y"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_700"
                         android:layout_marginBottom="6dp" />
@@ -288,7 +288,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🧹 Limpieza: Aseo de cuartos y reporte de averías."
+                        android:text="@string/l_limpieza_aseo_de_cuartos_y_reporte"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_700"
                         android:layout_marginBottom="6dp" />
@@ -296,7 +296,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="👑 Admin: Control total de métricas, plano y finanzas."
+                        android:text="@string/l_admin_control_total_de_metricas_plano"
                         android:textSize="12.5sp"
                         android:textColor="@color/slate_700" />
                 </LinearLayout>
@@ -311,7 +311,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:text="Invitar Usuario"
+        android:text="@string/l_invitar_usuario"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/purple_600"

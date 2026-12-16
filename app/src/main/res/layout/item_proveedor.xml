@@ -28,7 +28,7 @@
                 android:id="@+id/tvProvNombre"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Proveedor"
+                android:text="@string/l_nombre_del_proveedor"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface" />
@@ -37,7 +37,7 @@
                 android:id="@+id/tvProvCategoria"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Categoría: Abarrotes"
+                android:text="@string/l_categoria_abarrotes"
                 android:textSize="13sp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -45,7 +45,7 @@
                 android:id="@+id/tvProvContacto"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Contacto: Juan Perez"
+                android:text="@string/l_contacto_juan_perez"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="4dp" />
@@ -63,7 +63,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_send"
                 app:tint="#25D366"
-                android:contentDescription="WhatsApp" />
+                android:contentDescription="@string/l_whatsapp" />
 
             <ImageButton
                 android:id="@+id/btnProvDelete"
@@ -73,7 +73,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_delete"
                 app:tint="?attr/colorError"
-                android:contentDescription="Eliminar" />
+                android:contentDescription="@string/l_eliminar" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

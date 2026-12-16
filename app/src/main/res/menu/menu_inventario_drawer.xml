@@ -5,30 +5,30 @@
     <item
         android:id="@+id/menu_check_code"
         android:icon="@android:drawable/ic_menu_camera"
-        android:title="Comprobar producto por código" />
+        android:title="@string/l_comprobar_producto_por_codigo" />
 
     <item
         android:id="@+id/menu_export_excel"
         android:icon="@android:drawable/ic_menu_save"
-        android:title="Exportar Inventario a Excel" />
+        android:title="@string/l_exportar_inventario_a_excel" />
 
     <item
         android:id="@+id/menu_import_excel"
         android:icon="@android:drawable/ic_menu_upload"
-        android:title="Importar Inventario desde Excel (CSV)" />
+        android:title="@string/l_importar_inventario_desde_excel_csv" />
 
     <item
         android:id="@+id/menu_multi_delete"
         android:icon="@android:drawable/ic_menu_delete"
-        android:title="Borrar varios productos" />
+        android:title="@string/l_borrar_varios_productos" />
 
     <item
         android:id="@+id/menu_sort_options"
         android:icon="@android:drawable/ic_menu_sort_by_size"
-        android:title="Ordenar listado" />
+        android:title="@string/l_ordenar_listado" />
 
     <item
         android:id="@+id/menu_settings_inventario"
         android:icon="@android:drawable/ic_menu_preferences"
-        android:title="Configuración de Negocio" />
+        android:title="@string/l_configuracion_de_negocio" />
 </menu>

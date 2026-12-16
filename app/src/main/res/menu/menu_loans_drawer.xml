@@ -1,82 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item android:title="Gestión de Cartera">
+    <item android:title="@string/l_gestion_de_cartera">
         <menu>
             <item
                 android:id="@+id/menu_online_store"
                 android:icon="@drawable/logo_editor_negocio_virtual"
-                android:title="Mi Página Financiera (Editor Web)" />
+                android:title="@string/l_mi_pagina_financiera_editor_web" />
             <item
                 android:id="@+id/menu_loans_clients"
                 android:icon="@android:drawable/ic_menu_my_calendar"
-                android:title="Mis Clientes" />
+                android:title="@string/l_mis_clientes" />
             <item
                 android:id="@+id/menu_loans_new"
                 android:icon="@android:drawable/ic_input_add"
-                android:title="Registrar Nuevo Préstamo" />
+                android:title="@string/l_registrar_nuevo_prestamo" />
             <item
                 android:id="@+id/menu_loans_collections"
                 android:icon="@android:drawable/ic_menu_today"
-                android:title="Cobros del Día" />
+                android:title="@string/l_cobros_del_dia" />
             <item
                 android:id="@+id/menu_manage_orders"
                 android:icon="@android:drawable/ic_menu_send"
-                android:title="Gestión de Solicitudes" />
+                android:title="@string/l_gestion_de_solicitudes" />
         </menu>
     </item>
 
-    <item android:title="Finanzas">
+    <item android:title="@string/l_finanzas">
         <menu>
             <item
                 android:id="@+id/menu_loans_profit"
                 android:icon="@android:drawable/ic_menu_compass"
-                android:title="Rendimiento e Intereses" />
+                android:title="@string/l_rendimiento_e_intereses" />
             <item
                 android:id="@+id/menu_loans_expenses"
                 android:icon="@android:drawable/ic_menu_send"
-                android:title="Gastos Operativos" />
+                android:title="@string/l_gastos_operativos" />
             <item
                 android:id="@+id/menu_commitments"
                 android:icon="@android:drawable/ic_menu_today"
-                android:title="Mis Compromisos" />
+                android:title="@string/l_mis_compromisos" />
         </menu>
     </item>
 
-    <item android:title="Sistema">
+    <item android:title="@string/l_sistema">
         <menu>
             <item
                 android:id="@+id/menu_toggle_hotel_nexi"
                 android:icon="@android:drawable/ic_menu_view"
-                android:title="Asistente Nexi: Visible" />
+                android:title="@string/l_asistente_nexi_visible" />
             <item
                 android:id="@+id/menu_team"
                 android:icon="@drawable/ic_exp_people"
-                android:title="Mi equipo" />
+                android:title="@string/l_mi_equipo" />
             <item
                 android:id="@+id/menu_join_team"
                 android:icon="@drawable/ic_exp_people"
-                android:title="Unirme a un equipo" />
+                android:title="@string/l_unirme_a_un_equipo" />
             <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"
-                android:title="Sistemas y Módulos Descargados" />
+                android:title="@string/l_sistemas_y_modulos_descargados" />
             <item
                 android:id="@+id/menu_account_settings"
                 android:icon="@drawable/ic_person_profile"
-                android:title="Ajustes de Cuenta" />
+                android:title="@string/l_ajustes_de_cuenta" />
             <item
                 android:id="@+id/menu_report_error"
                 android:icon="@android:drawable/ic_dialog_alert"
-                android:title="Reportar un problema" />
+                android:title="@string/l_reportar_un_problema" />
             <item
                 android:id="@+id/menu_changelog"
                 android:icon="@android:drawable/ic_menu_agenda"
-                android:title="Registro de Cambios" />
+                android:title="@string/l_registro_de_cambios" />
             <item
                 android:id="@+id/menu_logout"
                 android:icon="@android:drawable/ic_menu_close_clear_cancel"
-                android:title="Cerrar Sesión" />
+                android:title="@string/l_cerrar_sesion" />
         </menu>
     </item>
 </menu>

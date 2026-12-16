@@ -18,7 +18,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="@android:drawable/ic_menu_revert"
-            app:title="Ajustes de Cuenta"
+            app:title="@string/l_ajustes_de_cuenta"
             app:titleCentered="true" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -136,7 +136,7 @@
                             android:id="@+id/tvProfileNameDisplay"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Nombre de Usuario"
+                            android:text="@string/l_nombre_de_usuario"
                             android:textColor="@color/slate_900"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -147,7 +147,7 @@
                             android:layout_height="19dp"
                             android:layout_marginStart="6dp"
                             android:src="@drawable/ic_verified_official"
-                            android:contentDescription="Verificado oficial"
+                            android:contentDescription="@string/l_verificado_oficial"
                             android:visibility="gone" />
                     </LinearLayout>
 
@@ -156,7 +156,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="usuario@correo.com"
+                        android:text="@string/l_usuario_correo_com"
                         android:textColor="@color/slate_500"
                         android:textSize="13sp" />
 
@@ -170,7 +170,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="⚠️ Correo sin verificar · Reenviar enlace"
+                        android:text="@string/l_correo_sin_verificar_reenviar_enlace"
                         android:textColor="#B45309"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -208,7 +208,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:gravity="center"
-                                android:text="ADMINISTRADOR"
+                                android:text="@string/l_administrador"
                                 android:textColor="@color/purple_600"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
@@ -226,7 +226,7 @@
                             android:paddingVertical="6dp"
                             android:singleLine="true"
                             android:maxLines="1"
-                            android:text="PRO"
+                            android:text="@string/l_pro"
                             android:textColor="#1D4ED8"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -254,7 +254,7 @@
                 android:id="@+id/tvHeaderPlanVerification"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PLAN Y VERIFICACIÓN OFICIAL"
+                android:text="@string/l_plan_y_verificacion_oficial"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -295,7 +295,7 @@
                                 android:id="@+id/tvAccountPlanTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Plan Gratuito"
+                                android:text="@string/l_plan_gratuito"
                                 android:textColor="@color/slate_900"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -305,7 +305,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Cuenta estándar · Mejora a Pro o Premium"
+                                android:text="@string/l_cuenta_estandar_mejora_a_pro_o"
                                 android:textColor="@color/slate_500"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -317,7 +317,7 @@
                             android:background="@drawable/bg_pill_pro_blue"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="PRO"
+                            android:text="@string/l_pro"
                             android:textColor="#1D4ED8"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -341,7 +341,7 @@
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:src="@drawable/ic_verified_official"
-                            android:contentDescription="Estado de verificación" />
+                            android:contentDescription="@string/l_estado_de_verificacion" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -354,7 +354,7 @@
                                 android:id="@+id/tvVerificationStatusTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Verificación Oficial"
+                                android:text="@string/l_verificacion_oficial"
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -364,7 +364,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Disponible exclusivamente para cuentas Pro y Premium."
+                                android:text="@string/l_disponible_exclusivamente_para_cuentas_p"
                                 android:textColor="@color/slate_500"
                                 android:textSize="12sp"
                                 android:lineSpacingExtra="2dp" />
@@ -383,7 +383,7 @@
                             android:layout_width="0dp"
                             android:layout_height="44dp"
                             android:layout_weight="1"
-                            android:text="Solicitar Verificación"
+                            android:text="@string/l_solicitar_verificacion"
                             android:textColor="@color/white"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
@@ -396,7 +396,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="44dp"
                             android:layout_marginStart="8dp"
-                            android:text="Planes"
+                            android:text="@string/l_planes"
                             android:textColor="@color/slate_700"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
@@ -429,7 +429,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="👀 Estás en Modo Invitado"
+                        android:text="@string/l_estas_en_modo_invitado"
                         android:textColor="@color/purple_800"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -438,7 +438,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Inicia sesión para editar tus datos personales en la app y guardar tu información en la nube."
+                        android:text="@string/l_inicia_sesion_para_editar_tus_datos"
                         android:textColor="@color/slate_600"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -450,7 +450,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="16dp"
-                        android:text="Iniciar sesión / Crear cuenta 🚀"
+                        android:text="@string/l_iniciar_sesion_crear_cuenta"
                         android:textColor="@color/white"
                         app:backgroundTint="@color/purple_600"
                         app:cornerRadius="16dp"
@@ -464,7 +464,7 @@
                 android:id="@+id/tvHeaderPersonalInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="INFORMACIÓN PERSONAL"
+                android:text="@string/l_informacion_personal"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -492,7 +492,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nombre Completo"
+                        android:hint="@string/l_nombre_completo"
                         app:startIconDrawable="@android:drawable/ic_menu_edit">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etFullName"
@@ -506,7 +506,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="DNI (Opcional)"
+                        android:hint="@string/l_dni_opcional"
                         app:startIconDrawable="@android:drawable/ic_menu_edit">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etDni"
@@ -520,7 +520,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="Número de Celular"
+                        android:hint="@string/l_numero_de_celular"
                         app:startIconDrawable="@android:drawable/stat_sys_phone_call">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etPhone"
@@ -535,7 +535,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="Ciudad / Residencia"
+                        android:hint="@string/l_ciudad_residencia"
                         app:startIconDrawable="@android:drawable/ic_menu_directions"
                         app:endIconMode="custom"
                         app:endIconDrawable="@android:drawable/ic_menu_mylocation"
@@ -552,7 +552,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="16dp"
-                        android:text="GUARDAR CAMBIOS"
+                        android:text="@string/l_guardar_cambios"
                         android:textStyle="bold"
                         app:cornerRadius="14dp"
                         app:backgroundTint="@color/purple_600" />
@@ -565,7 +565,7 @@
                 android:id="@+id/tvHeaderPrivacySettings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PRIVACIDAD Y CONEXIONES"
+                android:text="@string/l_privacidad_y_conexiones"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -606,7 +606,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Aparecer en el directorio"
+                                android:text="@string/l_aparecer_en_el_directorio"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -615,7 +615,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Permite que otros usuarios te encuentren por nombre en la comunidad."
+                                android:text="@string/l_permite_que_otros_usuarios_te_encuentren"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -649,7 +649,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Compartir contacto con amigos"
+                                android:text="@string/l_compartir_contacto_con_amigos"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -658,7 +658,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Solo tus amigos aceptados podrán ver tu teléfono y correo."
+                                android:text="@string/l_solo_tus_amigos_aceptados_podran_ver"
                                 android:textColor="@color/slate_500"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -696,7 +696,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Quién puede enviarme mensajes"
+                                android:text="@string/l_quien_puede_enviarme_mensajes"
                                 android:textColor="@color/slate_900"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -706,7 +706,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Cualquiera (con solicitud de mensaje)"
+                                android:text="@string/l_cualquiera_con_solicitud_de_mensaje"
                                 android:textColor="@color/purple_700"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -715,7 +715,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cambiar ›"
+                            android:text="@string/l_cambiar"
                             android:textColor="@color/purple_600"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -788,7 +788,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Perú • Sol (S/)"
+                            android:text="@string/l_peru_sol_s"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -856,7 +856,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Español"
+                            android:text="@string/l_espanol"
                             android:textColor="@color/purple_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -876,7 +876,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CUENTAS VINCULADAS"
+                android:text="@string/l_cuentas_vinculadas"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -922,7 +922,7 @@
                             android:id="@+id/tvEditAccountEmail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sin correo registrado"
+                            android:text="@string/l_sin_correo_registrado"
                             android:textColor="@color/slate_700"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -931,7 +931,7 @@
                             android:id="@+id/tvEditGoogleStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="No vinculado con Google"
+                            android:text="@string/l_no_vinculado_con_google"
                             android:textColor="@color/slate_400"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -941,7 +941,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vincular"
+                        android:text="@string/l_vincular"
                         android:textSize="12sp"
                         android:textColor="@color/purple_600"
                         app:cornerRadius="8dp"
@@ -962,7 +962,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MIS SISTEMAS Y COLABORACIONES"
+                android:text="@string/l_mis_sistemas_y_colaboraciones"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -984,7 +984,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:text="Gestionar o descargar otros sistemas ☁️"
+                android:text="@string/l_gestionar_o_descargar_otros_sistemas"
                 android:textColor="@color/purple_700"
                 app:backgroundTint="@color/purple_50"
                 app:strokeColor="@color/purple_200"
@@ -1014,7 +1014,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="No hay sistemas ni colaboraciones activas"
+                    android:text="@string/l_no_hay_sistemas_ni_colaboraciones_activa"
                     android:textColor="@color/slate_700"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -1024,7 +1024,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Descarga o instala un sistema de gestión para tu negocio o uso personal."
+                    android:text="@string/l_descarga_o_instala_un_sistema_de"
                     android:textColor="@color/slate_500"
                     android:textSize="12sp"
                     android:gravity="center" />
@@ -1035,7 +1035,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Descargar sistema de gestión 📥"
+                    android:text="@string/l_descargar_sistema_de_gestion"
                     android:textColor="@color/purple_700"
                     app:backgroundTint="@color/purple_50"
                     app:strokeColor="@color/purple_200"
@@ -1049,7 +1049,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SESIÓN Y SEGURIDAD"
+                android:text="@string/l_sesion_y_seguridad"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -1078,7 +1078,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Contraseña de Acceso 🔒"
+                        android:text="@string/l_contrasena_de_acceso"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900"
@@ -1087,7 +1087,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Agrega o cambia tu contraseña para iniciar sesión."
+                        android:text="@string/l_agrega_o_cambia_tu_contrasena_para"
                         android:textSize="12sp"
                         android:textColor="@color/slate_500"
                         android:layout_marginBottom="12dp" />
@@ -1096,7 +1096,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nueva Contraseña"
+                        android:hint="@string/l_nueva_contrasena"
                         app:endIconMode="password_toggle"
                         app:startIconDrawable="@android:drawable/ic_lock_lock">
                         <com.google.android.material.textfield.TextInputEditText
@@ -1112,7 +1112,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="12dp"
-                        android:text="GUARDAR / CAMBIAR CONTRASEÑA"
+                        android:text="@string/l_guardar_cambiar_contrasena"
                         android:textStyle="bold"
                         app:cornerRadius="14dp"
                         app:backgroundTint="@color/purple_600"
@@ -1165,7 +1165,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Actualizar Aplicación"
+                            android:text="@string/l_actualizar_aplicacion"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -1173,7 +1173,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Verificar nueva versión en Google Play Store"
+                            android:text="@string/l_verificar_nueva_version_en_google_play"
                             android:textSize="12sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -1224,7 +1224,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Registro de Cambios y Novedades"
+                            android:text="@string/l_registro_de_cambios_y_novedades"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:textColor="@color/purple_800" />
@@ -1232,7 +1232,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Historial de mejoras en seguridad, privacidad y rendimiento"
+                            android:text="@string/l_historial_de_mejoras_en_seguridad_privac"
                             android:textSize="12sp"
                             android:textColor="@color/purple_700" />
                     </LinearLayout>
@@ -1285,7 +1285,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cambiar de cuenta"
+                            android:text="@string/l_cambiar_de_cuenta"
                             android:textColor="@color/slate_800"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1294,7 +1294,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Usa varias cuentas en este teléfono sin cerrar sesión"
+                            android:text="@string/l_usa_varias_cuentas_en_este_telefono"
                             android:textColor="@color/slate_500"
                             android:textSize="12.5sp" />
                     </LinearLayout>
@@ -1334,7 +1334,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Cerrar Sesión"
+                        android:text="@string/l_cerrar_sesion"
                         android:textColor="@color/red_600"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -1351,7 +1351,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ELIMINACIÓN DE DATOS O CUENTA"
+                android:text="@string/l_eliminacion_de_datos_o_cuenta"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_400"
@@ -1397,7 +1397,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Perfil de comprador"
+                            android:text="@string/l_perfil_de_comprador"
                             android:textColor="@color/slate_900"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1406,7 +1406,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Tu nombre, celular verificado y dirección para pedidos. Edítalo o bórralo."
+                            android:text="@string/l_tu_nombre_celular_verificado_y_direccion"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1450,7 +1450,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Eliminar datos o cuenta"
+                            android:text="@string/l_eliminar_datos_o_cuenta"
                             android:textColor="@color/red_700"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1459,7 +1459,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Borra únicamente los datos de tus sistemas o elimina tu cuenta de forma definitiva."
+                            android:text="@string/l_borra_unicamente_los_datos_de_tus"
                             android:textColor="@color/slate_600"
                             android:textSize="12sp"
                             android:lineSpacingExtra="1dp" />

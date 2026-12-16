@@ -16,7 +16,7 @@
             android:id="@+id/toolbarLoanEditor"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Configurar mi Negocio de Préstamos"
+            app:title="@string/l_configurar_mi_negocio_de_prestamos"
             app:titleCentered="true"
             app:titleTextColor="@color/slate_900"
             app:navigationIcon="@android:drawable/ic_menu_revert"
@@ -58,14 +58,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Estado de mi Negocio"
+                            android:text="@string/l_estado_de_mi_negocio"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900"
                             android:textSize="16sp" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Habilita para aparecer en el mercado."
+                            android:text="@string/l_habilita_para_aparecer_en_el_mercado"
                             android:textColor="@color/slate_500"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -80,7 +80,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="IMAGEN DE PORTADA"
+                android:text="@string/l_imagen_de_portada"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -123,7 +123,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LOGOTIPO DE LA FINANCIERA"
+                android:text="@string/l_logotipo_de_la_financiera"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -156,13 +156,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Rubro del Negocio">
+                android:hint="@string/l_rubro_del_negocio">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreRubro"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:enabled="false"
-                    android:text="SERVICIOS FINANCIEROS / PRÉSTAMOS"
+                    android:text="@string/l_servicios_financieros_prestamos"
                     android:textColor="@color/slate_500" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -171,7 +171,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Nombre de la Financiera">
+                android:hint="@string/l_nombre_de_la_financiera">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etLoanStoreName"
                     android:layout_width="match_parent"
@@ -184,7 +184,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Descripción / Eslogan">
+                android:hint="@string/l_descripcion_eslogan">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etLoanStoreDesc"
                     android:layout_width="match_parent"
@@ -199,7 +199,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Requisitos para solicitar (DNI, etc)">
+                android:hint="@string/l_requisitos_para_solicitar_dni_etc">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etLoanRequirements"
                     android:layout_width="match_parent"
@@ -214,7 +214,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Nombre del Prestamista / Dueño">
+                android:hint="@string/l_nombre_del_prestamista_dueno">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditOwnerName"
                     android:layout_width="match_parent"
@@ -227,7 +227,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:hint="Número de Contacto (WhatsApp)">
+                android:hint="@string/l_numero_de_contacto_whatsapp">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStorePhone"
                     android:layout_width="match_parent"
@@ -240,7 +240,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:hint="Dirección Pública">
+                android:hint="@string/l_direccion_publica">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etEditStoreAddress"
                     android:layout_width="match_parent"
@@ -254,7 +254,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginBottom="24dp"
-                android:text="Ubicación en el Mapa 📍"
+                android:text="@string/l_ubicacion_en_el_mapa"
                 app:cornerRadius="12dp"
                 app:icon="@android:drawable/ic_menu_mylocation" />
 
@@ -268,7 +268,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MÉTODOS DE PAGO PARA COBROS"
+                android:text="@string/l_metodos_de_pago_para_cobros"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -287,7 +287,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                android:text="➕ AÑADIR YAPE, PLIN O BANCO"
+                android:text="@string/l_anadir_yape_plin_o_banco"
                 android:textColor="@color/purple_600" />
 
             <View
@@ -300,7 +300,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="MÁS DETALLES Y FOTOS (OPCIONAL)"
+                android:text="@string/l_mas_detalles_y_fotos_opcional"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -319,7 +319,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="32dp"
-                android:text="➕ AÑADIR NUEVA SECCIÓN (TÍTULO/FOTO)"
+                android:text="@string/l_anadir_nueva_seccion_titulo_foto"
                 android:textColor="@color/sky_600" />
 
             <com.google.android.material.button.MaterialButton
@@ -328,7 +328,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
                 android:layout_marginBottom="16dp"
-                android:text="✨ DISEÑAR NEGOCIO CON IA"
+                android:text="@string/l_disenar_negocio_con_ia"
                 android:textColor="@color/slate_400"
                 android:textStyle="bold"
                 android:enabled="false"
@@ -340,7 +340,7 @@
                 android:id="@+id/btnSaveLoanStore"
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
-                android:text="GUARDAR Y PUBLICAR ✨"
+                android:text="@string/l_guardar_y_publicar"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 app:cornerRadius="16dp"

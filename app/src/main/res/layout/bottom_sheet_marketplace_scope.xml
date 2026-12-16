@@ -19,7 +19,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tu ubicación"
+        android:text="@string/l_tu_ubicacion"
         android:textColor="@color/slate_900"
         android:textSize="19sp"
         android:textStyle="bold" />
@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:text="Detectamos automáticamente tu país y ciudad. Usa Local, Nacional o Global en la barra superior."
+        android:text="@string/l_detectamos_automaticamente_tu_pais_y_ciu"
         android:textColor="@color/slate_500"
         android:textSize="12.5sp" />
 
@@ -71,7 +71,7 @@
                     android:id="@+id/tvSheetLocationTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Perú"
+                    android:text="@string/l_peru"
                     android:textColor="@color/slate_900"
                     android:textSize="15.5sp"
                     android:textStyle="bold" />
@@ -81,7 +81,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Ubicación detectada automáticamente"
+                    android:text="@string/l_ubicacion_detectada_automaticamente"
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -93,7 +93,7 @@
                 android:background="@drawable/bg_pill_purple_light"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:text="General"
+                android:text="@string/l_general"
                 android:textColor="@color/purple_700"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -106,7 +106,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:letterSpacing="0.06"
-        android:text="¿QUÉ QUIERES VER?"
+        android:text="@string/l_que_quieres_ver"
         android:textColor="@color/slate_500"
         android:textSize="10.5sp"
         android:textStyle="bold" />
@@ -174,7 +174,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Activa el GPS preciso para ver distancias exactas en km y acelerar tus entregas."
+        android:text="@string/l_activa_el_gps_preciso_para_ver"
         android:textColor="@color/slate_500"
         android:textSize="12sp" />
 
@@ -185,7 +185,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="16dp"
-        android:text="Actualizar mi ubicación (GPS)"
+        android:text="@string/l_actualizar_mi_ubicacion_gps"
         android:textSize="14sp"
         android:textStyle="bold"
         app:cornerRadius="14dp"
@@ -202,7 +202,7 @@
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginTop="6dp"
-        android:text="Mis direcciones de entrega ›"
+        android:text="@string/l_mis_direcciones_de_entrega"
         android:textColor="@color/purple_700"
         android:textSize="13sp"
         android:textStyle="bold"

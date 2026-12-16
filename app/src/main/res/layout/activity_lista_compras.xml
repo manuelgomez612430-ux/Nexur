@@ -24,7 +24,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_revert"
                 app:tint="@android:color/white"
-                android:contentDescription="Volver" />
+                android:contentDescription="@string/l_volver" />
             <ImageButton
                 android:id="@+id/btnHelpLista"
                 android:layout_width="40dp"
@@ -33,14 +33,14 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_help"
                 app:tint="@android:color/white"
-                android:contentDescription="Ayuda" />
+                android:contentDescription="@string/l_ayuda" />
         </RelativeLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Lista de Compras"
+            android:text="@string/l_lista_de_compras"
             android:textColor="@android:color/white"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -49,7 +49,7 @@
             android:id="@+id/tvCountFaltantes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Buscando productos sin stock..."
+            android:text="@string/l_buscando_productos_sin_stock"
             android:textColor="#E0E0E0"
             android:textSize="14sp" />
     </LinearLayout>
@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_margin="16dp"
-        android:text="Enviar Pedido por WhatsApp"
+        android:text="@string/l_enviar_pedido_por_whatsapp"
         app:icon="@android:drawable/ic_menu_send"
         app:layout_constraintBottom_toBottomOf="parent" />
 
@@ -94,7 +94,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="¡Todo en orden! Tienes stock"
+            android:text="@string/l_todo_en_orden_tienes_stock"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textStyle="bold" />
     </LinearLayout>

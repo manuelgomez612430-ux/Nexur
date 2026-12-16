@@ -24,7 +24,7 @@
                 android:id="@+id/tvDialogTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Registro de Producto"
+                android:text="@string/l_registro_de_producto"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorPrimary"
@@ -53,7 +53,7 @@
                         android:src="@android:drawable/ic_menu_camera"
                         android:scaleType="centerInside"
                         android:padding="18dp"
-                        android:contentDescription="Tomar foto" />
+                        android:contentDescription="@string/l_tomar_foto_2" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -61,7 +61,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:hint="Nombre del producto"
+                    android:hint="@string/l_nombre_del_producto"
                     app:endIconMode="custom"
                     app:endIconDrawable="@android:drawable/ic_btn_speak_now"
                     android:id="@+id/layoutProdNombre">
@@ -80,7 +80,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Descripción (Opcional)"
+                android:hint="@string/l_descripcion_opcional"
                 app:endIconMode="custom"
                 app:endIconDrawable="@android:drawable/ic_btn_speak_now"
                 android:layout_marginBottom="16dp">
@@ -99,7 +99,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Código de Barras"
+                android:hint="@string/l_codigo_de_barras_2"
                 android:layout_marginBottom="8dp"
                 app:endIconMode="custom"
                 app:endIconDrawable="@android:drawable/ic_menu_camera"
@@ -119,7 +119,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Códigos vinculados:"
+                android:text="@string/l_codigos_vinculados_2"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -141,7 +141,7 @@
                 android:id="@+id/layoutProdCategoria"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Categoría"
+                android:hint="@string/l_categoria_2"
                 android:layout_marginBottom="20dp"
                 app:endIconMode="custom"
                 app:endIconDrawable="@android:drawable/arrow_down_float">
@@ -168,8 +168,8 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:hint="Stock"
-                    app:suffixText="uds">
+                    android:hint="@string/l_stock"
+                    app:suffixText="@string/l_uds">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etProdStock"
                         android:layout_width="match_parent"
@@ -183,7 +183,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1.2"
                     android:layout_height="wrap_content"
-                    android:hint="Precio Venta"
+                    android:hint="@string/l_precio_venta_2"
                     android:layout_marginStart="12dp"
                     app:prefixText="S/ ">
                     <com.google.android.material.textfield.TextInputEditText
@@ -207,7 +207,7 @@
                     android:id="@+id/cbShowBatchCost"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Costo"
+                    android:text="@string/l_costo"
                     android:textSize="12sp"
                     android:layout_marginEnd="8dp" />
 
@@ -215,7 +215,7 @@
                     android:id="@+id/cbShowExpiration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Vence"
+                    android:text="@string/l_vence"
                     android:textSize="12sp"
                     android:layout_marginEnd="8dp" />
 
@@ -223,7 +223,7 @@
                     android:id="@+id/cbShowLocation"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lugar"
+                    android:text="@string/l_lugar"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -233,7 +233,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Costo total lote"
+                android:hint="@string/l_costo_total_lote"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
                 app:prefixText="S/ ">
@@ -250,7 +250,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Pasillo / Estante"
+                android:hint="@string/l_pasillo_estante"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -266,7 +266,7 @@
                 style="?attr/textInputOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Vencimiento (DD/MM/AAAA)"
+                android:hint="@string/l_vencimiento_dd_mm_aaaa"
                 android:layout_marginBottom="12dp"
                 android:visibility="gone"
                 app:endIconMode="custom"
@@ -305,7 +305,7 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Eliminar"
+                    android:text="@string/l_eliminar"
                     android:textColor="@color/red_600"
                     android:visibility="gone" />
 
@@ -319,14 +319,14 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="56dp"
-                    android:text="Cancelar"
+                    android:text="@string/l_cancelar"
                     android:layout_marginEnd="8dp" />
 
                 <Button
                     android:id="@+id/btnConfirmAdd"
                     android:layout_width="wrap_content"
                     android:layout_height="56dp"
-                    android:text="Guardar"
+                    android:text="@string/l_guardar"
                     android:textStyle="bold" />
             </LinearLayout>
 

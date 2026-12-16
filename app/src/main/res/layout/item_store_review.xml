@@ -47,7 +47,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="Nombre de Usuario"
+                    android:text="@string/l_nombre_de_usuario"
                     android:textColor="@color/slate_900"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -60,7 +60,7 @@
                     android:src="@android:drawable/ic_menu_edit"
                     app:tint="@color/slate_400"
                     android:visibility="gone"
-                    android:contentDescription="Editar comentario" />
+                    android:contentDescription="@string/l_editar_comentario" />
 
                 <TextView
                     android:id="@+id/btnReportReview"
@@ -73,7 +73,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:visibility="gone"
-                    android:contentDescription="Reportar reseña" />
+                    android:contentDescription="@string/l_reportar_resena" />
 
                 <RatingBar
                     android:id="@+id/rbReviewStars"
@@ -91,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Este es un excelente negocio, muy buena atención."
+                android:text="@string/l_este_es_un_excelente_negocio_muy"
                 android:textColor="@color/slate_600"
                 android:textSize="13sp" />
 
@@ -100,7 +100,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Hace 2 días"
+                android:text="@string/l_hace_2_dias"
                 android:textColor="@color/slate_400"
                 android:textSize="11sp" />
 
