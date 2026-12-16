@@ -1614,7 +1614,10 @@ class SyncManager(private val context: Context) {
                 if (doc.exists()) {
                     val prefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
                     val editor = prefs.edit()
-                    doc.data?.forEach { (key, value) -> 
+                    doc.data?.forEach { (key, value) ->
+                        // Los nombres vacíos o genéricos de la nube no borran el nombre real guardado.
+                        val isNameKey = key == "business_name" || key == "${businessType}_name"
+                        if (value is String && isNameKey && !com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(value)) return@forEach
                         if (value is String) editor.putString(key, value)
                         else if (value is Boolean) editor.putBoolean(key, value)
                         else if (value is Long) editor.putLong(key, value)

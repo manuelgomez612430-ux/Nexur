@@ -256,7 +256,10 @@ class MyBusinessesActivity : BaseActivity() {
                     putBoolean("is_collaborator_mode", false)
                     remove("collaborator_owner_id")
                     com.gomezmart.app.team.TeamAccess.clear(this@MyBusinessesActivity)
-                    putString("${store.businessType}_name", store.name)
+                    // Un nombre vacío o genérico no pisa el nombre real (antes la Tienda pasaba a "MI TIENDA").
+                    if (com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(store.name)) {
+                        putString("${store.businessType}_name", store.name)
+                    }
                     if (!store.logoUrl.isNullOrEmpty()) {
                         putString("${store.businessType}_logo_url", store.logoUrl)
                     }
