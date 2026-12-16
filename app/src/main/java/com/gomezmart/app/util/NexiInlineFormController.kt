@@ -106,6 +106,7 @@ class NexiInlineFormController(
             )
             NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE,
             NexiInlineActionType.HOTEL_REGISTER_EXPENSE,
+            NexiInlineActionType.LOANS_CREATE_LOAN -> bindCreateLoanForm(action)
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> bindSimpleConfirmationForm(
                 title = "💸 Confirmar Registro de Gasto",
                 summary = "Concepto: ${action.concept ?: "Gasto operativo"}\nMonto: ${CurrencyManager.format(action.amount, context)}",
@@ -587,6 +588,87 @@ class NexiInlineFormController(
                     quantity = stock.coerceAtLeast(0),
                     concept = etCategory.text.toString().trim().ifBlank { "General" },
                     label = "🆕 Registrar $name",
+                    requiresInlineForm = false
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 7. NUEVO PRÉSTAMO O AUMENTO DE DEUDA (PRÉSTAMOS) — vista previa editable
+    // =========================================================================
+
+    private fun bindCreateLoanForm(action: NexiInlineAction) {
+        val isIncrease = !action.entityId.isNullOrBlank()
+        binding.tvInlineFormTitle.text = if (isIncrease) "➕ Aumentar deuda · ${action.entityName.orEmpty()}" else "🆕 Nuevo préstamo"
+        binding.btnInlineFormConfirm.text = if (isIncrease) "Aumentar deuda" else "Registrar préstamo"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2563EB"))
+
+        val body = binding.layoutInlineFormBody
+        fun num(v: Double) = if (v > 0.0) (if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()) else ""
+        val etClient = createStyledEditText("Nombre del cliente", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etAmount = createStyledEditText("Monto a prestar", num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etInterest = createStyledEditText("Interés %", num(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etInstallments = createStyledEditText("Número de cuotas", action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
+        var frequency = action.concept?.takeIf { it in NexiLoanOperations.FREQUENCIES } ?: "DAILY"
+        val labels = NexiLoanOperations.FREQUENCIES.map { NexiLoanOperations.frequencyLabel(it) }
+
+        fun refreshSummary() {
+            val amount = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val interest = etInterest.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val n = etInstallments.text.toString().toIntOrNull() ?: 1
+            binding.tvInlineFormSummary.text = if (amount > 0.0) {
+                NexiLoanOperations.previewLine(context, amount, interest, n, frequency).replace("**", "") +
+                    if (isIncrease) "\nSe suma al préstamo activo del cliente." else ""
+            } else {
+                "Completa el monto para ver la cuota."
+            }
+        }
+
+        if (!isIncrease) {
+            body.addView(createFieldLabel("Cliente"))
+            body.addView(etClient)
+        }
+        body.addView(createFieldLabel("Monto"))
+        body.addView(etAmount)
+        body.addView(createFieldLabel("Interés %"))
+        body.addView(etInterest)
+        body.addView(createFieldLabel("Frecuencia"))
+        body.addView(createChipRow(labels, NexiLoanOperations.frequencyLabel(frequency)) { chosen ->
+            frequency = NexiLoanOperations.FREQUENCIES[labels.indexOf(chosen).coerceAtLeast(0)]
+            etInstallments.isEnabled = frequency != "NONE"
+            refreshSummary()
+        })
+        body.addView(createFieldLabel("Cuotas"))
+        body.addView(etInstallments)
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = refreshSummary()
+        }
+        listOf(etAmount, etInterest, etInstallments).forEach { it.addTextChangedListener(watcher) }
+        refreshSummary()
+
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val client = etClient.text.toString().trim()
+            val amount = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val interest = etInterest.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val n = etInstallments.text.toString().toIntOrNull() ?: 0
+            when {
+                client.length < 2 -> { etClient.error = "Escribe el nombre"; return@setOnClickListener }
+                amount <= 0.0 -> { etAmount.error = "Escribe el monto"; return@setOnClickListener }
+                interest < 0.0 -> { etInterest.error = "Interés inválido"; return@setOnClickListener }
+                frequency != "NONE" && n < 1 -> { etInstallments.error = "Mínimo 1 cuota"; return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    entityName = client,
+                    amount = amount,
+                    baseRate = interest,
+                    quantity = if (frequency == "NONE") 1 else n,
+                    concept = frequency,
+                    label = if (isIncrease) "➕ Aumentar deuda de $client" else "🆕 Préstamo a $client",
                     requiresInlineForm = false
                 )
             )

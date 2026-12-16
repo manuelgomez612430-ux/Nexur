@@ -63,7 +63,9 @@ object NexiAiAgent {
         val productName: String? = null,
         val paymentMethod: String? = null,
         val cost: Double? = null,
-        val category: String? = null
+        val category: String? = null,
+        val interest: Double? = null,
+        val frequency: String? = null
     )
 
     data class AgentStructuredOutput(
@@ -1034,17 +1036,21 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
+    "type": "NONE | CREATE_LOAN | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "clientName": null,
     "nights": null,
+    "quantity": null,
+    "interest": null,
+    "frequency": null,
     "paymentMethod": null
   }
 }
 
 Reglas de acciones (prioriza acciones INLINE antes que OPEN_*):
 - "NONE": consultas de cartera, saldo por cobrar, ganancias, clientes atrasados, cobros de hoy o redacción de recordatorios.
+- "CREATE_LOAN": prestar dinero a un cliente (clientName, amount = capital, interest = % de interés, quantity = número de cuotas, frequency = DAILY | WEEKLY | MONTHLY | NONE). Úsalo aunque falten datos: la app muestra una vista previa editable. Si el cliente ya tiene un préstamo activo, la app suma al mismo préstamo (aumentar deuda); no crees otro.
 - "COLLECT_INSTALLMENT": cobrar cuota pendiente/vencida de un cliente inline (requiere clientName; amount opcional, paymentMethod opcional).
 - "POSTPONE_INSTALLMENT": prorrogar la cuota pendiente de un cliente (requiere clientName; nights = cantidad de días extra, por defecto 1).
 - "WHATSAPP_CLIENT": abrir WhatsApp con recordatorio de cobro para un cliente (requiere clientName).
@@ -1181,7 +1187,9 @@ $userMessage
                     productName = actionObj.optStringOrNull("productName"),
                     paymentMethod = actionObj.optStringOrNull("paymentMethod")?.uppercase(Locale.ROOT),
                     cost = if (actionObj.has("cost") && !actionObj.isNull("cost")) actionObj.optDouble("cost").takeIf { !it.isNaN() } else null,
-                    category = actionObj.optStringOrNull("category")
+                    category = actionObj.optStringOrNull("category"),
+                    interest = if (actionObj.has("interest") && !actionObj.isNull("interest")) actionObj.optDouble("interest").takeIf { !it.isNaN() } else null,
+                    frequency = actionObj.optStringOrNull("frequency")
                 )
 
     private fun JSONObject.optStringOrNull(key: String): String? {
@@ -1461,6 +1469,56 @@ $userMessage
 
         if (businessType == "LOANS") {
             return when (action.type) {
+                "CREATE_LOAN" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para registrar préstamos en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val typed = (action.clientName ?: action.description).orEmpty().trim()
+                    val clients = db.loanDao().getAllClientsOnce().filter { !it.isDeleted }
+                    val outcome = NexiNameMatcher.match(typed, clients) { it.name }
+                    if (typed.isNotBlank() && outcome.ambiguous) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = NexiNameMatcher.askMessage(typed, outcome, "cliente") { it.name } + " Si es un cliente nuevo, dime su nombre completo.",
+                            soundType = NexiHotelBrain.SoundType.POP
+                        )
+                    }
+                    // Solo se usa un cliente existente si el nombre coincide de verdad (exacto o empieza igual).
+                    val client = outcome.unique?.takeIf { NexiNameMatcher.score(typed, it.name) >= 80 }
+                    val activeLoan = client?.let { c ->
+                        db.loanDao().getLoansByClientSync(c.id)
+                            .filter { !it.isDeleted && (it.status == "ACTIVE" || it.status == "OVERDUE") }
+                            .maxByOrNull { it.createdAt }
+                    }
+                    val freq = NexiLoanOperations.normalizeFrequency(action.frequency ?: activeLoan?.frequency)
+                    val form = NexiInlineAction(
+                        label = if (activeLoan != null) "➕ Aumentar deuda" else "🆕 Nuevo préstamo",
+                        type = NexiInlineActionType.LOANS_CREATE_LOAN,
+                        style = NexiActionStyle.PRIMARY,
+                        entityId = activeLoan?.id,
+                        entityName = client?.name ?: typed,
+                        amount = action.amount?.takeIf { it > 0 } ?: 0.0,
+                        baseRate = action.interest ?: activeLoan?.interestRate ?: 0.0,
+                        quantity = action.quantity ?: if (freq == "DAILY") 24 else if (freq == "WEEKLY") 4 else 1,
+                        concept = freq,
+                        requiresInlineForm = true
+                    )
+                    val message = when {
+                        activeLoan != null -> {
+                            val pending = db.loanDao().getInstallmentsByLoanSync(activeLoan.id)
+                                .filter { !it.isDeleted && it.status != "PAID" }
+                                .sumOf { (it.amount - it.amountPaid).coerceAtLeast(0.0) }
+                            "**${client?.name}** ya tiene un préstamo activo y debe **${CurrencyManager.format(pending, context)}**. " +
+                                "Lo nuevo se suma a ese mismo préstamo. Revisa y confirma:"
+                        }
+                        typed.isBlank() || (action.amount ?: 0.0) <= 0.0 -> "Te dejé el préstamo listo. Completa lo que falta y confirma:"
+                        client == null -> "**$typed** es un cliente nuevo; lo registro junto con el préstamo. Revisa y confirma:"
+                        else -> "Préstamo para **${client.name}** listo. Revisa y confirma:"
+                    }
+                    NexiHotelBrain.NexiResponse(message = message, soundType = NexiHotelBrain.SoundType.POP, pendingInlineForm = form)
+                }
                 "COLLECT_INSTALLMENT" -> {
                     val cName = action.clientName ?: action.description.orEmpty()
                     val (client, askMsg) = matchOrAsk(cName, db.loanDao().getAllClientsOnce().filter { !it.isDeleted }, "cliente") { it.name }

@@ -68,7 +68,8 @@ enum class NexiInlineActionType {
     LOANS_WHATSAPP_CLIENT,
     LOANS_CALL_CLIENT,
     LOANS_OPEN_COLLECTIONS,
-    LOANS_OPEN_NEW_LOAN
+    LOANS_OPEN_NEW_LOAN,
+    LOANS_CREATE_LOAN
 }
 
 data class NexiInlineAction(

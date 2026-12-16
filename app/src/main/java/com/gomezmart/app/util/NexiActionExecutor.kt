@@ -596,6 +596,29 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.LOANS_CREATE_LOAN -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
+                    return@withContext failure("No tienes permiso para registrar préstamos.")
+                }
+                val res = NexiLoanOperations.createOrIncreaseLoan(
+                    context,
+                    clientName = action.entityName.orEmpty(),
+                    amount = action.amount,
+                    interestPercent = action.baseRate,
+                    installments = action.quantity,
+                    frequency = action.concept ?: "DAILY"
+                )
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    reactionType = NexiHotelBrain.ReactionType.MONEY,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_EXPENSES)) {
                     return@withContext failure("No tienes permiso para registrar gastos de préstamos.")
