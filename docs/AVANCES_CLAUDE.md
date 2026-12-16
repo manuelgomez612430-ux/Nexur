@@ -47,25 +47,25 @@ Fecha: 11 dic 2026. Proyecto: `C:\Users\Willyam\StudioProjects\Nexur`, rama `fea
 
 ## 4. En curso: interfaz más moderna (aprobada por Manuel el 11 dic)
 Maqueta: https://claude.ai/artifact/AMvqmUsG7Q9H9Za7xi1dse (6 pantallas). Orden de trabajo:
-1. ✅ **HECHO** (`9da5dba`: costo junto al precio con ganancia en vivo, descripción solo en Para Mercado, Estudio IA con Nexi visible). Falta: "Redactar con Nexi" y los 3 pasos de "Para Mercado".
+1. ✅ **HECHO** (`9da5dba`: costo junto al precio con ganancia en vivo, descripción solo en Para Mercado, Estudio IA con Nexi visible). "Redactar con Nexi" ya estaba (`btnGenerateDescriptionAi`). ✅ 3 pasos de "Para Mercado" (`0aae0b2`): barra de pasos + Atrás/Siguiente; paso 1 fotos, Estudio IA, datos, categoría, descripción y tipo; paso 2 detalles del tipo (se salta si el tipo no tiene); paso 3 envío de la tienda (resumen + editor `ProductStoreLogisticsDialog`), "Destacar al publicar" (abre `FeaturedPromoteActivity` con el producto marcado y 7/30 días) y Más detalles con avisar a seguidores. Guardar funciona en cualquier paso. Rápido y edición siguen en una pantalla. Por probar en el celular.
    **Nuevo producto** (`AddProductActivity.kt`, `activity_add_product.xml`, `view/ProductTypeFormController`):
    - Costo junto al precio, con la ganancia en vivo (hoy está escondido y ningún producto de Manuel tiene costo).
    - La descripción solo se pide en "Para Mercado".
    - Estudio IA con Nexi bien visible, más "Redactar con Nexi".
    - En "Para Mercado", 3 pasos: (1) fotos y datos, (2) detalles del tipo, (3) envío, destacar al publicar, avisar a seguidores y Más detalles.
-2. ✅ **HECHO** (`f2603c8`: "▲/▼ N% vs ayer" en la venta de hoy; panel "Para hoy" con pedidos por enviar (conteo en Firestore: PENDING, ACCEPTED, READY_FOR_PICKUP) y agotados (Room), con Ocultar y pastilla "Para hoy (N)", estado en AppPrefs `home_para_hoy_hidden`; etiquetas ABIERTA/CERRADA en Caja y "N NUEVOS" en Delivery). Falta: etiqueta en Deudores y visitas de la página. Por probar en el celular.
+2. ✅ **HECHO** (`f2603c8`: "▲/▼ N% vs ayer" en la venta de hoy; panel "Para hoy" con pedidos por enviar (conteo en Firestore: PENDING, ACCEPTED, READY_FOR_PICKUP) y agotados (Room), con Ocultar y pastilla "Para hoy (N)", estado en AppPrefs `home_para_hoy_hidden`; etiquetas ABIERTA/CERRADA en Caja y "N NUEVOS" en Delivery). ✅ `6615401`: número rojo de deudores con cobro vencido o de hoy (Room) y "N visitas esta semana" en la tarjeta de la página (`store_metrics/{uid}_PRODUCTS/days`, máx. 7 lecturas, caché 1 h). Por probar en el celular.
    **Inicio de Tienda** (`fragment_home.xml`, `HomeFragment.kt`): venta comparada con ayer, panel "Para hoy" (pedidos por enviar y agotados) con Ocultar, etiquetas en vivo en Caja, Delivery y Deudores, y visitas de la página.
 3. ✅ **HECHO** (`a1a2dcc`). Hospedaje: panel "HOY" (celeste) con "N reservas nuevas por confirmar" (de `booking_requests` PENDING, el mismo aviso de Reservas) y "N salidas hoy" (alojados con salida hasta hoy, Room), Ocultar y pastilla "Hoy (N)" (AppPrefs `home_hotel_hoy_hidden`); las 4 herramientas en una sola fila con ícono arriba. Préstamos: "N cobros · S/ X en total" y hasta 2 nombres con monto (vencidos primero, misma regla que Cobranzas, solo lo que vence hasta hoy); herramientas en cuadrícula 3 x 2. "Clientes" no estaba duplicado en el layout de esta pantalla (revisar dónde lo vio Manuel). Ayudante común: `util/TodayPanel.kt`. Por probar en el celular.
    **Hospedaje** (`fragment_hotel_home.xml`) y **Préstamos** (`fragment_loans_home.xml`): herramientas en un bloque compacto; "¿A quién cobramos hoy?" con los 2 primeros nombres; panel "Hoy".
-4. ✅ **HECHO en parte** (`ec84e4f`): el Mercado muestra 4 tarjetas grises con pulso suave mientras carga (reemplazan a "Cargando mercado…") y, si hay caché local, enseña los productos de inmediato. Falta: la zona dentro del botón de ubicación.
+4. ✅ **HECHO** (`ec84e4f`): el Mercado muestra 4 tarjetas grises con pulso suave mientras carga (reemplazan a "Cargando mercado…") y, si hay caché local, enseña los productos de inmediato. ✅ `ff39185`: Local/Nacional/Global dentro de la hoja del botón de ubicación; la barra `cardMarketScopeBar` quedó oculta.
    **Mercado** (`fragment_buyer_marketplace.xml`): tarjetas grises mientras carga (hoy queda en blanco de 8 a 10 s) y la zona dentro del botón de ubicación.
 
 Errores vistos en el emulador (por arreglar):
 - ✅ (`a1a2dcc`) El botón flotante de Nexi tapa "Abrir página", "Cuentas" y "Más detalles": se agregó espacio inferior al contenido en Tienda, Hospedaje, Préstamos y Nuevo producto.
 - ✅ en Mercado y Hotel (`ec84e4f`): el contenido pasa por debajo de la barra de estado. Mercado: el velo se vuelve opaco y toma el alto real de la barra. Hotel: velo morado que aparece al desplazar. Inventario queda para el otro trabajo.
 - ✅ (`ec84e4f`) "¡Tu sistema ha sido activado!" salía cada vez que se cambiaba de sistema: `DynamicModuleManager` ya no reinicia el aviso cuando el sistema ya estaba activado (vuelve a salir solo tras desinstalar y reinstalar).
-- El nombre pasa a "MI TIENDA" al volver de otro sistema: sin arreglar; no apareció una causa clara (la Tienda lee `PRODUCTS_name` y luego `business_name`). Revisar qué escribe `business_name` al cambiar de sistema.
-- "Clientes" aparece duplicado en Préstamos.
+- ✅ (`6bf74b0`) El nombre pasaba a "MI TIENDA" al volver de otro sistema: al cambiar de sistema se guardaba el nombre de la lista aunque viniera vacío, y la descarga de ajustes copiaba nombres vacíos de la nube. Ahora solo se guardan nombres válidos (`isMeaningfulBusinessName`).
+- "Clientes" aparece duplicado en Préstamos: no se encontró duplicado en `fragment_loans_home.xml`; falta saber en qué pantalla lo vio Manuel.
 - En la ficha de un producto propio, "Añadir al carrito" y "Hacer pedido" salen apagados sin explicar por qué.
 
 ## 5. Pendientes de producto
