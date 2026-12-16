@@ -410,6 +410,7 @@ class HomeFragment : Fragment() {
                 b.tvMarketHeroTitle.text = "Mi Tienda & Catálogo Online"
                 b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Edita vitrina, ofertas y pedidos"
                 b.tvMarketHeroAction.text = "✏️ Abrir Editor en Vivo ➔"
+                loadWeeklyPageVisits()
             } else {
                 b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
                 b.tvMarketHeroTitle.text = "Prepara y publica tu tienda"
@@ -417,6 +418,56 @@ class HomeFragment : Fragment() {
                 b.tvMarketHeroAction.text = "Preparar página ➔"
             }
         }
+    }
+
+    /**
+     * "N visitas esta semana" en la tarjeta de la página, con los contadores diarios de
+     * `store_metrics/{uid}_PRODUCTS/days/{yyyyMMdd}` (campo pageVisits). Como mucho 7 lecturas,
+     * y el resultado se guarda 1 hora para no volver a leer en cada apertura del inicio.
+     */
+    private fun loadWeeklyPageVisits() {
+        val ctx = context ?: return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val prefs = ctx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val cachedAt = prefs.getLong("home_week_visits_at", 0L)
+        if (System.currentTimeMillis() - cachedAt in 0 until 60L * 60 * 1000) {
+            renderWeeklyVisits(prefs.getInt("home_week_visits", 0))
+            return
+        }
+        val fmt = SimpleDateFormat("yyyyMMdd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        val fromKey = fmt.format(Date(System.currentTimeMillis() - 6L * 24 * 60 * 60 * 1000))
+        FirebaseFirestore.getInstance().collection("store_metrics").document("${uid}_PRODUCTS")
+            .collection("days")
+            .orderBy(com.google.firebase.firestore.FieldPath.documentId())
+            .startAt(fromKey)
+            .limit(8)
+            .get()
+            .addOnSuccessListener { snap ->
+                val total = snap.documents.sumOf { (it.getLong("pageVisits") ?: 0L).toInt() }
+                context?.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)?.edit()
+                    ?.putInt("home_week_visits", total)
+                    ?.putLong("home_week_visits_at", System.currentTimeMillis())
+                    ?.apply()
+                renderWeeklyVisits(total)
+            }
+            .addOnFailureListener { Log.w("HomeFragment", "No se pudieron leer las visitas de la semana", it) }
+    }
+
+    private fun renderWeeklyVisits(total: Int) {
+        val b = _binding ?: return
+        if (total <= 0) return
+        b.tvMarketHeroSubtitle.text = if (total == 1) "👀 1 visita esta semana · Edita vitrina y ofertas"
+            else "👀 $total visitas esta semana · Edita vitrina y ofertas"
+    }
+
+    private fun renderDebtorsBadge(overdue: Int) {
+        val b = _binding ?: return
+        if (!isAdded) return
+        val tv = b.tvDeudoresBadge
+        if (overdue <= 0) { tv.visibility = View.GONE; return }
+        tv.text = if (overdue > 99) "99+" else overdue.toString()
+        tv.background = pillBackground(R.color.red_600)
+        tv.visibility = View.VISIBLE
     }
 
     private fun loadUserLogo() {
@@ -536,6 +587,14 @@ class HomeFragment : Fragment() {
                     runCatching { dbInstance.productDao()?.getAgotados()?.size ?: 0 }.getOrDefault(0)
                 }
                 renderCajaBadge(cajaOpen)
+                // Deudores con cobro vencido o de hoy y saldo pendiente (consulta local de Room).
+                val overdueDebtors = withContext(Dispatchers.IO) {
+                    runCatching {
+                        dbInstance.debtorDao()?.getPendingCollections(startOfToday + 24L * 60 * 60 * 1000)
+                            ?.count { it.deudaTotal > 0.009 } ?: 0
+                    }.getOrDefault(0)
+                }
+                renderDebtorsBadge(overdueDebtors)
                 paraHoyOutOfStock = outOfStock
                 renderParaHoy()
                 loadPendingOrdersCount()
