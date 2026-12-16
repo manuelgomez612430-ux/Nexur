@@ -65,8 +65,8 @@ Errores vistos en el emulador (por arreglar):
 - ✅ en Mercado y Hotel (`ec84e4f`): el contenido pasa por debajo de la barra de estado. Mercado: el velo se vuelve opaco y toma el alto real de la barra. Hotel: velo morado que aparece al desplazar. Inventario queda para el otro trabajo.
 - ✅ (`ec84e4f`) "¡Tu sistema ha sido activado!" salía cada vez que se cambiaba de sistema: `DynamicModuleManager` ya no reinicia el aviso cuando el sistema ya estaba activado (vuelve a salir solo tras desinstalar y reinstalar).
 - ✅ (`6bf74b0`) El nombre pasaba a "MI TIENDA" al volver de otro sistema: al cambiar de sistema se guardaba el nombre de la lista aunque viniera vacío, y la descarga de ajustes copiaba nombres vacíos de la nube. Ahora solo se guardan nombres válidos (`isMeaningfulBusinessName`).
-- "Clientes" aparece duplicado en Préstamos: no se encontró duplicado en `fragment_loans_home.xml`; falta saber en qué pantalla lo vio Manuel.
-- En la ficha de un producto propio, "Añadir al carrito" y "Hacer pedido" salen apagados sin explicar por qué.
+- ✅ (`d020ab5`) "Clientes" salía dos veces en Préstamos (cuadro de Herramientas y pestaña de abajo): el cuadro ahora es **Simulador** (`dialog/LoanQuickSimulatorSheet.kt`), con el mismo cálculo del alta y "Crear préstamo con estos datos" (extras `SIM_*` en `AddLoanActivity`).
+- ✅ (`d020ab5`) Ficha de un producto propio: aviso fijo "👀 Así ven tu producto los clientes…" y botones "✏️ Editar producto" y "⭐ Destacar" (con el producto marcado) en lugar de los de compra; Consultar se oculta. Probado en el emulador.
 
 ## 5. Pendientes de producto
 Ficha de confianza (reseñas con fotos, ventas, tiempo de entrega, devoluciones); traducir el resto de pantallas (es/en); SUNAT (próximamente); Nexi atendiendo clientes en el chat del negocio.
