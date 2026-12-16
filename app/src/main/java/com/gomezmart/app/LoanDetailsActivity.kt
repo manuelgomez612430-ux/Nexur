@@ -464,34 +464,40 @@ class LoanDetailsActivity : BaseActivity() {
             database.runInTransaction {
                 if (existingLoan != null) {
                     targetLoanId = existingLoan.id
-                    val updatedLoan = existingLoan.copy(
-                        amount = existingLoan.amount + amount,
-                        totalToPay = existingLoan.totalToPay + total,
-                        isPersonal = isPersonal,
-                        isSynced = false
+                    val existingInsts = database.loanDao().getInstallmentsByLoanSyncNoSuspend(existingLoan.id)
+                        .filter { !it.isDeleted }
+                    val nextNum = (existingInsts.maxOfOrNull { it.installmentNumber } ?: 0) + 1
+                    val merged = com.gomezmart.app.util.LoanDebtIncrease.merge(
+                        existingLoan, activeInstallmentCount = existingInsts.size,
+                        addedAmount = amount, addedTotal = total, addedInstallments = installments
                     )
+                    // La deuda aumentada queda en el MISMO préstamo: se actualizan también la cantidad de
+                    // cuotas, la frecuencia y la tasa efectiva. Antes solo se sumaban los montos y la
+                    // limpieza automática (sanitizeAllLoans) borraba las cuotas nuevas por "sobrantes".
+                    val updatedLoan = merged.copy(isPersonal = isPersonal, isSynced = false)
                     database.loanDao().updateLoanTransaction(updatedLoan)
 
                     activeLoans.filter { it.id != existingLoan.id }.forEach { old ->
                         database.loanDao().updateLoanTransaction(old.copy(status = "REFINANCED", isSynced = false))
                     }
 
-                    val schedule = mutableListOf<LoanInstallmentEntity>()
-                    val quotaAmount = total / installments
-                    val cal = Calendar.getInstance().apply { timeInMillis = startDate }
-                    
-                    val existingInsts = database.loanDao().getInstallmentsByLoanSyncNoSuspend(existingLoan.id)
-                    val nextNum = (existingInsts.maxOfOrNull { it.installmentNumber } ?: 0) + 1
-
-                    for (i in 0 until installments) {
-                        schedule.add(LoanInstallmentEntity(
+                    val schedule = com.gomezmart.app.util.LoanScheduleCalculator.buildSchedule(
+                        total = total,
+                        installments = installments,
+                        frequency = updatedLoan.frequency,
+                        hasPaymentPlan = installments > 1,
+                        hasDueDate = true,
+                        firstDueDate = startDate,
+                        skipSundays = false,
+                        firstNumber = nextNum
+                    ).map { s ->
+                        LoanInstallmentEntity(
                             loanId = existingLoan.id,
-                            installmentNumber = nextNum + i,
-                            amount = quotaAmount,
-                            dueDate = cal.timeInMillis,
+                            installmentNumber = s.number,
+                            amount = s.amount,
+                            dueDate = s.dueDate,
                             isSynced = false
-                        ))
-                        if (installments > 1) cal.add(Calendar.DAY_OF_YEAR, 1)
+                        )
                     }
                     database.loanDao().insertInstallmentsTransaction(schedule)
 
@@ -520,19 +526,23 @@ class LoanDetailsActivity : BaseActivity() {
                     )
                     database.loanDao().insertLoanTransaction(newLoan)
                     
-                    val schedule = mutableListOf<LoanInstallmentEntity>()
-                    val quotaAmount = total / installments
-                    val cal = Calendar.getInstance().apply { timeInMillis = startDate }
-                    
-                    for (i in 1..installments) {
-                        schedule.add(LoanInstallmentEntity(
+                    // Cuotas redondeadas a céntimos (la última absorbe la diferencia).
+                    val schedule = com.gomezmart.app.util.LoanScheduleCalculator.buildSchedule(
+                        total = total,
+                        installments = installments,
+                        frequency = newLoan.frequency,
+                        hasPaymentPlan = installments > 1,
+                        hasDueDate = true,
+                        firstDueDate = startDate,
+                        skipSundays = false
+                    ).map { s ->
+                        LoanInstallmentEntity(
                             loanId = targetLoanId,
-                            installmentNumber = i,
-                            amount = quotaAmount,
-                            dueDate = cal.timeInMillis,
+                            installmentNumber = s.number,
+                            amount = s.amount,
+                            dueDate = s.dueDate,
                             isSynced = false
-                        ))
-                        if (installments > 1) cal.add(Calendar.DAY_OF_YEAR, 1)
+                        )
                     }
                     database.loanDao().insertInstallmentsTransaction(schedule)
                     

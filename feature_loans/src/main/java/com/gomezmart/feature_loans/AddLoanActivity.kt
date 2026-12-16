@@ -801,21 +801,20 @@ class AddLoanActivity : BaseActivity() {
 
             if (existingPrimaryLoan != null) {
                 // El cliente ya tiene un préstamo activo y no es una refinanciación: consolidar capital y cuotas
-                val updatedLoan = existingPrimaryLoan.copy(
-                    amount = existingPrimaryLoan.amount + amount,
-                    totalToPay = existingPrimaryLoan.totalToPay + total,
-                    installmentsCount = existingPrimaryLoan.installmentsCount + installments,
-                    isPersonal = isPersonalFunding,
-                    isSynced = false
-                )
+                val existingInsts = database.loanDao().getInstallmentsByLoanSync(existingPrimaryLoan.id)
+                    .filter { !it.isDeleted }
+                val nextNum = (existingInsts.maxOfOrNull { it.installmentNumber } ?: 0) + 1
+                // Misma regla que "Aumentar deuda": cuotas reales, frecuencia y tasa efectiva al día.
+                val newInstallments = if (!hasPaymentPlan || freq == "NONE") 1 else installments.coerceAtLeast(1)
+                val updatedLoan = com.gomezmart.app.util.LoanDebtIncrease.merge(
+                    existingPrimaryLoan, activeInstallmentCount = existingInsts.size,
+                    addedAmount = amount, addedTotal = total, addedInstallments = newInstallments
+                ).copy(isPersonal = isPersonalFunding, isSynced = false)
                 database.loanDao().updateLoan(updatedLoan)
 
                 existingActiveLoans.filter { it.id != existingPrimaryLoan.id }.forEach { old ->
                     database.loanDao().updateLoan(old.copy(status = "REFINANCED", isSynced = false))
                 }
-
-                val existingInsts = database.loanDao().getInstallmentsByLoanSync(existingPrimaryLoan.id)
-                val nextNum = (existingInsts.maxOfOrNull { it.installmentNumber } ?: 0) + 1
 
                 LoanScheduleCalculator.buildSchedule(
                     total = total,

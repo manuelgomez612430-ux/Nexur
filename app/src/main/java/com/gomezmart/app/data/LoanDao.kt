@@ -595,7 +595,9 @@ interface LoanDao {
                     updateLoan(old.copy(status = "REFINANCED", isDeleted = true, isSynced = false))
                 }
 
-                val correctTotal = if (primary.interestRate > 0.0) primary.totalToPay else primary.amount
+                // Solo se repone el total si falta: con deuda aumentada el interés puede venir de un aumento
+                // aunque la tasa original fuera 0 (antes se perdía ese interés).
+                val correctTotal = if (primary.totalToPay > 0.0) primary.totalToPay else primary.amount
                 
                 // La mora diaria (lateFeeAmount) la configura el usuario: no se toca aquí.
                 val sanitizedLoan = primary.copy(
@@ -654,7 +656,7 @@ interface LoanDao {
                 updateLoan(old.copy(status = "REFINANCED", isDeleted = true, isSynced = false))
             }
 
-            val correctedTotal = if (primary.interestRate <= 0.0) primary.amount else primary.totalToPay
+            val correctedTotal = if (primary.totalToPay > 0.0) primary.totalToPay else primary.amount
             val correctedLoan = primary.copy(
                 totalToPay = correctedTotal,
                 isDeleted = false,
