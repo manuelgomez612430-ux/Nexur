@@ -66,6 +66,16 @@ object AppLanguage {
         }
     }
 
+    /**
+     * Al pasar a inglés la moneda pasa a dólares (US$), como pidió Manuel. Sigue pudiendo
+     * cambiarse después con el botón de moneda. Los demás idiomas no tocan la moneda.
+     */
+    fun applyDefaultCurrencyFor(context: Context, option: Option) {
+        if (option.tag != ENGLISH.tag) return
+        if (CurrencyManager.getCurrency(context).code == "USD") return
+        CurrencyManager.setCurrency(context, CurrencyManager.findByCodeAndCountry("USD", "US"))
+    }
+
     /** Toma el idioma guardado en la nube (al iniciar sesión en otro teléfono). */
     fun applyFromCloud(context: Context, tag: String?) {
         val option = ALL.firstOrNull { it.tag == tag?.trim()?.lowercase(Locale.ROOT) } ?: return
@@ -83,6 +93,7 @@ object AppLanguage {
                 val chosen = ALL[which]
                 if (chosen == current) return@setSingleChoiceItems
                 set(activity, chosen)
+                applyDefaultCurrencyFor(activity, chosen)
                 if (restartTo != null) {
                     activity.startActivity(
                         Intent(activity, restartTo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

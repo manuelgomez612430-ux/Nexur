@@ -62,6 +62,14 @@ android {
         }
     }
 
+    // El idioma se elige dentro de la app (AppLanguage), no por el del teléfono: Play no debe
+    // separar los idiomas en descargas aparte, o un teléfono en español no tendría el inglés.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
