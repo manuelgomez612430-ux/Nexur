@@ -227,7 +227,7 @@ class SearchUsersActivity : BaseActivity() {
                         loadFollowedStoreUpdates(force = true)
                     } else {
                         storeCoverCache.clear()
-                        com.gomezmart.app.data.UserDirectoryRepository.forceRefreshFromServer(this@SearchUsersActivity)
+                        com.gomezmart.app.data.UserDirectoryRepository.refreshFromServerIfAllowed(this@SearchUsersActivity)
                         refreshListView()
                     }
                 } finally {

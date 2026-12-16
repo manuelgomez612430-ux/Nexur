@@ -30,6 +30,7 @@ const orderPriceCheck = require("./orderPriceCheck");
 const exchangeRates = require("./exchangeRates");
 const playRtdn = require("./playRtdn");
 const accountSwitch = require("./accountSwitch");
+const announcementPush = require("./announcementPush");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { setGlobalOptions } = require("firebase-functions/v2");
 
@@ -1260,69 +1261,25 @@ exports.notifyReporterOnModerationResolution = onDocumentUpdated(
  * (o solo a dueños de tiendas si `audience === "STORE_OWNERS"`).
  */
 exports.notifyUsersOnGlobalAnnouncement = onDocumentCreated(
-  "app_messages/{msgId}",
+  // 9 min y 512 MiB: recorre todos los usuarios. Envía por páginas y no repite si el evento llega dos veces.
+  { document: "app_messages/{msgId}", timeoutSeconds: 540, memory: "512MiB", maxInstances: 1 },
   async (event) => {
     const data = event.data?.data();
     if (!data) return;
-    if (data.sendPush !== true) return;
-
     const title = String(data.title || "📢 Aviso de GoMezMart").trim();
     const body = String(data.content || "").trim();
-    if (!body) return;
-
-    const audience = String(data.audience || "ALL").toUpperCase();
-    const db = admin.firestore();
-
     try {
-      let targetUids = null;
-      if (audience === "STORE_OWNERS") {
-        const settingsSnap = await db.collectionGroup("settings").get();
-        targetUids = new Set();
-        settingsSnap.forEach((doc) => {
-          const parts = doc.ref.path.split("/");
-          if (parts.length >= 2 && parts[0] === "users") {
-            targetUids.add(parts[1]);
-          }
-        });
-      }
-
-      const uniqueTokensSet = new Set();
-      let lastUserDoc = null;
-      const PAGE_SIZE = 400;
-      for (;;) {
-        let q = db.collection("users").orderBy("__name__").limit(PAGE_SIZE);
-        if (lastUserDoc) q = q.startAfter(lastUserDoc);
-        const page = await q.get();
-        if (page.empty) break;
-
-        const eligibleDocs = page.docs.filter((uDoc) => {
-          if (targetUids && !targetUids.has(uDoc.id)) return false;
-          return !isUserBannedOrInactive(uDoc.data());
-        });
-
-        await Promise.all(
-          eligibleDocs.map(async (uDoc) => {
-            const uData = uDoc.data() || {};
-            const legacyToken = typeof uData.fcmToken === "string" ? uData.fcmToken.trim() : "";
-            const devSnap = await uDoc.ref.collection("devices").get().catch(() => null);
-            const deviceDocs = devSnap ? devSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
-            const userTokens = chatPush.collectRecipientTokens(deviceDocs, legacyToken);
-            for (const t of userTokens) uniqueTokensSet.add(t);
-          })
-        );
-
-        lastUserDoc = page.docs[page.docs.length - 1];
-        if (page.docs.length < PAGE_SIZE) break;
-      }
-
-      const uniqueTokens = Array.from(uniqueTokensSet);
-      let sentCount = 0;
-
-      // Enviar en lotes de 500 (límite oficial de FCM sendEachForMulticast)
-      for (let i = 0; i < uniqueTokens.length; i += 500) {
-        const batch = uniqueTokens.slice(i, i + 500);
-        const resp = await admin.messaging().sendEachForMulticast({
-          tokens: batch,
+      const r = await announcementPush.sendAnnouncementPush({
+        db: admin.firestore(),
+        messaging: admin.messaging(),
+        ref: event.data.ref,
+        data,
+        msgId: event.params.msgId,
+        serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+        isUserInactive: isUserBannedOrInactive,
+        collectTokens: chatPush.collectRecipientTokens,
+        buildMessage: (tokens) => ({
+          tokens,
           notification: { title, body },
           data: {
             type: "system_announcement",
@@ -1343,16 +1300,10 @@ exports.notifyUsersOnGlobalAnnouncement = onDocumentCreated(
               icon: "ic_notification_gomezmart",
             },
           },
-        });
-        sentCount += resp.successCount;
-      }
-
-      await event.data.ref.update({
-        pushSentCount: sentCount,
-        pushTargetCount: uniqueTokens.length,
-        pushProcessedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }),
       });
-      console.log(`Anuncio global ${event.params.msgId} enviado por Push a ${sentCount}/${uniqueTokens.length} dispositivos.`);
+      if (r.skipped) return;
+      console.log(`Anuncio global ${event.params.msgId} enviado por Push a ${r.sentCount}/${r.targetCount} dispositivos.`);
     } catch (error) {
       console.error("Error en notifyUsersOnGlobalAnnouncement:", error);
     }

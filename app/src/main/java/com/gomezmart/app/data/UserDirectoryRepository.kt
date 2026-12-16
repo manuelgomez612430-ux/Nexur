@@ -53,7 +53,6 @@ object UserDirectoryRepository {
     private const val SYNC_PREFS = "user_directory_sync"
     private const val KEY_CURSOR = "cursor"
     private const val KEY_LAST_FULL = "last_full_at"
-    private const val FULL_REFRESH_INTERVAL_MS = 3L * 24 * 60 * 60 * 1000
     /** Margen por diferencias de reloj (algunas versiones de la app escriben `updatedAt` con su reloj). */
     private const val CURSOR_OVERLAP_MS = 10L * 60 * 1000
 
@@ -62,9 +61,22 @@ object UserDirectoryRepository {
 
     private fun needsFullRefresh(appCtx: Context): Boolean {
         val prefs = syncPrefs(appCtx)
-        val lastFull = prefs.getLong(KEY_LAST_FULL, 0L)
-        val age = System.currentTimeMillis() - lastFull
-        return lastFull <= 0L || prefs.getLong(KEY_CURSOR, 0L) <= 0L || age !in 0..FULL_REFRESH_INTERVAL_MS
+        return UserDirectorySyncPolicy.needsFullRefresh(
+            lastFullAt = prefs.getLong(KEY_LAST_FULL, 0L),
+            cursor = prefs.getLong(KEY_CURSOR, 0L),
+            now = System.currentTimeMillis()
+        )
+    }
+
+    /**
+     * Deslizar para refrescar en Buscar usuarios: recarga completa solo si la última fue hace más de
+     * 15 minutos; si no, no lee nada (el listener de cambios ya mantiene Room al día).
+     */
+    suspend fun refreshFromServerIfAllowed(context: Context): Int {
+        val appCtx = context.applicationContext
+        val lastFull = syncPrefs(appCtx).getLong(KEY_LAST_FULL, 0L)
+        if (!UserDirectorySyncPolicy.allowManualFullRefresh(lastFull, System.currentTimeMillis())) return 0
+        return forceRefreshFromServer(appCtx)
     }
 
     /** Avanza el cursor sin pasar del reloj local (un `updatedAt` adelantado haría perder cambios). */
