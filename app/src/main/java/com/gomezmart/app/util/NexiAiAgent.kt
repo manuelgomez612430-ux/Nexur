@@ -61,7 +61,9 @@ object NexiAiAgent {
         val quantity: Int? = null,
         val clientName: String? = null,
         val productName: String? = null,
-        val paymentMethod: String? = null
+        val paymentMethod: String? = null,
+        val cost: Double? = null,
+        val category: String? = null
     )
 
     data class AgentStructuredOutput(
@@ -960,6 +962,7 @@ CONOCIMIENTO OFICIAL SOBRE ROLES Y PUBLICACIÓN EN GOMEZMART (úsalos si el usua
             return """
 Eres Nexi, agente operativo rápido de ventas, inventario y finanzas de tienda/negocio en Nexur / GoMezMart.
 RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
+ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide, devuélvela en "action" (aunque falten datos; la app pregunta lo que falte en un formulario). NUNCA respondas "ve a Inventario" o "hazlo desde la pantalla X" si hay una acción. Nunca digas que ya lo hiciste: la app pide confirmación.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para lectura rápida en mostrador.
@@ -977,13 +980,15 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "productName": null,
     "clientName": null,
     "quantity": null,
-    "paymentMethod": null
+    "paymentMethod": null,
+    "cost": null,
+    "category": null
   }
 }
 
@@ -992,6 +997,7 @@ Reglas de acciones (prioriza las acciones INLINE antes que OPEN_*):
 - "QUICK_SALE": registrar venta rápida inline (productName, quantity >= 1, paymentMethod opcional: EFECTIVO/DIGITAL/TARJETA).
 - "PAY_DEBTOR": registrar abono o pago de un deudor inline (clientName y amount opcional; si falta amount se cobra el total o se pide confirmación).
 - "RESTOCK_PRODUCT": sumar unidades al stock de un producto inline (productName y quantity > 0).
+- "CREATE_PRODUCT": registrar un producto NUEVO en el inventario (productName, amount = precio de venta, cost = costo, quantity = stock inicial, category). Úsalo aunque falten datos: la app muestra una vista previa editable donde el usuario completa lo que falte y luego puede agregar la foto. Si el usuario dice "hazlo tú", "regístralo" o similar después de hablar de un producto, usa CREATE_PRODUCT con lo que ya sabes del historial.
 - "PAY_COMMITMENT": marcar pagado un compromiso pendiente (description).
 - "REGISTER_EXPENSE": anotar un gasto del negocio (requiere amount > 0 y description).
 - "OPEN_SALES" / "OPEN_CASHBOX" / "OPEN_EXPENSES" / "OPEN_DEBTORS" / "OPEN_DELIVERIES" / "OPEN_HISTORY" / "OPEN_COMMITMENTS": SOLO si el usuario pide explícitamente abrir esa pantalla.
@@ -1173,7 +1179,9 @@ $userMessage
                     quantity = if (actionObj.has("quantity") && !actionObj.isNull("quantity")) actionObj.optInt("quantity", 0).takeIf { it > 0 } else null,
                     clientName = actionObj.optStringOrNull("clientName"),
                     productName = actionObj.optStringOrNull("productName"),
-                    paymentMethod = actionObj.optStringOrNull("paymentMethod")?.uppercase(Locale.ROOT)
+                    paymentMethod = actionObj.optStringOrNull("paymentMethod")?.uppercase(Locale.ROOT),
+                    cost = if (actionObj.has("cost") && !actionObj.isNull("cost")) actionObj.optDouble("cost").takeIf { !it.isNaN() } else null,
+                    category = actionObj.optStringOrNull("category")
                 )
 
     private fun JSONObject.optStringOrNull(key: String): String? {
@@ -1249,6 +1257,58 @@ $userMessage
                     } else {
                         NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
+                }
+                "CREATE_PRODUCT" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para agregar productos en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val name = (action.productName ?: action.description).orEmpty().trim()
+                    // Si ya existe con ese nombre exacto, se ofrece reponer en lugar de duplicar.
+                    val existing = name.takeIf { it.isNotBlank() }?.let { n ->
+                        db.productDao().allProducts.firstOrNull { !it.isDeleted && NexiNameMatcher.normalize(it.nombre) == NexiNameMatcher.normalize(n) }
+                    }
+                    if (existing != null) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "Ya tienes **${existing.nombre}** (stock **${existing.stock}**, precio ${CurrencyManager.format(existing.precioVenta, context)}). ¿Cuántas unidades le sumo?",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = NexiInlineAction(
+                                label = "📦 Reponer ${existing.nombre}",
+                                type = NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT,
+                                style = NexiActionStyle.PRIMARY,
+                                entityId = existing.id,
+                                entityName = existing.nombre,
+                                quantity = (action.quantity ?: 1).coerceAtLeast(1),
+                                requiresInlineForm = true
+                            )
+                        )
+                    }
+                    val form = NexiInlineAction(
+                        label = "🆕 Registrar ${name.ifBlank { "producto" }}",
+                        type = NexiInlineActionType.PRODUCTS_CREATE_PRODUCT,
+                        style = NexiActionStyle.PRIMARY,
+                        entityName = name,
+                        amount = action.amount?.takeIf { it > 0 } ?: 0.0,
+                        baseRate = action.cost?.takeIf { it > 0 } ?: 0.0,
+                        quantity = action.quantity ?: 0,
+                        concept = action.category,
+                        requiresInlineForm = true
+                    )
+                    val missing = buildList {
+                        if (name.isBlank()) add("el nombre")
+                        if ((action.amount ?: 0.0) <= 0.0) add("el precio")
+                    }
+                    NexiHotelBrain.NexiResponse(
+                        message = if (missing.isEmpty()) {
+                            "Te preparé **${name}**. Revisa los datos y confírmalo:"
+                        } else {
+                            "Te dejé el producto listo para registrar. Solo falta ${missing.joinToString(" y ")}:"
+                        },
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = form
+                    )
                 }
                 "RESTOCK_PRODUCT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {

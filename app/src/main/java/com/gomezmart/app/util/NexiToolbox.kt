@@ -42,6 +42,8 @@ object NexiToolbox {
 - "stock_bajo" {}: productos agotados o con 5 unidades o menos.""".trimIndent()
         }
         return """
+ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide el usuario (incluido "hazlo tú"), devuélvela en "action" aunque falten datos; la app muestra un formulario para completar y confirmar. No lo mandes a otra pantalla si hay una acción.
+
 HERRAMIENTAS (datos exactos calculados por la app):
 Si la pregunta necesita un dato que NO aparece en el estado actual (un producto, cliente, deudor o habitación concreta, otro periodo o una lista completa), NO lo adivines: responde SOLO con
 {"tool":{"name":"<herramienta>","args":{...}}}

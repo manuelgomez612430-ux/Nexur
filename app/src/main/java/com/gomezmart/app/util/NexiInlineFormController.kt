@@ -97,6 +97,7 @@ class NexiInlineFormController(
             )
             NexiInlineActionType.PRODUCTS_QUICK_SALE -> bindQuickSaleForm(action)
             NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT -> bindRestockForm(action)
+            NexiInlineActionType.PRODUCTS_CREATE_PRODUCT -> bindCreateProductForm(action)
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
                 title = "✅ Confirmar Pago de Compromiso",
                 summary = "Se marcará como pagado **${action.entityName ?: "este compromiso"}** (${CurrencyManager.format(action.amount, context)}).",
@@ -536,6 +537,59 @@ class NexiInlineFormController(
             }
             hide()
             onSubmitAction(action.copy(quantity = addQty, requiresInlineForm = false))
+        }
+    }
+
+    // =========================================================================
+    // 6. REGISTRAR PRODUCTO NUEVO (PRODUCTOS) — vista previa editable
+    // =========================================================================
+
+    private fun bindCreateProductForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "🆕 Nuevo producto"
+        binding.tvInlineFormSummary.text = "Revisa o completa los datos. Después puedes agregar la foto."
+        binding.btnInlineFormConfirm.text = "Registrar producto"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
+
+        val body = binding.layoutInlineFormBody
+        fun money(v: Double) = if (v > 0.0) CurrencyManager.formatNumber(v).replace(",", "") else ""
+        val etName = createStyledEditText("Nombre del producto", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val etPrice = createStyledEditText("Precio de venta", money(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etCost = createStyledEditText("Costo (opcional)", money(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etStock = createStyledEditText("Stock inicial", action.quantity.coerceAtLeast(0).toString(), InputType.TYPE_CLASS_NUMBER)
+        val etCategory = createStyledEditText("Categoría", action.concept.orEmpty().ifBlank { "General" }, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        body.addView(createFieldLabel("Nombre"))
+        body.addView(etName)
+        body.addView(createFieldLabel("Precio de venta"))
+        body.addView(etPrice)
+        body.addView(createFieldLabel("Costo"))
+        body.addView(etCost)
+        body.addView(createFieldLabel("Stock"))
+        body.addView(etStock)
+        body.addView(createFieldLabel("Categoría"))
+        body.addView(etCategory)
+
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val price = etPrice.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val cost = etCost.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val stock = etStock.text.toString().toIntOrNull() ?: 0
+            when {
+                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
+                price <= 0.0 -> { etPrice.error = "Escribe el precio"; return@setOnClickListener }
+                cost > price -> { etCost.error = "El costo es mayor que el precio"; return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    entityName = name,
+                    amount = price,
+                    baseRate = cost,
+                    quantity = stock.coerceAtLeast(0),
+                    concept = etCategory.text.toString().trim().ifBlank { "General" },
+                    label = "🆕 Registrar $name",
+                    requiresInlineForm = false
+                )
+            )
         }
     }
 

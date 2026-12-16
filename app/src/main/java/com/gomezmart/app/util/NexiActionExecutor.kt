@@ -384,6 +384,46 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.PRODUCTS_CREATE_PRODUCT -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                    return@withContext failure("No tienes permiso para agregar productos al inventario.")
+                }
+                val (res, productId) = NexiBusinessOperations.createProduct(
+                    context,
+                    name = action.entityName.orEmpty(),
+                    price = action.amount,
+                    cost = action.baseRate,
+                    stock = action.quantity,
+                    category = action.concept.orEmpty()
+                )
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message + "\n\n¿Le agregamos una foto? Sin foto no aparece en el Mercado.",
+                    reactionType = NexiHotelBrain.ReactionType.CLEAN,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction),
+                    followUpActions = listOfNotNull(productId?.let {
+                        NexiInlineAction(
+                            label = "📸 Agregar foto",
+                            type = NexiInlineActionType.PRODUCTS_EDIT_PRODUCT_PHOTO,
+                            style = NexiActionStyle.PRIMARY,
+                            entityId = it,
+                            entityName = action.entityName
+                        )
+                    })
+                )
+            }
+
+            NexiInlineActionType.PRODUCTS_EDIT_PRODUCT_PHOTO -> NexiActionOutcome(
+                success = true,
+                message = "Abriendo la ficha de **${action.entityName.orEmpty()}** para tomar o elegir la foto...",
+                openIntent = Intent(context, com.gomezmart.app.AddProductActivity::class.java)
+                    .putExtra(com.gomezmart.app.AddProductActivity.EXTRA_PRODUCT_ID, action.entityId),
+                shouldDismissSheet = true
+            )
+
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
                     return@withContext failure("No tienes permiso para pagar compromisos.")

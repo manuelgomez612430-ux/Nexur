@@ -749,6 +749,65 @@ object NexiBusinessOperations {
         )
     }
 
+    /**
+     * Nexi registra un producto nuevo (mismo guardado que la pantalla de Inventario: producto,
+     * movimiento y sincronización). La foto se agrega después desde la ficha.
+     */
+    suspend fun createProduct(
+        context: Context,
+        name: String,
+        price: Double,
+        cost: Double,
+        stock: Int,
+        category: String
+    ): Pair<OperationResult, String?> = withContext(Dispatchers.IO) {
+        val cleanName = name.trim().replace(Regex("\\s+"), " ")
+        if (cleanName.length < 2) return@withContext OperationResult(false, "Dime el nombre del producto.") to null
+        if (price <= 0.0) return@withContext OperationResult(false, "Dime el precio de venta de **$cleanName**.") to null
+        val db = AppDatabase.getDatabase(context)
+        val dao = db.productDao()
+        val existing = dao.allProducts.firstOrNull { !it.isDeleted && NexiNameMatcher.normalize(it.nombre) == NexiNameMatcher.normalize(cleanName) }
+        if (existing != null) {
+            return@withContext OperationResult(false, "Ya tienes **${existing.nombre}** en el inventario (stock ${existing.stock}). Si quieres, dime cuántas unidades sumar.") to null
+        }
+        val product = ProductEntity().apply {
+            nombre = cleanName.replaceFirstChar { it.uppercase() }
+            categoria = category.trim().ifBlank { "General" }
+            precioVenta = price
+            precioCosto = cost.coerceAtLeast(0.0)
+            this.stock = stock.coerceAtLeast(0)
+            timestamp = System.currentTimeMillis()
+            isSynced = false
+        }
+        product.marketplaceEligible = ProductMarketplacePolicy.evaluateEntity(product).isPublishedInMarketplace
+        dao.insert(product)
+        val log = MovementLogEntity(
+            type = "PRODUCT_CREATED",
+            title = "Nuevo Producto",
+            description = "${product.categoria}: ${product.nombre} (registrado por Nexi)",
+            value = "Stock: ${product.stock}",
+            colorHex = "#8E44AD",
+            iconRes = android.R.drawable.ic_menu_edit
+        )
+        db.movementLogDao().insert(log)
+        val sm = SyncManager(context)
+        sm.syncLogToCloud(log)
+        sm.syncProductToCloud(product)
+        sm.scheduleOfflineSync()
+        OperationResult(
+            success = true,
+            message = "✅ Registré **${product.nombre}**: precio **${CurrencyManager.format(price, context)}**, costo ${CurrencyManager.format(product.precioCosto, context)}, stock **${product.stock}**, categoría ${product.categoria}.",
+            undoAction = {
+                withContext(Dispatchers.IO) {
+                    val removed = product.copy(isDeleted = true, isSynced = false, timestamp = System.currentTimeMillis())
+                    dao.update(removed)
+                    sm.syncProductToCloud(removed)
+                    "↩️ Quité **${product.nombre}** del inventario."
+                }
+            }
+        ) to product.id
+    }
+
     suspend fun markCommitmentPaid(
         context: Context,
         commitmentId: String
