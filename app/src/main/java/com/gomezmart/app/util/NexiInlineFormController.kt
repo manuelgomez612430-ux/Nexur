@@ -28,12 +28,41 @@ import java.util.Locale
  */
 class NexiInlineFormController(
     private val context: Context,
-    private val binding: LayoutDialogNexiHotelBottomSheetBinding,
+    private val binding: FormViews,
     private val scope: LifecycleCoroutineScope,
     private val onSubmitAction: (NexiInlineAction) -> Unit,
     private val onQuickCheckInSubmit: (roomId: String, guestName: String, guestDoc: String, guestPhone: String, nights: Int, deposit: Double) -> Unit,
-    private val onFormClosed: () -> Unit
+    private val onFormClosed: () -> Unit,
+    private val onFormShown: (() -> Unit)? = null
 ) {
+
+    /** Las vistas de la tarjeta de confirmación (en el panel de Nexi o en el chat con Nexi). */
+    class FormViews(
+        val cardNexiInlineForm: MaterialCardView,
+        val tvInlineFormTitle: TextView,
+        val tvInlineFormSummary: TextView,
+        val layoutInlineFormBody: LinearLayout,
+        val btnCloseInlineForm: View,
+        val btnInlineFormSecondary: com.google.android.material.button.MaterialButton,
+        val btnInlineFormConfirm: com.google.android.material.button.MaterialButton
+    )
+
+    constructor(
+        context: Context,
+        binding: LayoutDialogNexiHotelBottomSheetBinding,
+        scope: LifecycleCoroutineScope,
+        onSubmitAction: (NexiInlineAction) -> Unit,
+        onQuickCheckInSubmit: (roomId: String, guestName: String, guestDoc: String, guestPhone: String, nights: Int, deposit: Double) -> Unit,
+        onFormClosed: () -> Unit
+    ) : this(
+        context,
+        FormViews(
+            binding.cardNexiInlineForm, binding.tvInlineFormTitle, binding.tvInlineFormSummary, binding.layoutInlineFormBody,
+            binding.btnCloseInlineForm, binding.btnInlineFormSecondary, binding.btnInlineFormConfirm
+        ),
+        scope, onSubmitAction, onQuickCheckInSubmit, onFormClosed,
+        { binding.scrollNexiBottomSheet.post { binding.scrollNexiBottomSheet.smoothScrollTo(0, binding.cardNexiInlineForm.top) } }
+    )
 
     private val density get() = context.resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
@@ -157,9 +186,7 @@ class NexiInlineFormController(
             }
         }
 
-        binding.scrollNexiBottomSheet.post {
-            binding.scrollNexiBottomSheet.smoothScrollTo(0, binding.cardNexiInlineForm.top)
-        }
+        onFormShown?.invoke()
     }
 
     // =========================================================================

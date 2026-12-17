@@ -396,11 +396,16 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 )
             )
         }
+        val chatChip = NexiInlineAction(
+            label = "💬 Chat",
+            type = NexiInlineActionType.GENERAL_OPEN_CHAT,
+            style = NexiActionStyle.PRIMARY
+        )
 
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
 
-        shortcuts.forEach { shortcut ->
+        (listOf(chatChip) + shortcuts).forEach { shortcut ->
             val chip = com.google.android.material.card.MaterialCardView(ctx).apply {
                 radius = dp(16).toFloat()
                 cardElevation = 0f
@@ -692,6 +697,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun handleInlineActionClick(action: NexiInlineAction) {
+        if (action.type == NexiInlineActionType.GENERAL_OPEN_CHAT) {
+            context?.let { NexiChatActivity.open(it) }
+            dismissAllowingStateLoss()
+            return
+        }
         if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE) {
             askInvoiceSource()
             return

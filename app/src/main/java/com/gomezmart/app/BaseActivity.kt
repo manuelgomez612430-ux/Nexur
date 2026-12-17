@@ -389,7 +389,8 @@ open class BaseActivity : AppCompatActivity() {
             "ViewedHistoryActivity",
             "CartCheckoutActivity",
             "SearchUsersActivity",
-            "HotelBookingRequestActivity"
+            "HotelBookingRequestActivity",
+            "NexiChatActivity"
         )
         if (excludedActivities.contains(name) ||
             name.contains("Settings", ignoreCase = true) ||
