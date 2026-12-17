@@ -1328,7 +1328,81 @@ class MainActivity : BaseActivity() {
         if (this::binding.isInitialized) {
             binding.nexiHotelCompanionGlobal.saveCurrentPosition()
         }
+        sectionSwipeNavigator?.resetVisuals()
         super.onPause()
+    }
+
+    // ── Deslizar a izquierda/derecha para cambiar de sección (Inicio, Mensajes, Inventario/Habitaciones/
+    // Clientes y Métricas), en el mismo orden que la barra inferior. Solo en los sistemas, no en el Mercado.
+    private var sectionSwipeNavigator: com.gomezmart.app.util.SectionSwipeNavigator? = null
+
+    private fun sectionSwipe(): com.gomezmart.app.util.SectionSwipeNavigator? {
+        if (!this::binding.isInitialized) return null
+        sectionSwipeNavigator?.let { return it }
+        return com.gomezmart.app.util.SectionSwipeNavigator(
+            binding.mainFragmentContainer,
+            object : com.gomezmart.app.util.SectionSwipeNavigator.Callbacks {
+                override fun canSwipeNow(): Boolean {
+                    if (isFinishing || isDestroyed) return false
+                    if (binding.drawerLayoutMain.isDrawerOpen(GravityCompat.START)) return false
+                    if (binding.cardInterfaceMenuOverlay.isVisible || binding.viewInterfaceBackdrop.isVisible) return false
+                    if (binding.mainFragmentContainer.visibility != View.VISIBLE ||
+                        binding.cardBottomNavContainer.visibility != View.VISIBLE) return false
+                    val frag = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer) ?: return false
+                    if ((frag as? com.gomezmart.app.util.SectionSwipeNavigator.Blocker)?.blocksSectionSwipe() == true) return false
+                    return currentSectionIndex() != null
+                }
+
+                override fun overlayViews(): List<View> = listOf(
+                    binding.nexiHotelCompanionGlobal,
+                    binding.cardInterfaceMenuOverlay,
+                    binding.viewInterfaceBackdrop
+                )
+
+                override fun neighborSection(direction: Int): Int? {
+                    val current = currentSectionIndex() ?: return null
+                    val sections = visibleSectionIndices()
+                    val pos = sections.indexOf(current)
+                    if (pos < 0) return null
+                    return sections.getOrNull(pos + direction)
+                }
+
+                override fun openSection(index: Int) {
+                    hideFloatingInterfaceMenu(immediate = true)
+                    lastActiveNavIndex = index
+                    when (index) {
+                        0 -> navigateToInicio()
+                        1 -> navigateToMensajes()
+                        2 -> navigateToStock()
+                        3 -> navigateToMetricas()
+                    }
+                }
+            }
+        ).also { sectionSwipeNavigator = it }
+    }
+
+    /** Secciones de la barra inferior que este usuario ve (los colaboradores pueden no tener todas). */
+    private fun visibleSectionIndices(): List<Int> = listOf(
+        0 to binding.btnNavInicio,
+        1 to binding.btnNavMensajes,
+        2 to binding.btnNavStock,
+        3 to binding.btnNavMetricas
+    ).filter { it.second.isVisible }.map { it.first }
+
+    /** Sección que se ve ahora según el fragmento abierto (no según el último botón, por si difiere). */
+    private fun currentSectionIndex(): Int? =
+        when (supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)) {
+            is HomeFragment, is HotelHomeFragment, is LoansHomeFragment -> 0
+            is com.gomezmart.app.fragment.BuyerChatsFragment -> 1
+            is StockFragment, is HotelRoomsFragment, is LoansClientsFragment -> 2
+            is MetricasFragment, is HotelMetricsFragment, is LoansMetricsFragment -> 3
+            else -> null
+        }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        val swipe = sectionSwipe()
+        if (swipe != null && swipe.onTouchEvent(ev) { super.dispatchTouchEvent(it) }) return true
+        return super.dispatchTouchEvent(ev)
     }
 
     private var isUninstalledDialogShowing = false
