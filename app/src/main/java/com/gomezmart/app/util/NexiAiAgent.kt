@@ -993,7 +993,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET | SUPPLIER_ORDER | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1053,7 +1053,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1106,7 +1106,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1251,6 +1251,151 @@ $userMessage
                 message = if (removed > 0) "🗑️ Listo, olvidé $removed nota(s)." else "No encontré una nota sobre eso." +
                     NexiMemory.notes(context, businessType).takeIf { it.isNotEmpty() }?.let { "\nLo que recuerdo: " + it.joinToString("; ") }.orEmpty(),
                 soundType = NexiHotelBrain.SoundType.POP
+            )
+        }
+        "SUPPLIER_ORDER" -> {
+            if (businessType != "PRODUCTS") null else {
+                val (summary, order) = NexiSkills.supplierOrderText(context)
+                val digits = action.description?.filter { it.isDigit() || it == '+' }.orEmpty().takeIf { it.count(Char::isDigit) >= 7 }
+                NexiHotelBrain.NexiResponse(
+                    message = summary + if (order != null) "\n\nTe dejo el mensaje listo para el proveedor; puedes cambiarlo antes de enviarlo." else "",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    pendingInlineForm = order?.let {
+                        NexiInlineAction(
+                            label = "💬 Pedido al proveedor",
+                            type = NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE,
+                            style = NexiActionStyle.WHATSAPP,
+                            entityName = action.clientName?.takeIf { n -> n.isNotBlank() },
+                            phone = digits,
+                            concept = it,
+                            requiresInlineForm = true
+                        )
+                    }
+                )
+            }
+        }
+        "REMIND_DEBTORS" -> {
+            if (businessType == "HOTEL") null else {
+                val list = NexiSkills.debtReminders(context, businessType)
+                if (list.isEmpty()) {
+                    NexiHotelBrain.NexiResponse(message = "Nadie te debe ni está atrasado ahora. 🎉", soundType = NexiHotelBrain.SoundType.SUCCESS)
+                } else {
+                    val withPhone = list.filter { it.phone.count(Char::isDigit) >= 7 }
+                    val noPhone = list.size - withPhone.size
+                    NexiHotelBrain.NexiResponse(
+                        message = "Tienes **${list.size}** por cobrar (${CurrencyManager.format(list.sumOf { it.amount }, context)}). " +
+                            "Toca cada nombre y se abre WhatsApp con su recordatorio listo; tú lo envías.\n" +
+                            list.take(8).joinToString("\n") { "• ${it.name}: ${CurrencyManager.format(it.amount, context)} (${it.detail})" } +
+                            (if (list.size > 8) "\n…y ${list.size - 8} más." else "") +
+                            (if (noPhone > 0) "\n$noPhone sin teléfono: se comparte el mensaje para que elijas a quién." else ""),
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        inlineActions = list.take(8).map { r ->
+                            NexiInlineAction(
+                                label = "💬 ${r.name.take(18)}",
+                                type = NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE,
+                                style = NexiActionStyle.WHATSAPP,
+                                entityName = r.name,
+                                phone = r.phone,
+                                concept = NexiSkills.reminderMessage(context, businessType, r)
+                            )
+                        }
+                    )
+                }
+            }
+        }
+        "TEAM_TASK" -> {
+            val owner = com.gomezmart.app.team.TeamWork.currentOwnerUid(context)
+            val title = action.description?.trim().orEmpty()
+            when {
+                owner == null -> NexiHotelBrain.NexiResponse(message = "Inicia sesión para asignar tareas.", soundType = NexiHotelBrain.SoundType.ALERT)
+                !com.gomezmart.app.team.TeamWork.canCoordinate(context) ->
+                    NexiHotelBrain.NexiResponse(message = "No tienes permiso para asignar tareas al equipo.", soundType = NexiHotelBrain.SoundType.ALERT)
+                else -> {
+                    val status = com.gomezmart.app.team.TeamWork.refreshStatus(context, owner, businessType)
+                    if (!status.enabled) {
+                        NexiHotelBrain.NexiResponse(
+                            message = "Las tareas del equipo son del plan PRO o Empresarial y necesitas al menos un colaborador. Puedes invitarlo desde Equipo.",
+                            soundType = NexiHotelBrain.SoundType.POP
+                        )
+                    } else {
+                        val who = action.clientName?.trim().orEmpty()
+                        val person = if (who.isBlank()) null else NexiNameMatcher.match(who, status.people) { it.name }.unique
+                        if (who.isNotBlank() && person == null) {
+                            NexiHotelBrain.NexiResponse(
+                                message = "No encontré a \"$who\" en tu equipo. Tu equipo: " + status.people.joinToString(", ") { it.name }.ifBlank { "nadie todavía" },
+                                soundType = NexiHotelBrain.SoundType.POP
+                            )
+                        } else {
+                            NexiHotelBrain.NexiResponse(
+                                message = "¿Le asigno esta tarea a **${person?.name ?: "quien le toque según su rol"}**?",
+                                soundType = NexiHotelBrain.SoundType.POP,
+                                pendingInlineForm = NexiInlineAction(
+                                    label = "👥 Asignar tarea",
+                                    type = NexiInlineActionType.GENERAL_TEAM_TASK,
+                                    style = NexiActionStyle.PRIMARY,
+                                    entityId = person?.uid,
+                                    entityName = person?.name,
+                                    concept = title,
+                                    receiptText = NexiSkills.guessTaskKind(businessType, title),
+                                    requiresInlineForm = true
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        "MONTH_REPORT" -> {
+            if (!NexiSkills.isPaidPlan(context)) {
+                NexiHotelBrain.NexiResponse(message = "El reporte en PDF es parte de los planes de pago. Puedes verlo en Planes.", soundType = NexiHotelBrain.SoundType.POP)
+            } else NexiHotelBrain.NexiResponse(
+                message = "Armo el reporte del mes con ventas, cobros, deudas y tu meta. ¿Lo creo?",
+                soundType = NexiHotelBrain.SoundType.POP,
+                inlineActions = listOf(
+                    NexiInlineAction(
+                        label = "📄 Crear y compartir PDF",
+                        type = NexiInlineActionType.GENERAL_MONTH_REPORT,
+                        style = NexiActionStyle.PRIMARY,
+                        receiptText = businessType
+                    )
+                )
+            )
+        }
+        "REPLY_CUSTOMER" -> {
+            val chats = NexiSkills.waitingCustomers(context)
+            val name = action.clientName?.trim().orEmpty()
+            val chat = when {
+                chats.isNullOrEmpty() -> null
+                name.isNotBlank() -> NexiNameMatcher.match(name, chats) { it.name }.unique
+                chats.size == 1 -> chats.first()
+                else -> null
+            }
+            when {
+                chats == null -> NexiHotelBrain.NexiResponse(message = "No pude leer el chat de tus clientes ahora (sin conexión o el negocio no está publicado).", soundType = NexiHotelBrain.SoundType.ALERT)
+                chats.isEmpty() -> NexiHotelBrain.NexiResponse(message = "No tienes clientes esperando respuesta. 👌", soundType = NexiHotelBrain.SoundType.POP)
+                chat == null -> NexiHotelBrain.NexiResponse(message = "¿A cuál cliente respondo? " + chats.joinToString(", ") { it.name }, soundType = NexiHotelBrain.SoundType.POP)
+                else -> NexiHotelBrain.NexiResponse(
+                    message = "**${chat.name}** escribió:\n" + chat.lastMessages.takeLast(3).joinToString("\n") { "> $it" } +
+                        "\n\nTe propongo esta respuesta; cámbiala si quieres antes de enviarla.",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    pendingInlineForm = NexiInlineAction(
+                        label = "💬 Responder a ${chat.name.take(16)}",
+                        type = NexiInlineActionType.GENERAL_REPLY_CUSTOMER,
+                        style = NexiActionStyle.PRIMARY,
+                        entityId = chat.customerUid,
+                        entityName = chat.name,
+                        concept = action.description?.trim().orEmpty(),
+                        requiresInlineForm = true
+                    )
+                )
+            }
+        }
+        "SET_ALERTS" -> {
+            val off = NexiNameMatcher.normalize(action.description.orEmpty()).let { it == "off" || it.startsWith("apag") || it.startsWith("no") }
+            NexiInsightsWorker.setEnabled(context, !off)
+            NexiHotelBrain.NexiResponse(
+                message = if (off) "🔕 Listo, ya no te aviso durante el día. Dime \"activa los avisos\" cuando quieras." else "🔔 Listo: te aviso durante el día solo cuando algo importe (stock que se acaba, atrasos, salidas vencidas).",
+                soundType = NexiHotelBrain.SoundType.SUCCESS
             )
         }
         "SET_GOAL" -> {

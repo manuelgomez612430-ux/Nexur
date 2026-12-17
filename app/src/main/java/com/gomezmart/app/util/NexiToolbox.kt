@@ -34,14 +34,24 @@ object NexiToolbox {
 - "buscar_huesped" {"texto":"nombre o documento"}: en qué habitación está y su saldo.
 - "resumen_dia" {}: cómo va el día: ocupación, llegadas, salidas y cobros pendientes.
 - "consejos" {}: ocupación y noches por habitación de los últimos 30 días, tarifa promedio (para aconsejar precios o promociones).
-- "meta" {}: meta del mes y cuánto falta.""".trimIndent()
+- "meta" {}: meta del mes y cuánto falta.
+- "pronostico" {}: noches y ocupación ya reservadas para los próximos 7 días.
+- "alertas" {}: avisos importantes ahora (salidas vencidas, llegadas de hoy).
+- "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
             "LOANS" -> """
 - "cliente" {"texto":"nombre del cliente"}: saldo pendiente, cuotas pendientes y vencidas, próxima cuota, mora diaria y mora acumulada.
 - "cobros" {"tipo":"hoy" | "vencidos"}: lista de cuotas a cobrar hoy o vencidas con monto exacto.
 - "cartera" {}: capital prestado, saldo por cobrar, ganancia por cobrar y ganancia neta (igual que la app).
 - "resumen_dia" {}: cómo va el día: cuotas de hoy, vencidas y saldo de la cartera.
 - "consejos" {}: clientes puntuales que más interés dejan y clientes con atraso (para decidir a quién prestar más o a quién no).
-- "meta" {}: meta del mes y cuánto falta.""".trimIndent()
+- "meta" {}: meta del mes y cuánto falta.
+- "ruta_cobro" {}: ruta de cobro de hoy por zona, del más atrasado al menos.
+- "puntaje_clientes" {}: puntaje de puntualidad (0-100) de cada cliente.
+- "pronostico" {}: cuánto deberías cobrar en los próximos 7 días, día por día.
+- "alertas" {}: avisos importantes ahora (clientes atrasados).
+- "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
             else -> """
 - "buscar_producto" {"texto":"nombre o código"}: precio, costo, stock y margen de los productos que coinciden.
 - "ventas" {"periodo":"hoy" | "ayer" | "semana" | "mes"}: ventas, utilidad, tickets, unidades, gastos de Tienda y productos más vendidos.
@@ -51,7 +61,12 @@ object NexiToolbox {
 - "resumen_dia" {}: cómo va el día: ventas y utilidad de hoy comparadas con ayer, stock bajo y deudores.
 - "consejos" {}: más vendidos con su margen, productos sin ventas (dinero parado) y productos con margen bajo (para aconsejar precios, promociones o qué no reponer).
 - "meta" {}: meta del mes y cuánto falta.
-- "pedidos" {}: pedidos del Mercado pendientes o en curso.""".trimIndent()
+- "pedidos" {}: pedidos del Mercado pendientes o en curso.
+- "pedido_proveedor" {}: qué y cuánto pedir al proveedor según el ritmo de venta (para 2 semanas).
+- "pronostico" {}: cuánto venderías en los próximos 7 días, día por día.
+- "alertas" {}: avisos importantes ahora (productos que se acaban en 2 días, ventas inusuales).
+- "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
         }
         return """
 ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide el usuario (incluido "hazlo tú"), devuélvela en "action" aunque falten datos; la app muestra un formulario para completar y confirmar. No lo mandes a otra pantalla si hay una acción.
@@ -70,6 +85,12 @@ ACCIONES DISPONIBLES EN TODOS LOS NEGOCIOS (además de las de la lista de abajo)
 - "SET_GOAL": poner o cambiar la meta del mes (amount = monto de la meta). Si dice "quita mi meta", amount = 0.
 - "REMEMBER": guardar un dato que el usuario quiere que recuerdes para siempre (description = el dato, corto y claro, por ejemplo "Proveedor de gaseosas: Backus, viene los lunes"). Úsalo cuando diga "recuerda que…", "no te olvides…", "anota que…" (sin monto), o cuando cuente una preferencia fija de cómo trabaja.
 - "FORGET": borrar una nota guardada (description = de qué trata; "todo" borra todas).
+- "SUPPLIER_ORDER": solo Tienda. Armar el pedido al proveedor con lo que se está acabando y dejarlo listo para WhatsApp (clientName = nombre del proveedor si lo sabe por las notas; description = su teléfono si lo sabe).
+- "REMIND_DEBTORS": solo Tienda y Préstamos. Preparar los recordatorios de WhatsApp para todos los que deben o están atrasados.
+- "TEAM_TASK": darle una tarea a alguien del equipo (description = la tarea, clientName = la persona o vacío si no dice). Ejemplo: "dile a Ana que limpie la 204".
+- "MONTH_REPORT": crear el reporte del mes en PDF para compartir.
+- "REPLY_CUSTOMER": responder a un cliente del Mercado que escribió al chat del negocio (clientName = el cliente; description = tu respuesta propuesta, amable, corta y con datos reales). Antes usa la herramienta "mensajes_clientes" para leer qué preguntó.
+- "SET_ALERTS": encender o apagar los avisos de Nexi durante el día (description = "on" u "off").
 - "SET_CLOSE_REMINDER": solo Tienda. Que Nexi le recuerde cerrar la caja todos los días a una hora (description = la hora, por ejemplo "21:00" o "9 pm"; "apágalo" o "ya no" = description "off").
 - "ADVANCE_ORDER": solo Tienda. Avanzar un pedido del Mercado al siguiente paso: aceptarlo, marcarlo listo o en camino, o entregado (clientName = nombre del comprador). Antes, si no sabes qué pedidos hay, usa la herramienta "pedidos".
 
@@ -98,6 +119,13 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
         fun args(vararg kv: Pair<String, String>) = mapOf(*kv)
         if (Regex("\\b(como voy|cuanto me falta|como va|ver)\\b.*\\bmeta\\b").containsMatchIn(q)) return "meta" to emptyMap()
         if (Regex("\\b(que (recuerdas|sabes de mi|tienes anotado)|tus notas|mis notas)\\b").containsMatchIn(q)) return "notas" to emptyMap()
+        if (Regex("\\b(que (avisos|alertas) tengo|mis (avisos|alertas)|hay (avisos|alertas))\\b").containsMatchIn(q)) return "alertas" to emptyMap()
+        if (Regex("\\b(pronostico|cuanto (voy a vender|vendere|voy a cobrar|cobrare)|como (me ira|ira) (la|esta) semana)\\b").containsMatchIn(q)) return "pronostico" to emptyMap()
+        if (Regex("\\b(mensajes de (mis )?clientes|me (escribieron|escribio) (algun )?client|clientes (esperando|sin responder))").containsMatchIn(q)) return "mensajes_clientes" to emptyMap()
+        if (Regex("\\b(tareas (del|de mi) equipo|que hizo (mi|el) equipo|tareas pendientes del equipo)\\b").containsMatchIn(q)) return "tareas_equipo" to emptyMap()
+        if (businessType == "PRODUCTS" && Regex("\\b(que (tengo que|debo|deberia) (pedir|comprar)|que (pido|compro)|pedido (al|para el) proveedor)\\b").containsMatchIn(q)) return "pedido_proveedor" to emptyMap()
+        if (businessType == "LOANS" && Regex("\\b(ruta (de cobro|del dia|de hoy)|a quien (cobro|le cobro) primero|por donde (cobro|empiezo))\\b").containsMatchIn(q)) return "ruta_cobro" to emptyMap()
+        if (businessType == "LOANS" && Regex("\\b(puntaje|que tan puntual|mejores pagadores|peores pagadores)\\b").containsMatchIn(q)) return "puntaje_clientes" to emptyMap()
         if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q)) {
             return "resumen_dia" to emptyMap()
         }
@@ -157,6 +185,13 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "consejos" -> consejos(context, businessType)
             "meta" -> meta(context, businessType)
             "pedidos" -> pedidos(context)
+            "pedido_proveedor" -> NexiSkills.supplierOrderText(context).first
+            "pronostico" -> NexiSkills.forecast(context, businessType)
+            "alertas" -> NexiSkills.insights(context, businessType).let { l -> if (l.isEmpty()) "Todo en orden, no hay avisos importantes ahora. 👌" else l.joinToString("\n") { "• ${it.second}" } }
+            "ruta_cobro" -> NexiSkills.collectionRoute(context)
+            "puntaje_clientes" -> NexiSkills.clientScores(context).let { l -> if (l.isEmpty()) "Todavía no hay cuotas vencidas para calcular puntajes." else l.take(20).joinToString("\n") { "- ${it.first}: ${it.second}/100 ${NexiSkills.scoreLabel(it.second)} (${it.third})" } }
+            "mensajes_clientes" -> NexiSkills.customerMessagesText(context)
+            "tareas_equipo" -> NexiSkills.teamTasksText(context, businessType)
             "notas" -> NexiMemory.notes(context, businessType).let { n -> if (n.isEmpty()) "Todavía no me pediste recordar nada. Dime, por ejemplo: \"recuerda que mi proveedor de gaseosas viene los lunes\"." else "📝 Lo que recuerdo:\n" + n.joinToString("\n") { "- $it" } }
             else -> "Herramienta desconocida: $name. Herramientas válidas para $businessType: ver lista."
         }

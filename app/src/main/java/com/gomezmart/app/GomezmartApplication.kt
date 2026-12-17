@@ -161,6 +161,7 @@ class GomezmartApplication : Application() {
 
         // Recordatorios diarios (cobranzas, pagos, gastos, herramientas, compromisos y resumen de la mañana).
         ReminderScheduler.schedule(this)
+        com.gomezmart.app.util.NexiInsightsWorker.schedule(this)
 
         // Forzar modo claro en toda la aplicación (Safe point)
         try {

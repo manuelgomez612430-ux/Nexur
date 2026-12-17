@@ -461,6 +461,52 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE -> {
+                val text = action.concept?.trim().orEmpty()
+                if (text.isEmpty()) return@withContext failure("El mensaje está vacío.")
+                NexiActionOutcome(
+                    success = true,
+                    message = "Abriendo WhatsApp" + (action.entityName?.let { " para $it" } ?: "") + ". Tú lo envías.",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    openIntent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
+                )
+            }
+
+            NexiInlineActionType.GENERAL_REPLY_CUSTOMER -> {
+                val owner = com.gomezmart.app.businesschat.BusinessChat.inboxOwnerUid(context)
+                    ?: return@withContext failure("Tu negocio no tiene el chat del Mercado activo.")
+                val customer = action.entityId ?: return@withContext failure("No encontré esa conversación.")
+                com.gomezmart.app.businesschat.BusinessChat.sendReply(context, owner, customer, action.concept.orEmpty())
+                    ?: return@withContext failure("No se pudo enviar la respuesta.")
+                com.gomezmart.app.businesschat.BusinessChat.markRead(context, owner, customer)
+                NexiActionOutcome(success = true, message = "✅ Respuesta enviada a **${action.entityName ?: "tu cliente"}**.", soundType = NexiHotelBrain.SoundType.SUCCESS)
+            }
+
+            NexiInlineActionType.GENERAL_TEAM_TASK -> {
+                val owner = com.gomezmart.app.team.TeamWork.currentOwnerUid(context) ?: return@withContext failure("Inicia sesión para asignar tareas.")
+                val bType = com.gomezmart.app.team.TeamWork.currentBusinessType(context)
+                val title = action.concept?.trim().orEmpty().take(140)
+                if (title.isEmpty()) return@withContext failure("Escribe la tarea.")
+                val res = com.gomezmart.app.team.TeamWork.createTask(
+                    owner, bType, action.receiptText ?: NexiSkills.guessTaskKind(bType, title), title,
+                    assigneeUid = action.entityId, fromNexi = true
+                )
+                if (!res.ok) return@withContext failure(res.message.ifBlank { "No se pudo crear la tarea." })
+                NexiActionOutcome(
+                    success = true,
+                    message = "👥 Tarea asignada" + (action.entityName?.let { " a **$it**" } ?: "") + ": $title. Te aviso cuando la termine.",
+                    soundType = NexiHotelBrain.SoundType.SUCCESS
+                )
+            }
+
+            NexiInlineActionType.GENERAL_MONTH_REPORT -> {
+                val bType = action.receiptText ?: NexiMemory.currentBusiness(context)
+                val intent = try { NexiSkills.monthReport(context, bType) } catch (e: Exception) {
+                    return@withContext failure("No se pudo crear el reporte.")
+                }
+                NexiActionOutcome(success = true, message = "📄 Reporte del mes listo. Elige dónde compartirlo.", soundType = NexiHotelBrain.SoundType.SUCCESS, openIntent = intent)
+            }
+
             NexiInlineActionType.GENERAL_SET_GOAL -> {
                 val bType = action.concept ?: "PRODUCTS"
                 val before = NexiGoals.getGoal(context, bType)

@@ -154,6 +154,18 @@ class NexiInlineFormController(
                 confirmLabel = "Confirmar",
                 action = action
             )
+            NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE -> bindMessageForm(
+                action, "💬 Mensaje por WhatsApp" + (action.entityName?.let { " · $it" } ?: ""),
+                "Revisa el mensaje; se abre WhatsApp para que lo envíes tú.", "Abrir WhatsApp", withPhone = true
+            )
+            NexiInlineActionType.GENERAL_REPLY_CUSTOMER -> bindMessageForm(
+                action, "💬 Responder a ${action.entityName ?: "cliente"}",
+                "Revisa la respuesta antes de enviarla al chat del negocio.", "Enviar respuesta", withPhone = false
+            )
+            NexiInlineActionType.GENERAL_TEAM_TASK -> bindMessageForm(
+                action, "👥 Tarea para ${action.entityName ?: "el equipo"}",
+                "Le llega el aviso y verás cuándo la termina en Equipo.", "Asignar tarea", withPhone = false
+            )
             NexiInlineActionType.HOTEL_MOVE_RESERVATION -> bindMoveReservationForm(action)
             NexiInlineActionType.HOTEL_CANCEL_RESERVATION -> bindSimpleConfirmationForm(
                 title = "🗑️ Cancelar reserva",
@@ -1016,6 +1028,28 @@ class NexiInlineFormController(
             }
             hide()
             onSubmitAction(action.copy(amount = amount, concept = concept, requiresInlineForm = false))
+        }
+    }
+
+    /** Texto editable (mensaje, respuesta o tarea) y, si [withPhone], el número de WhatsApp. */
+    private fun bindMessageForm(action: NexiInlineAction, title: String, summary: String, confirmLabel: String, withPhone: Boolean) {
+        binding.tvInlineFormTitle.text = title
+        binding.tvInlineFormSummary.text = summary
+        binding.btnInlineFormConfirm.text = confirmLabel
+        binding.btnInlineFormConfirm.isEnabled = true
+        val body = binding.layoutInlineFormBody
+        val etPhone = if (withPhone) createStyledEditText("Número (opcional)", action.phone.orEmpty(), InputType.TYPE_CLASS_PHONE) else null
+        val etText = createStyledEditText("Mensaje", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES).apply {
+            minLines = 3; maxLines = 10; isSingleLine = false
+        }
+        if (etPhone != null) { body.addView(createFieldLabel("WhatsApp")); body.addView(etPhone) }
+        body.addView(createFieldLabel(if (action.type == NexiInlineActionType.GENERAL_TEAM_TASK) "Tarea" else "Mensaje"))
+        body.addView(etText)
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val text = etText.text.toString().trim()
+            if (text.isEmpty()) { etText.error = "Escribe el texto"; return@setOnClickListener }
+            hide()
+            onSubmitAction(action.copy(concept = text, phone = etPhone?.text?.toString()?.trim() ?: action.phone, requiresInlineForm = false))
         }
     }
 
