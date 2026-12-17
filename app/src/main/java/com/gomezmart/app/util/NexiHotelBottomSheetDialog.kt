@@ -388,6 +388,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     label = "📦 Por agotarse",
                     type = NexiInlineActionType.PRODUCTS_LOW_STOCK_LIST,
                     style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "🧾 Foto de factura",
+                    type = NexiInlineActionType.PRODUCTS_SCAN_INVOICE,
+                    style = NexiActionStyle.SECONDARY
                 )
             )
         }
@@ -571,7 +576,126 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         return idx == 0 || list[idx - 1].style != NexiActionStyle.LINK
     }
 
+    // ------------------------------------------------------------------ FOTO DE FACTURA
+
+    private var pendingInvoiceFile: java.io.File? = null
+
+    private val invoiceGalleryLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        val ctx = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { BitmapSampling.decodeByteArray(it, 1600) }
+                } catch (_: Exception) { null }
+            }
+            if (bmp != null) processInvoiceBitmap(bmp)
+            else Toast.makeText(ctx, "No pude abrir esa imagen.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val invoiceCameraLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.TakePicture()
+    ) { ok ->
+        val file = pendingInvoiceFile
+        pendingInvoiceFile = null
+        if (!ok || file == null || !file.exists()) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                BitmapSampling.decodeFile(file.absolutePath, 1600).also { file.delete() }
+            }
+            if (bmp != null) processInvoiceBitmap(bmp)
+        }
+    }
+
+    private val invoiceCameraPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchInvoiceCamera()
+        else context?.let { Toast.makeText(it, tr(R.string.c_permiso_de_camara_requerido_para_tomar), Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun askInvoiceSource() {
+        val ctx = context ?: return
+        if (!com.gomezmart.app.team.TeamAccess.can(ctx, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+            Toast.makeText(ctx, "No tienes permiso para reponer productos.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle("🧾 Foto de la factura del proveedor")
+            .setMessage("Nexi lee los productos y el total, y te prepara la reposición y el gasto para que los confirmes. Usa 1 tarea de IA.")
+            .setPositiveButton("📷 Cámara") { _, _ -> launchInvoiceCamera() }
+            .setNeutralButton("🖼️ Galería") { _, _ ->
+                try { invoiceGalleryLauncher.launch("image/*") } catch (_: Exception) {}
+            }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
+            .show()
+    }
+
+    private fun launchInvoiceCamera() {
+        val ctx = context ?: return
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            invoiceCameraPermission.launch(android.Manifest.permission.CAMERA)
+            return
+        }
+        try {
+            val dir = java.io.File(ctx.filesDir, "camera_captures").apply { mkdirs() }
+            val file = java.io.File(dir, "factura_${System.currentTimeMillis()}.jpg")
+            pendingInvoiceFile = file
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
+            invoiceCameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            Toast.makeText(ctx, "No se pudo abrir la cámara.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Lee la factura con IA (cuenta como 1 tarea con IA, igual que una pregunta). */
+    private fun processInvoiceBitmap(bitmap: android.graphics.Bitmap) {
+        val ctx = context ?: return
+        if (_binding == null) return
+        val bType = resolveBusinessType(ctx)
+        val status = NexiQuotaManager.getQuotaStatus(ctx)
+        var payWithCredit = false
+        if (!status.canMakeQuery) {
+            val credits = AiCreditsManager.cachedWallet(ctx)?.let { it.planCredits + it.rewardCredits + it.purchasedCredits }
+            if (credits != null && credits < NexiQuotaManager.NEXI_CREDIT_COST) {
+                showQuotaExhausted(ctx, bType, status)
+                return
+            }
+            payWithCredit = true
+        }
+        binding.cardNexiResponseContainer.visibility = View.VISIBLE
+        applyNormalResponseCard()
+        binding.cardNexiAlertAction.visibility = View.GONE
+        bindUndoButton(null)
+        inlineFormController?.hide()
+        pendingFormQueue.clear()
+        appendSessionEntry(NexiChatEntry(isUser = true, text = "🧾 Foto de factura"))
+        characterAnimator?.setThinkingMode(true)
+        binding.progressNexiThinking.visibility = View.VISIBLE
+        setFormattedResponse("Leyendo la factura...")
+        viewLifecycleOwner.lifecycleScope.launch {
+            val invoice = NexiInvoiceReader.read(ctx, bitmap)
+            val response = if (invoice == null) {
+                NexiHotelBrain.NexiResponse(
+                    message = "No pude leer la factura. Prueba con una foto más cerca, derecha y con buena luz.",
+                    soundType = NexiHotelBrain.SoundType.ALERT
+                )
+            } else NexiInvoiceReader.toResponse(ctx, invoice)
+            if (!isAdded || _binding == null) return@launch
+            handleAgentResponse(ctx, bType, response, payWithCredit)
+        }
+    }
+
     private fun handleInlineActionClick(action: NexiInlineAction) {
+        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE) {
+            askInvoiceSource()
+            return
+        }
         stopSpeaking()
         context?.let { NexiSoundManager.playPop(it) }
         if (action.requiresInlineForm) {

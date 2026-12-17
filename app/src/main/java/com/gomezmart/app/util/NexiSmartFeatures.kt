@@ -107,7 +107,7 @@ object NexiCloseReminder {
     /** Acepta "21", "21:30", "9 pm", "9:30 pm", "9 de la noche". Devuelve (hora, minuto) o null. */
     fun parseTime(raw: String?): Pair<Int, Int>? {
         val t = NexiNameMatcher.normalize(raw.orEmpty())
-        val m = Regex("(\\d{1,2})(?:[:.h](\\d{2}))?\\s*(am|a m|pm|p m|de la manana|de la tarde|de la noche)?").find(t) ?: return null
+        val m = Regex("(\\d{1,2})(?:\\s*[:.h]?\\s*(\\d{2}))?\\s*(am|a m|pm|p m|de la manana|de la tarde|de la noche)?").find(t) ?: return null
         var h = m.groupValues[1].toIntOrNull() ?: return null
         val min = m.groupValues[2].toIntOrNull() ?: 0
         val suffix = m.groupValues[3]

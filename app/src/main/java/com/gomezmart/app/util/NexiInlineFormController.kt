@@ -136,7 +136,7 @@ class NexiInlineFormController(
                 action = action
             )
             NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE,
-            NexiInlineActionType.HOTEL_REGISTER_EXPENSE,
+            NexiInlineActionType.HOTEL_REGISTER_EXPENSE -> bindExpenseForm(action)
             NexiInlineActionType.LOANS_CREATE_LOAN -> bindCreateLoanForm(action)
             NexiInlineActionType.LOANS_REGISTER_CLIENT -> bindRegisterClientForm(action)
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> bindSimpleConfirmationForm(
@@ -956,6 +956,34 @@ class NexiInlineFormController(
                     requiresInlineForm = false
                 )
             )
+        }
+    }
+
+    /** Gasto de Tienda u Hotel: monto y concepto editables antes de guardar. */
+    private fun bindExpenseForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "💸 Registrar gasto"
+        binding.btnInlineFormConfirm.text = "Registrar gasto"
+        binding.tvInlineFormSummary.text = "Revisa el monto y el concepto."
+        val body = binding.layoutInlineFormBody
+        val etConcept = createStyledEditText("Concepto", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val etAmount = createStyledEditText(
+            "Monto",
+            if (action.amount > 0) (if (action.amount % 1.0 == 0.0) action.amount.toLong().toString() else action.amount.toString()) else "",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        listOf("Concepto" to etConcept, "Monto" to etAmount).forEach {
+            body.addView(createFieldLabel(it.first))
+            body.addView(it.second)
+        }
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val amount = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val concept = etConcept.text.toString().trim()
+            when {
+                amount <= 0.0 -> { etAmount.error = "Monto inválido"; return@setOnClickListener }
+                concept.isEmpty() -> { etConcept.error = "Escribe el concepto"; return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(action.copy(amount = amount, concept = concept, requiresInlineForm = false))
         }
     }
 
