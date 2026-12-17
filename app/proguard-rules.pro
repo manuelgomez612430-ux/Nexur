@@ -101,3 +101,8 @@
 # CashRegisterMath.Movement se guarda en Room como texto JSON: si R8 renombra sus campos, una
 # actualización leería las cajas viejas con montos y conceptos vacíos.
 -keep class com.gomezmart.app.cash.CashRegisterMath$Movement { *; }
+
+# Memoria de Nexi: las tarjetas pendientes se guardan con Gson (NexiMemory.savePending)
+-keepclassmembers class com.gomezmart.app.util.NexiInlineAction { <fields>; <init>(...); }
+-keepclassmembers enum com.gomezmart.app.util.NexiInlineActionType { *; }
+-keepclassmembers enum com.gomezmart.app.util.NexiActionStyle { *; }

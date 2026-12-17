@@ -179,10 +179,12 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         setupInlineFormController()
         setupQuickShortcuts(bType)
-        initialQuery?.takeIf { it.isNotBlank() }?.let { q ->
+        val startQuery = initialQuery?.takeIf { it.isNotBlank() }
+                initialQuery?.takeIf { it.isNotBlank() }?.let { q ->
             initialQuery = null
             view.postDelayed({ if (_binding != null && isAdded) executeQuery(q) }, 700L)
         }
+        if (startQuery == null) view.postDelayed({ if (_binding != null && isAdded) resumePendingWork() }, 500L)
         observePersistentAlerts()
 
         val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
@@ -1300,7 +1302,27 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
+    /** Retoma las tarjetas que quedaron sin confirmar al cerrar Nexi. */
+    private fun resumePendingWork() {
+        val ctx = context ?: return
+        val pending = NexiMemory.takePending(ctx)
+        if (pending.isEmpty()) return
+        binding.cardNexiResponseContainer.visibility = View.VISIBLE
+        applyNormalResponseCard()
+        val msg = "Seguimos donde quedamos: te faltaba confirmar **${pending.first().label}**" +
+            (if (pending.size > 1) " y ${pending.size - 1} paso(s) más." else ".")
+        setFormattedResponse(msg)
+        appendSessionEntry(NexiChatEntry(isUser = false, text = msg))
+        pendingFormQueue.clear()
+        pendingFormQueue.addAll(pending.drop(1))
+        inlineFormController?.show(pending.first())
+    }
+
     override fun onDestroyView() {
+        // Si quedó una tarjeta sin confirmar, se guarda para retomarla la próxima vez.
+        context?.let { ctx ->
+            NexiMemory.savePending(ctx, listOfNotNull(inlineFormController?.currentAction) + pendingFormQueue.toList())
+        }
         super.onDestroyView()
         typingJob?.cancel()
         typingJob = null
@@ -1758,7 +1780,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 when (item.itemId) {
                     2 -> {
                         stopSpeaking()
-                        NexiAiAgent.clearHistory()
+                        NexiAiAgent.clearHistory(context)
                         pendingFormQueue.clear()
                         sessionFeedEntries.clear()
                         renderSessionFeed()

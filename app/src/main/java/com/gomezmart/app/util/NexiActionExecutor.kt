@@ -35,6 +35,7 @@ object NexiActionExecutor {
                 soundType = NexiHotelBrain.SoundType.ALERT
             )
         val msg = undoFn.invoke()
+        try { NexiMemory.noteAppEvent(context, "[Deshecho] " + msg.take(160)) } catch (_: Exception) {}
         NexiAlertCenter.refreshAlerts(context)
         NexiActionOutcome(
             success = true,
@@ -44,7 +45,20 @@ object NexiActionExecutor {
         )
     }
 
-    suspend fun execute(context: Context, action: NexiInlineAction): NexiActionOutcome = withContext(Dispatchers.IO) {
+    /** Ejecuta la acción y deja constancia en la memoria de Nexi de lo que de verdad pasó. */
+    suspend fun execute(context: Context, action: NexiInlineAction): NexiActionOutcome {
+        val outcome = executeAction(context, action)
+        try {
+            val what = action.label.ifBlank { action.type.name }
+            NexiMemory.noteAppEvent(
+                context,
+                (if (outcome.success) "[Hecho] " else "[No se pudo] ") + what + " → " + outcome.message.lineSequence().firstOrNull().orEmpty().take(160)
+            )
+        } catch (_: Exception) {}
+        return outcome
+    }
+
+    private suspend fun executeAction(context: Context, action: NexiInlineAction): NexiActionOutcome = withContext(Dispatchers.IO) {
         when (action.type) {
             // ======================== HOTEL ========================
             NexiInlineActionType.HOTEL_CHECK_OUT -> {

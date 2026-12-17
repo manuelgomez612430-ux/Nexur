@@ -113,15 +113,18 @@ object NexiAiAgent {
     }
 
     @Synchronized
-    fun clearHistory() {
+    fun clearHistory(context: Context? = null) {
         conversationHistory.clear()
+        context?.let { NexiMemory.clearTurns(it) }
     }
 
     @Synchronized
     private fun getHistorySnapshot(): List<ConversationTurn> = conversationHistory.toList()
 
     @Synchronized
-    private fun appendTurn(userMessage: String, modelReply: String) {
+    private fun appendTurn(context: Context, businessType: String, userMessage: String, modelReply: String) {
+        NexiMemory.addTurn(context, businessType, "user", userMessage)
+        NexiMemory.addTurn(context, businessType, "model", modelReply)
         conversationHistory.add(ConversationTurn("user", userMessage.take(500)))
         conversationHistory.add(ConversationTurn("model", modelReply.take(600)))
         while (conversationHistory.size > MAX_HISTORY_TURNS) {
@@ -166,7 +169,8 @@ object NexiAiAgent {
             "LOANS" -> buildLoansSnapshot(context)
             else -> buildProductsSnapshot(context)
         }
-        val history = getHistorySnapshot()
+        // Memoria persistente (notas + conversación reciente + lo que la app hizo), en un solo bloque compacto.
+        val history = listOf(ConversationTurn("memory", NexiMemory.promptBlock(context, businessType)))
         val diagnostics = mutableListOf<String>()
 
         // Agente híbrido: la IA entiende y decide; los números exactos los calculan herramientas
@@ -217,7 +221,7 @@ object NexiAiAgent {
         }
 
         Log.i(TAG, "✅ Respuesta IA real [$businessType] vía $source | action=${structured.action.type}")
-        appendTurn(userMessage, structured.reply)
+        appendTurn(context, businessType, userMessage, structured.reply)
 
         executeChain(context, businessType, structured)
     }
@@ -231,7 +235,7 @@ object NexiAiAgent {
         val (tool, args) = NexiToolbox.detectQuickIntent(businessType, userMessage) ?: return@withContext null
         val text = NexiToolbox.run(context, businessType, tool, JSONObject(args))
         Log.i(TAG, "⚡ Respuesta local sin IA [$businessType] $tool")
-        appendTurn(userMessage, text)
+        appendTurn(context, businessType, userMessage, text)
         NexiHotelBrain.NexiResponse(message = text, soundType = NexiHotelBrain.SoundType.POP, usedAi = false)
     }
 
@@ -961,6 +965,7 @@ CONOCIMIENTO OFICIAL SOBRE ROLES Y PUBLICACIÓN EN GOMEZMART (úsalos si el usua
             "Sin historial previo."
         } else {
             history.joinToString("\n") { turn ->
+                if (turn.role == "memory") return@joinToString turn.text
                 val label = if (turn.role == "user") "Usuario" else "Nexi"
                 "$label: ${turn.text}"
             }
@@ -988,7 +993,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1048,7 +1053,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1101,7 +1106,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1229,6 +1234,25 @@ $userMessage
         businessType: String,
         action: AgentAction
     ): NexiHotelBrain.NexiResponse? = when (action.type) {
+        "REMEMBER" -> {
+            val note = action.description?.trim().orEmpty()
+            if (note.isBlank()) null else {
+                NexiMemory.addNote(context, businessType, note)
+                NexiHotelBrain.NexiResponse(
+                    message = "📝 Lo recordaré: **$note**\nSi cambia, dime \"olvida lo de …\".",
+                    soundType = NexiHotelBrain.SoundType.SUCCESS
+                )
+            }
+        }
+        "FORGET" -> {
+            val q = action.description?.trim().orEmpty()
+            val removed = NexiMemory.forget(context, businessType, q)
+            NexiHotelBrain.NexiResponse(
+                message = if (removed > 0) "🗑️ Listo, olvidé $removed nota(s)." else "No encontré una nota sobre eso." +
+                    NexiMemory.notes(context, businessType).takeIf { it.isNotEmpty() }?.let { "\nLo que recuerdo: " + it.joinToString("; ") }.orEmpty(),
+                soundType = NexiHotelBrain.SoundType.POP
+            )
+        }
         "SET_GOAL" -> {
             val amount = action.amount ?: 0.0
             val current = NexiGoals.getGoal(context, businessType)

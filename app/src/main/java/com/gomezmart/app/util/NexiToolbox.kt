@@ -64,8 +64,12 @@ Cuando recibas RESULTADOS DE HERRAMIENTAS, responde con el JSON normal usando es
 
 CONSEJOS: si pide un consejo ("¿qué precio le subo?", "¿qué no se vende?", "¿a quién le presto más?", "¿cómo mejoro?"), pide primero la herramienta "consejos" y responde con 2 o 3 recomendaciones concretas usando esas cifras (nombres, montos y porcentajes). Si recomiendas cambiar un precio, propón la acción para hacerlo (en Tienda, UPDATE_PRODUCT con el precio nuevo).
 
+MEMORIA: en HISTORIAL RECIENTE ves las notas guardadas, la conversación y lo que la App hizo de verdad ([Hecho], [Cancelado por el usuario], [Deshecho], [No se pudo]). Úsalo para seguir el flujo: si dice "lo mismo", "otra vez", "a él también" o "el de antes", toma los datos de ahí. No vuelvas a proponer algo que ya figura como [Hecho] salvo que lo pida de nuevo; si algo quedó [Cancelado], no insistas.
+
 ACCIONES DISPONIBLES EN TODOS LOS NEGOCIOS (además de las de la lista de abajo):
 - "SET_GOAL": poner o cambiar la meta del mes (amount = monto de la meta). Si dice "quita mi meta", amount = 0.
+- "REMEMBER": guardar un dato que el usuario quiere que recuerdes para siempre (description = el dato, corto y claro, por ejemplo "Proveedor de gaseosas: Backus, viene los lunes"). Úsalo cuando diga "recuerda que…", "no te olvides…", "anota que…" (sin monto), o cuando cuente una preferencia fija de cómo trabaja.
+- "FORGET": borrar una nota guardada (description = de qué trata; "todo" borra todas).
 - "SET_CLOSE_REMINDER": solo Tienda. Que Nexi le recuerde cerrar la caja todos los días a una hora (description = la hora, por ejemplo "21:00" o "9 pm"; "apágalo" o "ya no" = description "off").
 - "ADVANCE_ORDER": solo Tienda. Avanzar un pedido del Mercado al siguiente paso: aceptarlo, marcarlo listo o en camino, o entregado (clientName = nombre del comprador). Antes, si no sabes qué pedidos hay, usa la herramienta "pedidos".
 
@@ -93,6 +97,7 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
         if (needsAi.containsMatchIn(q)) return null
         fun args(vararg kv: Pair<String, String>) = mapOf(*kv)
         if (Regex("\\b(como voy|cuanto me falta|como va|ver)\\b.*\\bmeta\\b").containsMatchIn(q)) return "meta" to emptyMap()
+        if (Regex("\\b(que (recuerdas|sabes de mi|tienes anotado)|tus notas|mis notas)\\b").containsMatchIn(q)) return "notas" to emptyMap()
         if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q)) {
             return "resumen_dia" to emptyMap()
         }
@@ -152,6 +157,7 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "consejos" -> consejos(context, businessType)
             "meta" -> meta(context, businessType)
             "pedidos" -> pedidos(context)
+            "notas" -> NexiMemory.notes(context, businessType).let { n -> if (n.isEmpty()) "Todavía no me pediste recordar nada. Dime, por ejemplo: \"recuerda que mi proveedor de gaseosas viene los lunes\"." else "📝 Lo que recuerdo:\n" + n.joinToString("\n") { "- $it" } }
             else -> "Herramienta desconocida: $name. Herramientas válidas para $businessType: ver lista."
         }
     } catch (e: Exception) {

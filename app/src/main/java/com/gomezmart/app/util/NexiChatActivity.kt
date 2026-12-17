@@ -130,6 +130,17 @@ class NexiChatActivity : BaseActivity() {
             addMessage(Msg(fromUser = false, text = greeting()), save = true)
         }
         setStatus(null)
+        // Retoma lo que quedó sin confirmar la última vez (en el panel o en este chat).
+        val pending = NexiMemory.takePending(this)
+        if (pending.isNotEmpty()) {
+            addMessage(
+                Msg(fromUser = false, text = "Seguimos donde quedamos: te faltaba confirmar **${pending.first().label}**" +
+                    (if (pending.size > 1) " y ${pending.size - 1} paso(s) más." else ".")),
+                save = false
+            )
+            formQueue.addAll(pending.drop(1))
+            formController.show(pending.first())
+        }
     }
 
     override fun onResume() {
@@ -411,15 +422,17 @@ class NexiChatActivity : BaseActivity() {
 
     private fun showMenu() {
         val popup = android.widget.PopupMenu(this, binding.btnNexiChatMenu)
-        popup.menu.add(0, 1, 0, "Borrar conversación")
-        popup.setOnMenuItemClickListener {
+        popup.menu.add(0, 2, 0, "Lo que Nexi recuerda")
+        popup.menu.add(0, 1, 1, "Borrar conversación")
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId == 2) { send("¿Qué recuerdas?"); return@setOnMenuItemClickListener true }
             AlertDialog.Builder(this)
                 .setTitle("¿Borrar la conversación?")
-                .setMessage("Se borran los mensajes de este chat. Tus datos del negocio no cambian.")
+                .setMessage("Se borran los mensajes de este chat. Las notas que le pediste recordar a Nexi y tus datos del negocio no cambian.")
                 .setPositiveButton("Borrar") { _, _ ->
                     messages.clear()
                     usedActionIds.clear()
-                    NexiAiAgent.clearHistory()
+                    NexiAiAgent.clearHistory(this)
                     saveHistory()
                     addMessage(Msg(fromUser = false, text = greeting()), save = true)
                 }
@@ -470,6 +483,7 @@ class NexiChatActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        NexiMemory.savePending(this, listOfNotNull(formController.currentAction) + formQueue.toList())
         typingHandler.removeCallbacks(typingTick)
         super.onDestroy()
     }

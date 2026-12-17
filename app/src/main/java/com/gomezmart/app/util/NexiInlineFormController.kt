@@ -68,23 +68,28 @@ class NexiInlineFormController(
     private fun dp(v: Int): Int = (v * density).toInt()
 
     fun hide() {
+        currentAction = null
         binding.cardNexiInlineForm.visibility = View.GONE
         binding.layoutInlineFormBody.removeAllViews()
     }
 
     fun isVisible(): Boolean = binding.cardNexiInlineForm.visibility == View.VISIBLE
 
+    /** Tarjeta abierta ahora (para retomarla si se cierra Nexi sin confirmar). */
+    var currentAction: NexiInlineAction? = null
+        private set
+
     fun show(action: NexiInlineAction) {
+        currentAction = action
         binding.layoutInlineFormBody.removeAllViews()
         binding.cardNexiInlineForm.visibility = View.VISIBLE
-        binding.btnCloseInlineForm.setOnClickListener {
+        val cancel = View.OnClickListener {
+            try { NexiMemory.noteAppEvent(context, "[Cancelado por el usuario] " + action.label) } catch (_: Exception) {}
             hide()
             onFormClosed()
         }
-        binding.btnInlineFormSecondary.setOnClickListener {
-            hide()
-            onFormClosed()
-        }
+        binding.btnCloseInlineForm.setOnClickListener(cancel)
+        binding.btnInlineFormSecondary.setOnClickListener(cancel)
         binding.btnInlineFormSecondary.text = tr(com.gomezmart.app.R.string.c_cancelar)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
 
