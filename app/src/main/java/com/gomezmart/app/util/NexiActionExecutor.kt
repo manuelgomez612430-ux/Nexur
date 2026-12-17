@@ -447,6 +447,42 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.HOTEL_CANCEL_RESERVATION, NexiInlineActionType.HOTEL_MOVE_RESERVATION -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
+                    !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
+                ) {
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_hacer_reservas))
+                }
+                val bookingId = action.bookingId ?: return@withContext failure("No encontré esa reserva.")
+                val res = if (action.type == NexiInlineActionType.HOTEL_CANCEL_RESERVATION) {
+                    NexiHotelOperations.cancelReservation(context, bookingId)
+                } else {
+                    val checkIn = NexiHotelOperations.parseDate(action.receiptText) ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_la_fecha_no_es_valida))
+                    NexiHotelOperations.moveReservation(context, bookingId, checkIn, action.extraDays, action.roomNumber)
+                }
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
+            NexiInlineActionType.PRODUCTS_SHARE_LAST_RECEIPT -> {
+                val items = NexiStoreOperations.lastTransaction(context)
+                if (items.isEmpty()) return@withContext failure("No encontré ventas en los últimos 30 días.")
+                val intent = NexiStoreOperations.receiptShareIntent(context, items)
+                    ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_error_al_generar_comprobante))
+                NexiActionOutcome(
+                    success = true,
+                    message = "📄 Comprobante listo: elige por dónde enviarlo.",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    openIntent = intent
+                )
+            }
+
             NexiInlineActionType.HOTEL_CREATE_RESERVATION -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
                     !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)

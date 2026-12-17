@@ -288,4 +288,29 @@ object NexiStoreOperations {
             }
         )
     }
+
+    /** Líneas de la última venta (mismo ticket) de los últimos 30 días, o vacío si no hay ventas. */
+    suspend fun lastTransaction(context: Context): List<com.gomezmart.app.data.SaleEntity> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val sales = AppDatabase.getDatabase(context).saleDao()
+            .getSalesInRange(now - 30L * 24 * 60 * 60 * 1000, now)
+            .filter { !it.isDeleted }
+        val last = sales.maxByOrNull { it.timestamp } ?: return@withContext emptyList()
+        val key = last.transactionId.ifBlank { last.id }
+        sales.filter { it.transactionId.ifBlank { it.id } == key }
+    }
+
+    /** Genera el PDF del comprobante y devuelve el intent para compartirlo (WhatsApp, correo…). */
+    suspend fun receiptShareIntent(context: Context, items: List<com.gomezmart.app.data.SaleEntity>): android.content.Intent? = withContext(Dispatchers.IO) {
+        if (items.isEmpty()) return@withContext null
+        val pdf = ComprobantePdfGenerator(context).generateComprobantePdf(items) ?: return@withContext null
+        if (!pdf.exists()) return@withContext null
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", pdf)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        android.content.Intent.createChooser(send, tr(com.gomezmart.app.R.string.c_enviar_comprobante_pdf))
+    }
 }

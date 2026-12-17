@@ -102,6 +102,14 @@ class NexiInlineFormController(
             NexiInlineActionType.PRODUCTS_MULTI_SALE -> bindMultiSaleForm(action)
             NexiInlineActionType.PRODUCTS_CLOSE_CASH -> bindCloseCashForm(action)
             NexiInlineActionType.HOTEL_CREATE_RESERVATION -> bindReservationForm(action)
+            NexiInlineActionType.HOTEL_MOVE_RESERVATION -> bindMoveReservationForm(action)
+            NexiInlineActionType.HOTEL_CANCEL_RESERVATION -> bindSimpleConfirmationForm(
+                title = "🗑️ Cancelar reserva",
+                summary = "${action.entityName ?: "Huésped"} · hab. ${action.roomNumber ?: "?"} · llega el ${action.receiptText ?: "?"}" +
+                    if (action.amount > 0) "\nTenía adelanto de ${CurrencyManager.format(action.amount, context)}: devuélvelo si corresponde." else "",
+                confirmLabel = "Cancelar reserva",
+                action = action
+            )
             NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> bindUpdateProductForm(action)
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
                 title = tr(com.gomezmart.app.R.string.c_confirmar_pago_de_compromiso),
@@ -898,6 +906,36 @@ class NexiInlineFormController(
                     entityName = name, phone = etPhone.text.toString().trim(), receiptText = date, extraDays = n,
                     amount = etDeposit.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0,
                     label = "📅 Reservar a $name", requiresInlineForm = false
+                )
+            )
+        }
+    }
+
+    private fun bindMoveReservationForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "📅 Mover reserva · ${action.entityName.orEmpty()}"
+        binding.tvInlineFormSummary.text = "Cambia la fecha, las noches o la habitación. Nexi revisa que no se cruce con otra reserva."
+        binding.btnInlineFormConfirm.text = "Guardar cambios"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0EA5E9"))
+        val body = binding.layoutInlineFormBody
+        val etDate = createStyledEditText("Llegada (dd/MM/yyyy)", action.receiptText.orEmpty(), InputType.TYPE_CLASS_DATETIME)
+        val etNights = createStyledEditText("Noches", action.extraDays.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
+        val etRoom = createStyledEditText("Habitación", action.roomNumber.orEmpty(), InputType.TYPE_CLASS_TEXT)
+        listOf("Llegada" to etDate, "Noches" to etNights, "Habitación" to etRoom).forEach {
+            body.addView(createFieldLabel(it.first))
+            body.addView(it.second)
+        }
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val date = etDate.text.toString().trim()
+            val n = etNights.text.toString().toIntOrNull() ?: 0
+            when {
+                NexiHotelOperations.parseDate(date) == null -> { etDate.error = tr(com.gomezmart.app.R.string.c_fecha_invalida); return@setOnClickListener }
+                n <= 0 -> { etNights.error = tr(com.gomezmart.app.R.string.c_noches_invalidas); return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    receiptText = date, extraDays = n, roomNumber = etRoom.text.toString().trim(),
+                    requiresInlineForm = false
                 )
             )
         }

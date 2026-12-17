@@ -29,17 +29,20 @@ object NexiToolbox {
             "HOTEL" -> """
 - "habitacion" {"numero":"101"}: estado, huésped, salida, estancia, consumos, pagado y saldo exactos.
 - "ocupacion" {}: habitaciones libres, ocupadas, sucias, en mantenimiento y salidas vencidas o de hoy.
-- "buscar_huesped" {"texto":"nombre o documento"}: en qué habitación está y su saldo.""".trimIndent()
+- "buscar_huesped" {"texto":"nombre o documento"}: en qué habitación está y su saldo.
+- "resumen_dia" {}: cómo va el día: ocupación, llegadas, salidas y cobros pendientes.""".trimIndent()
             "LOANS" -> """
 - "cliente" {"texto":"nombre del cliente"}: saldo pendiente, cuotas pendientes y vencidas, próxima cuota, mora diaria y mora acumulada.
 - "cobros" {"tipo":"hoy" | "vencidos"}: lista de cuotas a cobrar hoy o vencidas con monto exacto.
-- "cartera" {}: capital prestado, saldo por cobrar, ganancia por cobrar y ganancia neta (igual que la app).""".trimIndent()
+- "cartera" {}: capital prestado, saldo por cobrar, ganancia por cobrar y ganancia neta (igual que la app).
+- "resumen_dia" {}: cómo va el día: cuotas de hoy, vencidas y saldo de la cartera.""".trimIndent()
             else -> """
 - "buscar_producto" {"texto":"nombre o código"}: precio, costo, stock y margen de los productos que coinciden.
 - "ventas" {"periodo":"hoy" | "ayer" | "semana" | "mes"}: ventas, utilidad, tickets, unidades, gastos de Tienda y productos más vendidos.
 - "deudor" {"texto":"nombre"}: saldo y fecha de cobro del deudor.
 - "deudores" {}: todos los deudores con saldo, ordenados de mayor a menor.
-- "stock_bajo" {}: productos agotados o con 5 unidades o menos.""".trimIndent()
+- "stock_bajo" {}: productos agotados o con 5 unidades o menos.
+- "resumen_dia" {}: cómo va el día: ventas y utilidad de hoy comparadas con ayer, stock bajo y deudores.""".trimIndent()
         }
         return """
 ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide el usuario (incluido "hazlo tú"), devuélvela en "action" aunque falten datos; la app muestra un formulario para completar y confirmar. No lo mandes a otra pantalla si hay una acción.
@@ -73,6 +76,9 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
         )
         if (needsAi.containsMatchIn(q)) return null
         fun args(vararg kv: Pair<String, String>) = mapOf(*kv)
+        if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q)) {
+            return "resumen_dia" to emptyMap()
+        }
         return when (businessType) {
             "HOTEL" -> when {
                 Regex("\\b(habitacion|hab|cuarto)\\s*(\\w*\\d\\w*)").find(q)?.let { m ->
@@ -124,6 +130,7 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "habitacion" -> habitacion(context, text)
             "ocupacion" -> ocupacion(context)
             "buscar_huesped" -> buscarHuesped(context, text)
+            "resumen_dia" -> resumenDia(context, businessType)
             else -> "Herramienta desconocida: $name. Herramientas válidas para $businessType: ver lista."
         }
     } catch (e: Exception) {
@@ -218,6 +225,46 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "\nStock bajo (${low.size}): " + low.take(MAX_ROWS * 2).joinToString(", ") { "${it.nombre} (${it.stock})" }
     }
 
+
+    // ------------------------------------------------------------------ RESUMEN DEL DÍA
+
+    /** "¿Cómo me fue hoy?": junta los datos del día del negocio activo, sin IA. */
+    private suspend fun resumenDia(context: Context, businessType: String): String = when (businessType) {
+        "HOTEL" -> {
+            val dao = AppDatabase.getDatabase(context).hotelDao()
+            val from = startOfDay()
+            val to = startOfDay(1)
+            val rooms = dao.getAllRoomsOnce().filter { !it.isDeleted }.associateBy { it.id }
+            val arrivals = dao.getAllBookingsOnce()
+                .filter { !it.isDeleted && it.status == "CONFIRMED" && it.checkInDate in from until to }
+            "Resumen de hoy.\n" + ocupacion(context) +
+                "\nLlegadas con reserva hoy: " + arrivals.joinToString(", ") { "${it.guestName} (hab. ${rooms[it.roomId]?.number ?: "?"})" }
+                    .ifBlank { "ninguna" } + "."
+        }
+        "LOANS" -> "Resumen de hoy.\n" + cobros(context, "hoy") + "\n" + cobros(context, "vencidos") + "\n" + cartera(context)
+        else -> {
+            val db = AppDatabase.getDatabase(context)
+            val now = System.currentTimeMillis()
+            val today = db.saleDao().getSalesInRange(startOfDay(), now)
+            // Ayer a la misma hora, para comparar justo.
+            val yesterday = db.saleDao().getSalesInRange(startOfDay(-1), now - 24L * 60 * 60 * 1000)
+            val rToday = today.sumOf { it.total }
+            val rYest = yesterday.sumOf { it.total }
+            val comp = when {
+                rYest <= 0.0 && rToday <= 0.0 -> "Ni hoy ni ayer a esta hora había ventas."
+                rYest <= 0.0 -> "Ayer a esta hora no había ventas."
+                else -> {
+                    val pct = ((rToday - rYest) / rYest * 100).toInt()
+                    "Ayer a esta hora llevabas ${money(context, rYest)} (" + (if (pct >= 0) "+$pct %" else "$pct %") + ")."
+                }
+            }
+            val dao = db.productDao()
+            val debtors = db.debtorDao().getAllDebtors().filter { !it.isDeleted && it.deudaTotal > 0.004 }
+            "Resumen de hoy.\n" + ventas(context, "hoy") + "\n" + comp +
+                "\nStock: ${dao.getAgotados().size} agotados y ${dao.getPocoStock().size} con poco stock." +
+                "\nDeudores: ${debtors.size}, por cobrar ${money(context, debtors.sumOf { it.deudaTotal })}."
+        }
+    }
     // ------------------------------------------------------------------ PRÉSTAMOS
 
     private suspend fun clientePrestamo(context: Context, query: String): String {

@@ -988,7 +988,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1008,6 +1008,7 @@ Reglas de acciones (prioriza las acciones INLINE antes que OPEN_*):
 - "RESTOCK_PRODUCT": sumar unidades al stock de un producto inline (productName y quantity > 0).
 - "MULTI_SALE": vender VARIOS productos distintos en un solo ticket. Pon "items": [{"productName": "...", "quantity": 2}, ...] y paymentMethod. Úsalo en vez de varias QUICK_SALE.
 - "CLOSE_CASH": cerrar la caja / el turno. amount = efectivo contado si lo dice (si no, null y se le pregunta en el formulario).
+- "SHARE_LAST_RECEIPT": enviar o compartir el comprobante (boleta / nota de venta en PDF) de la ÚLTIMA venta.
 - "CREDIT_SALE": vender al fiado / a crédito (productName, quantity, clientName). La venta se registra y el total se suma a la deuda del cliente.
 - "UPDATE_PRODUCT": cambiar datos de un producto existente (productName = el producto actual; amount = precio nuevo, cost = costo nuevo, quantity = stock nuevo total, category = categoría nueva, description = nombre nuevo). Solo pon los campos que cambian.
 - "CREATE_PRODUCT": registrar un producto NUEVO en el inventario (productName, amount = precio de venta, cost = costo, quantity = stock inicial, category). Úsalo aunque falten datos: la app muestra una vista previa editable donde el usuario completa lo que falte y luego puede agregar la foto. Si el usuario dice "hazlo tú", "regístralo" o similar después de hablar de un producto, usa CREATE_PRODUCT con lo que ya sabes del historial.
@@ -1100,7 +1101,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1127,6 +1128,8 @@ Reglas de acciones (prioriza resolver INLINE antes que abrir otras pantallas):
 - "REGISTER_EXPENSE": anotar gasto de caja (requiere amount > 0, description).
 - "REPORT_MAINTENANCE": reportar avería (requiere roomNumber, description).
 - "CREATE_RESERVATION": reservar para una fecha FUTURA (guestName, date = "dd/MM" o "mañana", nights, roomNumber opcional, guestPhone opcional, amount = adelanto opcional). Si llega hoy y ya está aquí, usa START_CHECK_IN.
+- "CANCEL_RESERVATION": anular una reserva futura que aún no llegó (guestName y/o roomNumber para ubicarla).
+- "MOVE_RESERVATION": cambiar fecha, noches o habitación de una reserva futura (guestName y/o roomNumber para ubicarla; date = nueva llegada; nights opcional; si pide otra habitación ponla en description como "hab:<número>").
 - "START_CHECK_IN": hospedar cliente (roomNumber opcional: si falta, la app elige una habitación libre; opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
 - "OPEN_ROOM" / "OPEN_EXPENSES" / "OPEN_BOOKINGS" / "OPEN_MAINTENANCE": abrir esa pantalla o mostrar ficha de la habitación.
 
@@ -1323,6 +1326,26 @@ $userMessage
                             receiptText = NexiStoreOperations.encodeItems(merged.map { it.first.id to it.second }),
                             concept = detail,
                             requiresInlineForm = true
+                        )
+                    )
+                }
+                "SHARE_LAST_RECEIPT" -> {
+                    val items = NexiStoreOperations.lastTransaction(context)
+                    if (items.isEmpty()) {
+                        return NexiHotelBrain.NexiResponse(message = "No encontré ventas en los últimos 30 días.", soundType = defaultSound)
+                    }
+                    val total = items.sumOf { it.total }
+                    val when_ = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(items.first().timestamp))
+                    NexiHotelBrain.NexiResponse(
+                        message = "Última venta ($when_): " + items.take(4).joinToString(", ") { "${it.cantidad} × ${it.nombreProducto}" } +
+                            (if (items.size > 4) " y ${items.size - 4} más" else "") + ", total **${CurrencyManager.format(total, context)}**. Toca para enviar el comprobante.",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        inlineActions = listOf(
+                            NexiInlineAction(
+                                label = "📄 Enviar comprobante",
+                                type = NexiInlineActionType.PRODUCTS_SHARE_LAST_RECEIPT,
+                                style = NexiActionStyle.WHATSAPP
+                            )
                         )
                     )
                 }
@@ -2166,6 +2189,59 @@ $userMessage
                         requiresInlineForm = true
                     )
                 )
+            }
+
+            "CANCEL_RESERVATION", "MOVE_RESERVATION" -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
+                    !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
+                ) {
+                    return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_hacer_reservas), soundType = NexiHotelBrain.SoundType.ALERT)
+                }
+                val isMove = action.type == "MOVE_RESERVATION"
+                // Para mover, la habitación nueva viene en description ("hab:204"); roomNumber sirve para ubicar la reserva.
+                val newRoom = Regex("hab(?:itacion|itación)?\\s*:?\\s*(\\w*\\d\\w*)", RegexOption.IGNORE_CASE)
+                    .find(action.description.orEmpty())?.groupValues?.get(1)
+                val (booking, problem) = NexiHotelOperations.findUpcomingReservation(context, action.guestName, action.roomNumber)
+                if (booking == null) {
+                    return NexiHotelBrain.NexiResponse(message = problem ?: "No encontré esa reserva.", soundType = defaultSound)
+                }
+                val room = db.hotelDao().getRoomById(booking.roomId)
+                val nightsNow = NexiHotelOperations.nightsLabel(booking)
+                val current = "**${booking.guestName}**, habitación ${room?.number ?: "?"}, llega el ${NexiHotelOperations.formatDate(booking.checkInDate)} ($nightsNow noche(s))"
+                if (!isMove) {
+                    NexiHotelBrain.NexiResponse(
+                        message = "Reserva de $current. ¿La cancelo?",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "🗑️ Cancelar reserva",
+                            type = NexiInlineActionType.HOTEL_CANCEL_RESERVATION,
+                            style = NexiActionStyle.DANGER,
+                            bookingId = booking.id,
+                            roomNumber = room?.number,
+                            entityName = booking.guestName,
+                            amount = booking.deposit,
+                            receiptText = NexiHotelOperations.formatDate(booking.checkInDate),
+                            requiresInlineForm = true
+                        )
+                    )
+                } else {
+                    val newDate = NexiHotelOperations.parseDate(action.date) ?: booking.checkInDate
+                    NexiHotelBrain.NexiResponse(
+                        message = "Reserva de $current. Revisa los datos nuevos y confirma.",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "📅 Mover reserva",
+                            type = NexiInlineActionType.HOTEL_MOVE_RESERVATION,
+                            style = NexiActionStyle.PRIMARY,
+                            bookingId = booking.id,
+                            roomNumber = newRoom ?: room?.number,
+                            entityName = booking.guestName,
+                            extraDays = (action.nights ?: nightsNow).coerceIn(1, 365),
+                            receiptText = NexiHotelOperations.formatDate(newDate),
+                            requiresInlineForm = true
+                        )
+                    )
+                }
             }
 
             "START_CHECK_IN" -> {
