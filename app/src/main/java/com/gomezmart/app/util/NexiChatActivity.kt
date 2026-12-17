@@ -79,6 +79,7 @@ class NexiChatActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityNexiChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.post { NexiLanguageNotice.showOnce(this) }
         applyWindowInsets(binding.headerNexiChat, applyTop = true, applyBottom = false, applyHorizontal = true)
         applyWindowInsets(binding.bottomNexiChat, applyTop = false, applyBottom = true, applyHorizontal = true)
 
@@ -214,7 +215,7 @@ class NexiChatActivity : BaseActivity() {
             // Sin cuota del plan: lo que responde la app sola sigue gratis; si hay créditos, 1 crédito por tarea.
             setBusy(true)
             lifecycleScope.launch {
-                val local = NexiAiAgent.tryLocalAnswer(this@NexiChatActivity, text)
+                val local = if (status.isFreeUser) null else NexiAiAgent.tryLocalAnswer(this@NexiChatActivity, text)
                 if (local != null) {
                     setBusy(false)
                     showResponse(local, payWithCredit = false)
@@ -256,7 +257,7 @@ class NexiChatActivity : BaseActivity() {
         }
         // Se cobra igual que en el panel: solo si respondió bien y usó IA.
         NexiUsageTracker.record(this, if (response.usedAi) NexiUsageTracker.Event.AI_QUERY else NexiUsageTracker.Event.LOCAL_ANSWER)
-        if (response.usedAi) {
+        if (NexiQuotaManager.getQuotaStatus(this).countsResponse(response.usedAi)) {
             if (payWithCredit) {
                 val appCtx = applicationContext
                 lifecycleScope.launch {
@@ -287,7 +288,7 @@ class NexiChatActivity : BaseActivity() {
     private fun onActionTapped(action: NexiInlineAction) {
         if (busy) return
         NexiSoundManager.playPop(this)
-        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.GENERAL_OPEN_CHAT) {
+        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH || action.type == NexiInlineActionType.GENERAL_OPEN_CHAT) {
             Toast.makeText(this, "Eso se hace desde el panel de Nexi.", Toast.LENGTH_SHORT).show()
             return
         }
@@ -404,7 +405,12 @@ class NexiChatActivity : BaseActivity() {
     private fun setStatus(text: String?) {
         binding.tvNexiChatStatus.text = text ?: run {
             val q = NexiQuotaManager.getQuotaStatus(this)
-            if (q.canMakeQuery) "en línea · te quedan ${q.remaining} tareas de IA hoy" else "en línea · respuestas sin IA gratis"
+            when {
+                q.isFreeUser && q.canMakeQuery -> "en línea · te quedan ${q.remaining} consultas gratis hoy"
+                q.isFreeUser -> "en línea · consultas gratis de hoy agotadas"
+                q.canMakeQuery -> "en línea · te quedan ${q.remaining} tareas de IA hoy"
+                else -> "en línea · respuestas sin IA gratis"
+            }
         }
     }
 
@@ -412,7 +418,7 @@ class NexiChatActivity : BaseActivity() {
         try {
             speechLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es") // Nexi por ahora solo entiende español
                 putExtra(RecognizerIntent.EXTRA_PROMPT, "Háblale a Nexi")
             })
         } catch (_: Exception) {

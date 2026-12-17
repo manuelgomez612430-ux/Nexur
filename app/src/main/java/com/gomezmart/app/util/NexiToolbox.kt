@@ -26,8 +26,8 @@ object NexiToolbox {
     private const val MAX_ROWS = 12
 
     /** Bloque del prompt que explica a la IA qué herramientas puede pedir. */
-    fun promptGuide(businessType: String): String {
-        val tools = when (businessType) {
+    /** Herramientas (datos exactos) que hay en cada negocio, una por línea. */
+    fun toolCatalog(businessType: String): String = when (businessType) {
             "HOTEL" -> """
 - "habitacion" {"numero":"101"}: estado, huésped, salida, estancia, consumos, pagado y saldo exactos.
 - "ocupacion" {}: habitaciones libres, ocupadas, sucias, en mantenimiento y salidas vencidas o de hoy.
@@ -38,7 +38,10 @@ object NexiToolbox {
 - "pronostico" {}: noches y ocupación ya reservadas para los próximos 7 días.
 - "alertas" {}: avisos importantes ahora (salidas vencidas, llegadas de hoy).
 - "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
-- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.
+- "tarifas" {}: qué días de las próximas 2 semanas conviene subir o bajar la tarifa según lo reservado.
+- "clientes_frecuentes" {}: huéspedes frecuentes que hace tiempo no vienen.
+- "resumen_semana" {}: la semana comparada con la anterior.""".trimIndent()
             "LOANS" -> """
 - "cliente" {"texto":"nombre del cliente"}: saldo pendiente, cuotas pendientes y vencidas, próxima cuota, mora diaria y mora acumulada.
 - "cobros" {"tipo":"hoy" | "vencidos"}: lista de cuotas a cobrar hoy o vencidas con monto exacto.
@@ -51,7 +54,10 @@ object NexiToolbox {
 - "pronostico" {}: cuánto deberías cobrar en los próximos 7 días, día por día.
 - "alertas" {}: avisos importantes ahora (clientes atrasados).
 - "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
-- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.
+- "evaluar_cliente" {"texto":"nombre"}: si conviene prestarle, hasta cuánto y qué cuota puede pagar.
+- "clientes_frecuentes" {}: buenos clientes que ya pagaron y no tienen préstamo activo.
+- "resumen_semana" {}: lo cobrado esta semana comparado con la anterior.""".trimIndent()
             else -> """
 - "buscar_producto" {"texto":"nombre o código"}: precio, costo, stock y margen de los productos que coinciden.
 - "ventas" {"periodo":"hoy" | "ayer" | "semana" | "mes"}: ventas, utilidad, tickets, unidades, gastos de Tienda y productos más vendidos.
@@ -66,8 +72,16 @@ object NexiToolbox {
 - "pronostico" {}: cuánto venderías en los próximos 7 días, día por día.
 - "alertas" {}: avisos importantes ahora (productos que se acaban en 2 días, ventas inusuales).
 - "tareas_equipo" {}: tareas del equipo abiertas y terminadas hoy.
-- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.""".trimIndent()
+- "mensajes_clientes" {}: clientes del Mercado esperando respuesta, con sus últimos mensajes.
+- "arqueo" {}: arqueo de la caja abierta: efectivo esperado, Yape/Plin, tarjeta, gastos.
+- "precios" {}: productos con muy poco margen y el precio sugerido.
+- "sin_ventas" {}: productos sin ventas en 30 días y la oferta sugerida.
+- "clientes_frecuentes" {}: clientes frecuentes que dejaron de venir.
+- "resumen_semana" {}: ventas y ganancia de la semana comparadas con la anterior.""".trimIndent()
         }
+
+    fun promptGuide(businessType: String): String {
+        val tools = toolCatalog(businessType)
         return """
 ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide el usuario (incluido "hazlo tú"), devuélvela en "action" aunque falten datos; la app muestra un formulario para completar y confirmar. No lo mandes a otra pantalla si hay una acción.
 
@@ -91,6 +105,9 @@ ACCIONES DISPONIBLES EN TODOS LOS NEGOCIOS (además de las de la lista de abajo)
 - "MONTH_REPORT": crear el reporte del mes en PDF para compartir.
 - "REPLY_CUSTOMER": responder a un cliente del Mercado que escribió al chat del negocio (clientName = el cliente; description = tu respuesta propuesta, amable, corta y con datos reales). Antes usa la herramienta "mensajes_clientes" para leer qué preguntó.
 - "SET_ALERTS": encender o apagar los avisos de Nexi durante el día (description = "on" u "off").
+- "PRICE_FIX": solo Tienda. Revisar y corregir los precios que dejan muy poco margen (sin producto concreto; si nombra un producto y precio, usa UPDATE_PRODUCT).
+- "PROMOTE_IDLE": solo Tienda. Armar ofertas para lo que no se vende y compartir la promo.
+- "INVITE_CLIENTS": invitar a volver a los clientes frecuentes que dejaron de venir (en Préstamos: ofrecer otro préstamo a los buenos pagadores).
 - "SET_CLOSE_REMINDER": solo Tienda. Que Nexi le recuerde cerrar la caja todos los días a una hora (description = la hora, por ejemplo "21:00" o "9 pm"; "apágalo" o "ya no" = description "off").
 - "ADVANCE_ORDER": solo Tienda. Avanzar un pedido del Mercado al siguiente paso: aceptarlo, marcarlo listo o en camino, o entregado (clientName = nombre del comprador). Antes, si no sabes qué pedidos hay, usa la herramienta "pedidos".
 
@@ -106,7 +123,10 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
      * Preguntas frecuentes que la app responde sola, sin IA (gratis e instantáneo). Devuelve la
      * herramienta y sus argumentos, o null si hace falta la IA (órdenes, análisis, redacción…).
      */
-    fun detectQuickIntent(businessType: String, message: String): Pair<String, Map<String, String>>? {
+    fun detectQuickIntent(businessType: String, message: String): Pair<String, Map<String, String>>? =
+        detectExactIntent(businessType, message) ?: NexiIntentMatcher.match(businessType, NexiNameMatcher.normalize(message))
+
+    private fun detectExactIntent(businessType: String, message: String): Pair<String, Map<String, String>>? {
         val q = NexiNameMatcher.normalize(message)
         if (q.isBlank() || q.length > 80) return null
         // Órdenes o pedidos que necesitan la IA: nunca se responden con el atajo.
@@ -126,7 +146,7 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
         if (businessType == "PRODUCTS" && Regex("\\b(que (tengo que|debo|deberia) (pedir|comprar)|que (pido|compro)|pedido (al|para el) proveedor)\\b").containsMatchIn(q)) return "pedido_proveedor" to emptyMap()
         if (businessType == "LOANS" && Regex("\\b(ruta (de cobro|del dia|de hoy)|a quien (cobro|le cobro) primero|por donde (cobro|empiezo))\\b").containsMatchIn(q)) return "ruta_cobro" to emptyMap()
         if (businessType == "LOANS" && Regex("\\b(puntaje|que tan puntual|mejores pagadores|peores pagadores)\\b").containsMatchIn(q)) return "puntaje_clientes" to emptyMap()
-        if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q)) {
+        if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q) && !q.contains("semana")) {
             return "resumen_dia" to emptyMap()
         }
         if (businessType == "PRODUCTS" && Regex("\\b((tengo|hay) pedidos|pedidos (nuevos|pendientes)|mis pedidos)\\b").containsMatchIn(q)) return "pedidos" to emptyMap()
@@ -185,6 +205,13 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "consejos" -> consejos(context, businessType)
             "meta" -> meta(context, businessType)
             "pedidos" -> pedidos(context)
+            "arqueo" -> NexiSkillsPlus.cashCloseText(context) ?: "No hay una caja abierta ahora."
+            "precios" -> NexiSkillsPlus.priceTipsText(context)
+            "sin_ventas" -> NexiSkillsPlus.idleText(context)
+            "clientes_frecuentes" -> NexiSkillsPlus.awayText(context, businessType)
+            "tarifas" -> NexiSkillsPlus.hotelRatesText(context)
+            "evaluar_cliente" -> if (text.isBlank()) "¿A qué cliente quieres evaluar?" else NexiSkillsPlus.loanAdviceText(context, text)
+            "resumen_semana" -> NexiSkillsPlus.weekText(context, businessType)
             "pedido_proveedor" -> NexiSkills.supplierOrderText(context).first
             "pronostico" -> NexiSkills.forecast(context, businessType)
             "alertas" -> NexiSkills.insights(context, businessType).let { l -> if (l.isEmpty()) "Todo en orden, no hay avisos importantes ahora. 👌" else l.joinToString("\n") { "• ${it.second}" } }

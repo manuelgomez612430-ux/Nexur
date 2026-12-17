@@ -3356,7 +3356,7 @@
     <string name="c_hola_soy_nexi_estas_en_modo">Hi, I\'m Nexi 👋 You\'re in Buyer mode. I\'ll give you a quick tour so you can explore and know where to activate systems if you create your business.</string>
     <string name="c_hola_soy_nexi_listo_para_continuar">Hi! 👋 I\'m Nexi. Ready to continue?</string>
     <string name="c_hola_soy_nexi_te_dare_un">Hi, I\'m Nexi 👋 I\'ll give you a quick 20-second tour so you master the Marketplace and know where to download systems to start a business.</string>
-    <string name="c_hola_soy_nexi_tienes_de_pruebas" formatted="false">Hi! I\'m **Nexi**. You have **%1$s of %2$s free AI trials** and unlimited direct actions.\n\n%3$s</string>
+    <string name="c_hola_soy_nexi_tienes_de_pruebas" formatted="false">Hi! I am **Nexi**. Today you have **%1$s of %2$s free queries**.\n\n%3$s</string>
     <string name="c_hola_soy_nexi_tu_asesor_inteligente">Hi! I\'m Nexi ✨, your smart advisor at GoMezMart. I\'m here to help you analyze your finances, loan collections, hotel occupancy, store sales or answer any question about your business. How can I help you today?</string>
     <string name="c_hola_te_envio_el_documento_pdf" formatted="false">Hi *%1$s*, I\'m sending you the PDF document from GOMEZMART. 😊</string>
     <string name="c_hola_te_escribimos_de_recepcion_respecto" formatted="false">Hi %1$s, this is the front desk writing about your stay at %2$s.%3$s Would you like to check out or extend your stay?</string>
@@ -4385,7 +4385,7 @@
     <string name="c_usado_considera_ampliar_tu_nube_o" formatted="false">⚠️ %1$s used · Consider expanding your cloud or cleaning up backups</string>
     <string name="c_usado_fotos_de_catalogo_y_respaldo" formatted="false">%1$s used · Catalog photos and chat backup · Tap to back up</string>
     <string name="c_usar_foto_redisenada">Use redesigned photo</string>
-    <string name="c_usaste_tus_pruebas_gratis_de_nexi" formatted="false">You used your %1$s free Nexi trials</string>
+    <string name="c_usaste_tus_pruebas_gratis_de_nexi" formatted="false">You used your %1$s free queries for today</string>
     <string name="c_usuarios_invalidos_para_solicitud">Invalid users for request</string>
     <string name="c_vamos_a_crear_tu_cuenta_ingresa">Let\'s create your account!\nEnter your email, first names and last names.</string>
     <string name="c_vamos_a_recuperar_tu_acceso">Let\'s recover your access 🔑</string>
@@ -4471,8 +4471,8 @@
     <string name="c_ya_llego_sumar_stock">It arrived: add stock</string>
     <string name="c_ya_tienes_credito_ganado_con_anuncios" formatted="false">"\nYou already have %1$s credit%2$s earned%3$s with ads."</string>
     <string name="c_ya_tienes_en_el_inventario_stock" formatted="false">You already have **%1$s** in the inventory (stock %2$s). If you like, tell me how many units to add.</string>
-    <string name="c_ya_usaste_tus_pruebas_gratis_de" formatted="false">You\'ve used your **%1$s free trials** of AI queries.\n\nThe direct buttons above are still free, or activate the **Professional Plan** (%2$s queries/day) or **Business Plan** (%3$s queries/day) for voice and AI in %4$s.</string>
-    <string name="c_ya_usaste_tus_pruebas_gratis_de_2" formatted="false">You\'ve used your **%1$s free trials** of Nexi.\n\nActivate the **Professional Plan** (10 queries/day) or **Business Plan** (50 queries/day) to keep managing %2$s with AI.</string>
+    <string name="c_ya_usaste_tus_pruebas_gratis_de" formatted="false">You used your **%1$s free queries** for today; they renew tomorrow.\n\nGet the **Professional Plan** (%2$s queries/day) or **Business** (%3$s queries/day) to keep using Nexi for %4$s.</string>
+    <string name="c_ya_usaste_tus_pruebas_gratis_de_2" formatted="false">You used your **%1$s free queries** for today; they renew tomorrow. Get a plan to keep managing %2$s with Nexi.</string>
     <string name="c_yape_plin_y_tarjeta_se_muestran">Yape, Plin and card are shown separately because they don\'t go into the drawer.</string>
     <string name="c_0_no_se_presento">0 no-shows</string>
     <string name="c_1_5_gb_nube_50_nexi" formatted="false">1.5 GB Cloud · 50 Nexi/day · +20% AI</string>

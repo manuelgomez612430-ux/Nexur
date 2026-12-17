@@ -164,6 +164,24 @@ object NexiAiAgent {
         }
 
         val businessType = resolveBusinessType(context)
+
+        // Paso barato: si no es una orden, una llamada corta decide si es un dato (lo responde la
+        // app con la herramienta), una charla simple o si hace falta el agente completo.
+        if (!NexiIntentMatcher.looksLikeOrder(NexiNameMatcher.normalize(userMessage))) {
+            val route = routeWithAi(context, businessType, userMessage)
+            when (route?.kind) {
+                "tool" -> {
+                    val result = NexiToolbox.run(context, businessType, route.tool!!, route.args)
+                    appendTurn(context, businessType, userMessage, result)
+                    return@withContext NexiHotelBrain.NexiResponse(message = result, soundType = NexiHotelBrain.SoundType.POP, usedAi = true)
+                }
+                "chat" -> {
+                    appendTurn(context, businessType, userMessage, route.reply!!)
+                    return@withContext NexiHotelBrain.NexiResponse(message = route.reply, soundType = NexiHotelBrain.SoundType.POP, usedAi = true)
+                }
+                "lang" -> return@withContext NexiHotelBrain.NexiResponse(message = SPANISH_ONLY_MESSAGE, soundType = NexiHotelBrain.SoundType.POP, usedAi = false)
+            }
+        }
         val snapshot = when (businessType) {
             "HOTEL" -> buildHotelSnapshot(context)
             "LOANS" -> buildLoansSnapshot(context)
@@ -232,6 +250,15 @@ object NexiAiAgent {
      */
     suspend fun tryLocalAnswer(context: Context, userMessage: String): NexiHotelBrain.NexiResponse? = withContext(Dispatchers.IO) {
         val businessType = resolveBusinessType(context)
+        // Órdenes sencillas (cerrar caja, recordar a los que deben, reporte…): se preparan sin IA.
+        NexiIntentMatcher.matchAction(businessType, NexiNameMatcher.normalize(userMessage))?.let { (type, desc) ->
+            val r = executeAgentAction(context, businessType, AgentStructuredOutput(reply = "", action = AgentAction(type = type, description = desc)))
+            if (r.message.isNotBlank() || r.pendingInlineForm != null) {
+                Log.i(TAG, "⚡ Acción local sin IA [$businessType] $type")
+                appendTurn(context, businessType, userMessage, r.message)
+                return@withContext r.copy(usedAi = false)
+            }
+        }
         val (tool, args) = NexiToolbox.detectQuickIntent(businessType, userMessage) ?: return@withContext null
         val text = NexiToolbox.run(context, businessType, tool, JSONObject(args))
         Log.i(TAG, "⚡ Respuesta local sin IA [$businessType] $tool")
@@ -743,6 +770,66 @@ object NexiAiAgent {
         }
     }
 
+
+    // =========================================================================
+    // CLASIFICADOR BARATO: la IA solo entiende QUÉ pide la persona
+    // =========================================================================
+
+    /** Lo que decidió el clasificador. */
+    internal data class Route(val kind: String, val tool: String? = null, val args: JSONObject = JSONObject(), val reply: String? = null)
+
+    internal const val SPANISH_ONLY_MESSAGE =
+        "Por ahora Nexi solo entiende y responde en **español**. Escríbeme o háblame en español, por favor. " +
+            "Pronto podré responderte en tu idioma. (For now Nexi only understands Spanish.)"
+
+    internal fun parseRoute(raw: String): Route? = try {
+        val start = raw.indexOf('{')
+        val end = raw.lastIndexOf('}')
+        if (start < 0 || end <= start) null else {
+            val o = JSONObject(raw.substring(start, end + 1))
+            when (val kind = o.optString("i").trim().lowercase()) {
+                "tool" -> o.optString("name").trim().takeIf { it.isNotBlank() }?.let { Route("tool", it, o.optJSONObject("args") ?: JSONObject()) }
+                "chat" -> o.optString("r").trim().takeIf { it.isNotBlank() }?.let { Route("chat", reply = it) }
+                "agent", "lang" -> Route(kind)
+                else -> null
+            }
+        }
+    } catch (_: Exception) { null }
+
+    private fun routerPrompt(businessType: String, userMessage: String, memory: String): String {
+        val biz = when (businessType) { "HOTEL" -> "un hotel"; "LOANS" -> "un negocio de préstamos"; else -> "una tienda" }
+        return """
+Eres el clasificador de Nexi, el asistente de $biz. La persona escribe como habla: con faltas, jerga, sin tildes o con palabras sueltas. Entiende QUÉ quiere y responde SOLO un JSON en una línea, sin texto extra:
+- Pide un dato que da una herramienta → {"i":"tool","name":"<herramienta>","args":{...}}
+- Pide HACER algo (vender, cobrar, registrar, anotar, crear, cambiar, reservar, mandar, recordar, asignar, responder…), o una pregunta que necesita varios datos, comparar, aconsejar o explicar → {"i":"agent"}
+- Saludo, agradecimiento o pregunta general que no necesita datos del negocio → {"i":"chat","r":"<respuesta breve en español, máximo 2 frases>"}
+- El mensaje NO está en español → {"i":"lang"}
+HERRAMIENTAS:
+${NexiToolbox.toolCatalog(businessType)}
+- "notas" {}: lo que Nexi tiene anotado.
+${if (memory.isNotBlank()) "CONVERSACIÓN RECIENTE (para entender \"y ayer?\", \"y la 102?\"):\n" + memory.takeLast(900) + "\n" else ""}MENSAJE: "${userMessage.take(400)}"
+""".trimIndent()
+    }
+
+    /** Una llamada corta (pocos tokens). null si falla: entonces se usa el agente completo. */
+    private suspend fun routeWithAi(context: Context, businessType: String, userMessage: String): Route? {
+        val prompt = routerPrompt(businessType, userMessage, NexiMemory.promptBlock(context, businessType))
+        val remoteModel = AppRemoteConfigGuard.getNexiGeminiModel(context)
+        val model = remoteModel.ifBlank { "gemini-3.5-flash-lite" }
+        val text = try {
+            withTimeoutOrNull(9000L) {
+                Firebase.ai(backend = GenerativeBackend.agentPlatform("global"))
+                    .generativeModel(modelName = model, generationConfig = com.google.firebase.ai.type.generationConfig { maxOutputTokens = 160; temperature = 0.1f })
+                    .generateContent(prompt).text
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Clasificador SDK: ${e.message?.take(120)}")
+            null
+        } ?: callCloudAiProxy(prompt, remoteModel.takeIf { it.isNotBlank() }, maxOutputTokens = 160, temperature = 0.1)
+        val route = text?.let { parseRoute(it) }
+        Log.i(TAG, "🧭 Clasificador → ${route?.kind} ${route?.tool ?: ""}")
+        return route
+    }
     private suspend fun callFirebaseAiSdk(
         context: Context,
         businessType: String,
@@ -752,7 +839,7 @@ object NexiAiAgent {
         diagnostics: MutableList<String>
     ): AgentStructuredOutput? {
         val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history) +
-            AppLanguage.aiReplyInstruction(context)
+            "\n\nIDIOMA: responde siempre en español (Nexi por ahora solo funciona en español)."
         val genConfig = com.google.firebase.ai.type.generationConfig {
             maxOutputTokens = 900
         }
@@ -929,7 +1016,7 @@ object NexiAiAgent {
         diagnostics: MutableList<String>
     ): AgentStructuredOutput? {
         val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history) +
-            AppLanguage.aiReplyInstruction(context)
+            "\n\nIDIOMA: responde siempre en español (Nexi por ahora solo funciona en español)."
         val remoteModel = AppRemoteConfigGuard.getNexiGeminiModel(context).takeIf { it.isNotBlank() }
         val text = callCloudAiProxy(
             prompt = prompt,
@@ -993,7 +1080,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET | SUPPLIER_ORDER | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET | SUPPLIER_ORDER | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | PRICE_FIX | PROMOTE_IDLE | INVITE_CLIENTS",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1053,7 +1140,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1106,7 +1193,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1229,6 +1316,23 @@ $userMessage
     }
 
     /** Acciones que valen en cualquier negocio: meta del mes, aviso de cierre de caja y pedidos del Mercado. */
+
+    /** Tarjeta para cambiar solo el precio de un producto (mantiene su costo, stock y categoría). */
+    private suspend fun priceEdit(context: Context, productId: String, price: Double, label: String): NexiInlineAction? {
+        val p = withContext(Dispatchers.IO) { AppDatabase.getDatabase(context).productDao().allProducts.firstOrNull { it.id == productId && !it.isDeleted } } ?: return null
+        return NexiInlineAction(
+            label = label,
+            type = NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT,
+            style = NexiActionStyle.PRIMARY,
+            entityId = p.id,
+            entityName = p.nombre,
+            amount = price,
+            baseRate = p.precioCosto,
+            quantity = p.stock,
+            receiptText = p.categoria,
+            requiresInlineForm = true
+        )
+    }
     private suspend fun generalAgentAction(
         context: Context,
         businessType: String,
@@ -1251,6 +1355,57 @@ $userMessage
                 message = if (removed > 0) "🗑️ Listo, olvidé $removed nota(s)." else "No encontré una nota sobre eso." +
                     NexiMemory.notes(context, businessType).takeIf { it.isNotEmpty() }?.let { "\nLo que recuerdo: " + it.joinToString("; ") }.orEmpty(),
                 soundType = NexiHotelBrain.SoundType.POP
+            )
+        }
+        "PRICE_FIX" -> {
+            if (businessType != "PRODUCTS") null
+            else if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_modificar_el), soundType = NexiHotelBrain.SoundType.ALERT)
+            } else {
+                val tips = NexiSkillsPlus.priceTips(context)
+                NexiHotelBrain.NexiResponse(
+                    message = NexiSkillsPlus.priceTipsText(context) + if (tips.isNotEmpty()) "\n\nToca un producto para revisar y guardar el precio nuevo." else "",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    inlineActions = tips.take(8).mapNotNull { t -> priceEdit(context, t.id, t.suggested, "✏️ ${t.name.take(16)} → ${CurrencyManager.format(t.suggested, context)}") }
+                )
+            }
+        }
+        "PROMOTE_IDLE" -> {
+            if (businessType != "PRODUCTS") null else {
+                val idle = NexiSkillsPlus.idleProducts(context)
+                if (idle.isEmpty()) NexiHotelBrain.NexiResponse(message = NexiSkillsPlus.idleText(context), soundType = NexiHotelBrain.SoundType.POP)
+                else NexiHotelBrain.NexiResponse(
+                    message = NexiSkillsPlus.idleText(context) +
+                        "\n\nToca un producto para ponerle el precio de oferta (se ve igual en tu vitrina del Mercado), y comparte la promo con tus clientes.",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    inlineActions = listOf(
+                        NexiInlineAction(
+                            label = "📣 Compartir promo",
+                            type = NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE,
+                            style = NexiActionStyle.WHATSAPP,
+                            concept = NexiSkillsPlus.promoMessage(context, idle),
+                            requiresInlineForm = true
+                        )
+                    ) + idle.take(6).mapNotNull { p -> priceEdit(context, p.id, p.promoPrice, "🏷️ ${p.name.take(16)} a ${CurrencyManager.format(p.promoPrice, context)}") }
+                )
+            }
+        }
+        "INVITE_CLIENTS" -> {
+            val list = NexiSkillsPlus.awayClients(context, businessType)
+            NexiHotelBrain.NexiResponse(
+                message = NexiSkillsPlus.awayText(context, businessType) +
+                    if (list.isNotEmpty()) "\n\nToca un nombre y se abre WhatsApp con la invitación lista; tú la envías." else "",
+                soundType = NexiHotelBrain.SoundType.POP,
+                inlineActions = list.take(8).map { r ->
+                    NexiInlineAction(
+                        label = "💬 ${r.name.take(18)}",
+                        type = NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE,
+                        style = NexiActionStyle.WHATSAPP,
+                        entityName = r.name,
+                        phone = r.phone,
+                        concept = NexiSkillsPlus.inviteMessage(context, businessType, r)
+                    )
+                }
             )
         }
         "SUPPLIER_ORDER" -> {
@@ -1633,8 +1788,7 @@ $userMessage
                         ?: return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_hay_una_caja_abierta_ahora), soundType = defaultSound)
                     val s = open.second
                     NexiHotelBrain.NexiResponse(
-                        message = "Turno actual: ventas **${CurrencyManager.format(s.totalSales, context)}** en ${s.ticketCount} tickets, gastos ${CurrencyManager.format(s.expenses, context)}. " +
-                            tr(com.gomezmart.app.R.string.c_deberia_haber_en_efectivo_cuenta_y, CurrencyManager.format(s.expectedCash, context)),
+                        message = NexiSkillsPlus.cashCloseText(context) ?: tr(com.gomezmart.app.R.string.c_deberia_haber_en_efectivo_cuenta_y, CurrencyManager.format(s.expectedCash, context)),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
                             label = "🔒 Cerrar caja",

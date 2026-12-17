@@ -161,6 +161,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        activity?.let { act -> view.post { NexiLanguageNotice.showOnce(act) } }
         setupKeyboardInsets()
         setupTextToSpeech()
         setupAudioToggle()
@@ -200,7 +201,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_VIP_30)
             setFormattedResponse(tr(R.string.c_ya_usaste_tus_pruebas_gratis_de, quotaStatus.limit, proLimit, vipLimit, featuresText))
             characterAnimator?.playGreetingWave()
-        } else if (quotaStatus.isFreeTrial && quotaStatus.canMakeQuery) {
+        } else if (quotaStatus.isFreeUser && quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
             setFormattedResponse(tr(R.string.c_hola_soy_nexi_tienes_de_pruebas, quotaStatus.remaining, quotaStatus.limit, getDefaultPromptForSystem(bType, ctx)))
@@ -395,6 +396,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     label = "🧾 Foto de factura",
                     type = NexiInlineActionType.PRODUCTS_SCAN_INVOICE,
                     style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "📷 Buscar con foto",
+                    type = NexiInlineActionType.PRODUCTS_PHOTO_SEARCH,
+                    style = NexiActionStyle.SECONDARY
                 )
             )
         }
@@ -586,6 +592,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     // ------------------------------------------------------------------ FOTO DE FACTURA
 
     private var pendingInvoiceFile: java.io.File? = null
+    /** true: la foto es de un producto para buscarlo; false: es una factura del proveedor. */
+    private var photoSearchMode = false
 
     private val invoiceGalleryLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -626,13 +634,13 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun askInvoiceSource() {
         val ctx = context ?: return
-        if (!com.gomezmart.app.team.TeamAccess.can(ctx, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+        if (!photoSearchMode && !com.gomezmart.app.team.TeamAccess.can(ctx, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
             Toast.makeText(ctx, "No tienes permiso para reponer productos.", Toast.LENGTH_SHORT).show()
             return
         }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
-            .setTitle("🧾 Foto de la factura del proveedor")
-            .setMessage("Nexi lee los productos y el total, y te prepara la reposición y el gasto para que los confirmes. Usa 1 tarea de IA.")
+            .setTitle(if (photoSearchMode) "📷 Buscar un producto con foto" else "🧾 Foto de la factura del proveedor")
+            .setMessage(if (photoSearchMode) "Toma la foto del producto donde se vea la marca. Nexi lo busca en tu inventario o te deja listo el registro. Usa 1 tarea de IA." else "Nexi lee los productos y el total, y te prepara la reposición y el gasto para que los confirmes. Usa 1 tarea de IA.")
             .setPositiveButton("📷 Cámara") { _, _ -> launchInvoiceCamera() }
             .setNeutralButton("🖼️ Galería") { _, _ ->
                 try { invoiceGalleryLauncher.launch("image/*") } catch (_: Exception) {}
@@ -681,11 +689,22 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         bindUndoButton(null)
         inlineFormController?.hide()
         pendingFormQueue.clear()
-        appendSessionEntry(NexiChatEntry(isUser = true, text = "🧾 Foto de factura"))
+        val searching = photoSearchMode
+        appendSessionEntry(NexiChatEntry(isUser = true, text = if (searching) "📷 Buscar con foto" else "🧾 Foto de factura"))
         characterAnimator?.setThinkingMode(true)
         binding.progressNexiThinking.visibility = View.VISIBLE
-        setFormattedResponse("Leyendo la factura...")
+        setFormattedResponse(if (searching) "Reconociendo el producto..." else "Leyendo la factura...")
         viewLifecycleOwner.lifecycleScope.launch {
+            if (searching) {
+                val guess = NexiProductPhoto.identify(ctx, bitmap)
+                val r = guess?.let { NexiProductPhoto.toResponse(ctx, it) } ?: NexiHotelBrain.NexiResponse(
+                    message = "No reconocí el producto. Prueba con una foto más cerca donde se vea la marca.",
+                    soundType = NexiHotelBrain.SoundType.ALERT
+                )
+                if (!isAdded || _binding == null) return@launch
+                handleAgentResponse(ctx, bType, r, payWithCredit)
+                return@launch
+            }
             val invoice = NexiInvoiceReader.read(ctx, bitmap)
             val response = if (invoice == null) {
                 NexiHotelBrain.NexiResponse(
@@ -704,7 +723,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             dismissAllowingStateLoss()
             return
         }
-        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE) {
+        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH) {
+            photoSearchMode = action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH
             askInvoiceSource()
             return
         }
@@ -910,9 +930,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         b.tvNexiPlanSubtitle.text = when {
-            status.isFreeTrial && status.remaining > 0 ->
-                "$planName · ${status.remaining}/${status.limit} pruebas ✨"
-            status.isFreeUser -> "$planName · Pruebas agotadas"
+            status.isFreeUser && status.remaining > 0 ->
+                "$planName · ${status.remaining}/${status.limit} gratis hoy ✨"
+            status.isFreeUser -> "$planName · Gratis de hoy agotadas"
             status.remaining > 0 -> tr(R.string.c_hoy, planName, status.remaining, status.limit)
             else -> "$planName · Cuota agotada (0/${status.limit})"
         }
@@ -1584,7 +1604,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
             val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault())
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es")
                 putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
@@ -1758,7 +1778,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         try {
             val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault())
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es")
                 putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Habla con Nexi...")
             }
             speechIntentLauncher.launch(intent)
@@ -1927,7 +1947,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             // Sin cuota del plan: las consultas que la app responde sola siguen siendo gratis, y si
             // hay créditos IA en la billetera se usa 1 crédito por tarea con IA.
             viewLifecycleOwner.lifecycleScope.launch {
-                val local = NexiAiAgent.tryLocalAnswer(context, query)
+                val local = if (status.isFreeUser) null else NexiAiAgent.tryLocalAnswer(context, query)
                 if (!isAdded || _binding == null) return@launch
                 if (local != null) {
                     appendSessionEntry(NexiChatEntry(isUser = true, text = query))
@@ -2052,7 +2072,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 // Solo se cobra cuando Nexi respondió bien y usó la IA (las respuestas locales son gratis).
                 // Una tarea cuenta 1 aunque haya pedido herramientas o encadene varias acciones.
                 NexiUsageTracker.record(context, if (response.usedAi) NexiUsageTracker.Event.AI_QUERY else NexiUsageTracker.Event.LOCAL_ANSWER)
-                if (response.usedAi) {
+                if (NexiQuotaManager.getQuotaStatus(context).countsResponse(response.usedAi)) {
                     if (payWithCredit) {
                         val appCtx = context.applicationContext
                         viewLifecycleOwner.lifecycleScope.launch {

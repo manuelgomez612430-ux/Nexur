@@ -8,38 +8,29 @@ import org.junit.Test
 class NexiQuotaManagerTest {
 
     @Test
-    fun `plan gratuito recibe 3 pruebas gratis de por vida`() {
-        val fresh = NexiQuotaManager.resolveQuotaStatus(
-            tier = BillingManager.TIER_FREE,
-            remoteDailyLimit = 0,
-            usedToday = 0,
-            freeTrialUsed = 0
-        )
+    fun `plan gratuito recibe 10 consultas gratis al dia y cuentan todas`() {
+        val fresh = NexiQuotaManager.resolveQuotaStatus(BillingManager.TIER_FREE, remoteDailyLimit = 0, usedToday = 0, freeTrialUsed = 3)
         assertTrue(fresh.isFreeUser)
-        assertTrue(fresh.isFreeTrial)
+        assertFalse(fresh.isFreeTrial)
         assertTrue(fresh.canMakeQuery)
-        assertEquals(3, fresh.limit)
-        assertEquals(3, fresh.remaining)
+        assertEquals(10, fresh.limit)
+        assertEquals(10, fresh.remaining)
+        assertTrue(fresh.countsResponse(usedAi = false))
 
-        val lastOne = NexiQuotaManager.resolveQuotaStatus(
-            tier = BillingManager.TIER_FREE,
-            remoteDailyLimit = 0,
-            usedToday = 0,
-            freeTrialUsed = 2
-        )
-        assertTrue(lastOne.canMakeQuery)
-        assertEquals(1, lastOne.remaining)
-
-        val exhausted = NexiQuotaManager.resolveQuotaStatus(
-            tier = BillingManager.TIER_FREE,
-            remoteDailyLimit = 0,
-            usedToday = 0,
-            freeTrialUsed = 3
-        )
-        assertTrue(exhausted.isFreeUser)
-        assertTrue(exhausted.isFreeTrial)
+        val exhausted = NexiQuotaManager.resolveQuotaStatus(BillingManager.TIER_FREE, remoteDailyLimit = 0, usedToday = 10, freeTrialUsed = 0)
         assertFalse(exhausted.canMakeQuery)
         assertEquals(0, exhausted.remaining)
+
+        // Se puede bajar a 5 desde app_config/global.nexi_free_daily
+        val five = NexiQuotaManager.resolveQuotaStatus(BillingManager.TIER_FREE, remoteDailyLimit = 0, usedToday = 4, freeTrialUsed = 0, freeDailyLimit = 5)
+        assertEquals(1, five.remaining)
+    }
+
+    @Test
+    fun `en planes de pago las respuestas sin IA no cuentan`() {
+        val pro = NexiQuotaManager.resolveQuotaStatus(BillingManager.TIER_PRO, remoteDailyLimit = 30, usedToday = 0, freeTrialUsed = 0)
+        assertFalse(pro.countsResponse(usedAi = false))
+        assertTrue(pro.countsResponse(usedAi = true))
     }
 
     @Test

@@ -28,6 +28,8 @@ import java.util.Locale
  */
 object NexiQuotaManager {
 
+    /** Consultas gratis al día en el plan gratis (todas cuentan). Se puede cambiar con app_config/global.nexi_free_daily. */
+    const val FREE_DAILY_LIMIT = 10
     const val LIMIT_FREE = 0
     const val FREE_TRIAL_TOTAL_LIMIT = 3
     const val LIMIT_BASIC = 5
@@ -62,9 +64,22 @@ object NexiQuotaManager {
         tier: String,
         remoteDailyLimit: Int,
         usedToday: Int,
-        freeTrialUsed: Int
+        freeTrialUsed: Int,
+        freeDailyLimit: Int = FREE_DAILY_LIMIT
     ): QuotaStatus {
         val safeUsedToday = usedToday.coerceAtLeast(0)
+        // Plan gratis: N consultas al día de cualquier cosa (con IA o respondidas por la app).
+        if (freeDailyLimit > 0 && BillingManager.normalizeTier(tier) == BillingManager.TIER_FREE) {
+            return QuotaStatus(
+                tier = tier,
+                limit = freeDailyLimit,
+                usedToday = safeUsedToday,
+                remaining = (freeDailyLimit - safeUsedToday).coerceAtLeast(0),
+                canMakeQuery = safeUsedToday < freeDailyLimit,
+                isFreeUser = true,
+                isFreeTrial = false
+            )
+        }
         if (remoteDailyLimit > 0) {
             val remaining = (remoteDailyLimit - safeUsedToday).coerceAtLeast(0)
             return QuotaStatus(
@@ -150,7 +165,8 @@ object NexiQuotaManager {
             tier = tier,
             remoteDailyLimit = limit,
             usedToday = used,
-            freeTrialUsed = trialUsed
+            freeTrialUsed = trialUsed,
+            freeDailyLimit = AppRemoteConfigGuard.getNexiFreeDailyLimit(context)
         )
     }
 
@@ -280,8 +296,8 @@ object NexiQuotaManager {
                 "LOANS" -> tr(R.string.c_sigue_usando_a_nexi_para_revisar)
                 else -> tr(R.string.c_sigue_usando_a_nexi_para_redactar)
             }
-            tvTitle.text = if (status.isFreeTrial && !status.canMakeQuery) {
-                tr(R.string.c_usaste_tus_pruebas_gratis_de_nexi, FREE_TRIAL_TOTAL_LIMIT)
+            tvTitle.text = if (!status.canMakeQuery) {
+                tr(R.string.c_usaste_tus_pruebas_gratis_de_nexi, status.limit)
             } else {
                 tr(R.string.c_desbloquea_a_nexi_con_un_plan)
             }
@@ -289,8 +305,8 @@ object NexiQuotaManager {
                     "• Plan Básico (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC]}): ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_BASIC)} créditos IA/mes\n" +
                     "• Plan Profesional (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_PRO]}): $proLimit consultas/día + ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_PRO)} créditos IA/mes\n" +
                     tr(R.string.c_plan_empresarial_consultas_dia_creditos, BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS], businessLimit, BillingManager.getMonthlyAiCredits(BillingManager.TIER_BUSINESS))
-            tvQuotaBadge.text = if (status.isFreeTrial) {
-                "🎁 $FREE_TRIAL_TOTAL_LIMIT/$FREE_TRIAL_TOTAL_LIMIT pruebas gratis usadas"
+            tvQuotaBadge.text = if (!status.canMakeQuery) {
+                "🎁 ${status.limit}/${status.limit} consultas gratis de hoy usadas"
             } else {
                 tr(R.string.c_exclusivo_de_planes_de_pago)
             }
@@ -327,3 +343,6 @@ object NexiQuotaManager {
         dialog.show()
     }
 }
+
+/** ¿Esta respuesta gasta una consulta? En el plan gratis cuentan todas; en los de pago solo las que usan IA. */
+fun NexiQuotaManager.QuotaStatus.countsResponse(usedAi: Boolean): Boolean = usedAi || isFreeUser

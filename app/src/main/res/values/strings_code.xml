@@ -2069,7 +2069,7 @@
     <string name="c_hola_soy_nexi_estas_en_modo">Hola, soy Nexi 👋 Estás en modo Comprador. Te daré un recorrido rápido para que explores y sepas dónde activar sistemas si creas tu negocio.</string>
     <string name="c_hola_soy_nexi_listo_para_continuar">¡Hola! 👋 Soy Nexi. ¿Listo para continuar?</string>
     <string name="c_hola_soy_nexi_te_dare_un">Hola, soy Nexi 👋 Te daré un recorrido rápido de 20 segundos para que domines el Mercado y sepas dónde descargar sistemas para emprender.</string>
-    <string name="c_hola_soy_nexi_tienes_de_pruebas">¡Hola! Soy **Nexi**. Tienes **%1$s de %2$s pruebas gratis** de IA y acciones directas ilimitadas.\n\n%3$s</string>
+    <string name="c_hola_soy_nexi_tienes_de_pruebas">¡Hola! Soy **Nexi**. Hoy tienes **%1$s de %2$s consultas gratis**.\n\n%3$s</string>
     <string name="c_hola_soy_nexi_tu_asesor_inteligente">¡Hola! Soy Nexi ✨, tu asesor inteligente en GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?</string>
     <string name="c_hola_te_envio_el_documento_pdf">Hola *%1$s*, te envío el documento PDF de parte de GOMEZMART. 😊</string>
     <string name="c_hola_te_escribimos_de_recepcion_respecto">Hola %1$s, te escribimos de recepción respecto a tu estancia en %2$s.%3$s ¿Deseas registrar tu salida o extender tu estancia?</string>
@@ -4448,7 +4448,7 @@
     <string name="c_usar_otra_cuenta">Usar otra cuenta</string>
     <string name="c_usar_otro_correo">Usar otro correo</string>
     <string name="c_usar_tu_codigo_qr_de_amistad">usar tu Código QR de amistad</string>
-    <string name="c_usaste_tus_pruebas_gratis_de_nexi">Usaste tus %1$s pruebas gratis de Nexi</string>
+    <string name="c_usaste_tus_pruebas_gratis_de_nexi">Usaste tus %1$s consultas gratis de hoy</string>
     <string name="c_usuario_bloqueado">Usuario %1$s bloqueado 🚫</string>
     <string name="c_usuario_no_autenticado">Usuario no autenticado</string>
     <string name="c_usuarios_invalidos_para_solicitud">Usuarios inválidos para solicitud</string>
@@ -4663,8 +4663,8 @@
     <string name="c_ya_tienes_stock_precio_cuantas_unidades">Ya tienes **%1$s** (stock **%2$s**, precio %3$s). ¿Cuántas unidades le sumo?</string>
     <string name="c_ya_tienes_sumar_el_stock_a">Ya tienes \"%1$s\". ¿Sumar el stock a ese producto?</string>
     <string name="c_ya_tienes_un_tipo_con_ese">Ya tienes un tipo con ese nombre</string>
-    <string name="c_ya_usaste_tus_pruebas_gratis_de">Ya usaste tus **%1$s pruebas gratis** de consulta IA.\n\nLos botones directos de arriba siguen activos gratis, o activa el **Plan Profesional** (%2$s consultas/día) o **Empresarial** (%3$s consultas/día) para voz e IA en %4$s.</string>
-    <string name="c_ya_usaste_tus_pruebas_gratis_de_2">Ya usaste tus **%1$s pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando %2$s con IA.</string>
+    <string name="c_ya_usaste_tus_pruebas_gratis_de">Ya usaste tus **%1$s consultas gratis** de hoy; mañana se renuevan.\n\nActiva el **Plan Profesional** (%2$s consultas/día) o **Empresarial** (%3$s consultas/día) para seguir usando a Nexi en %4$s.</string>
+    <string name="c_ya_usaste_tus_pruebas_gratis_de_2">Ya usaste tus **%1$s consultas gratis** de hoy; mañana se renuevan. Activa un plan para seguir gestionando %2$s con Nexi.</string>
     <string name="c_yape_plin_y_tarjeta_se_muestran">Yape, Plin y tarjeta se muestran aparte porque no entran al cajón.</string>
     <string name="c_zona_de_cobertura_direccion_protegida">📍 Zona de cobertura: %1$s (dirección protegida)</string>
     <string name="c_zona_de_cobertura_local">Zona de cobertura local</string>

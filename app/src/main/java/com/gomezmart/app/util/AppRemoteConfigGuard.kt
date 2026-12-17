@@ -101,6 +101,10 @@ object AppRemoteConfigGuard {
         }
     }
 
+    /** Consultas gratis al día del plan gratis (app_config/global.nexi_free_daily; 10 si no está). */
+    fun getNexiFreeDailyLimit(context: Context): Int =
+        context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).getInt("nexi_free_daily", NexiQuotaManager.FREE_DAILY_LIMIT).coerceAtLeast(1)
+
     fun getNexiGeminiModel(context: Context): String {
         val cache = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
         return cache.getString("nexi_gemini_model", "")?.trim().orEmpty()
@@ -166,6 +170,7 @@ object AppRemoteConfigGuard {
             editor.putBoolean("nexi_enabled_hotel", readBoolDefault(doc, "nexi_enabled_hotel", true))
 
             editor.putInt("nexi_limit_free", readIntDefault(doc, "nexi_limit_free", NexiQuotaManager.LIMIT_FREE))
+            editor.putInt("nexi_free_daily", readIntDefault(doc, "nexi_free_daily", NexiQuotaManager.FREE_DAILY_LIMIT))
             editor.putInt("nexi_limit_pro_15", readIntDefault(doc, "nexi_limit_pro_15", NexiQuotaManager.LIMIT_PRO_15))
             editor.putInt("nexi_limit_vip_30", readIntDefault(doc, "nexi_limit_vip_30", NexiQuotaManager.LIMIT_VIP_30))
             editor.putString("nexi_gemini_model", doc.getString("nexi_gemini_model")?.trim().orEmpty())

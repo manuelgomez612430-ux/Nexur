@@ -40,9 +40,12 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             try {
                 val bType = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
                     .getString("business_type", "PRODUCTS") ?: "PRODUCTS"
-                val text = com.gomezmart.app.util.NexiBriefing.build(context, bType)
+                val monday = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.MONDAY
+                // Los lunes, el aviso de la mañana trae el resumen de la semana pasada.
+                val text = if (monday) com.gomezmart.app.util.NexiSkillsPlus.weekText(context, bType.uppercase()).replace("**", "").replace("📅 Tu semana (últimos 7 días)\n", "Tu semana: ")
+                    else com.gomezmart.app.util.NexiBriefing.build(context, bType)
                 if (text != null) {
-                    com.gomezmart.app.util.NexiNotifier.show(context, 5002, "☀️ Buen día, soy Nexi", text, "¿cómo voy hoy?")
+                    com.gomezmart.app.util.NexiNotifier.show(context, 5002, "☀️ Buen día, soy Nexi", text, if (monday) "resumen de la semana" else "¿cómo voy hoy?")
                     nexiBriefingShown = true
                 }
             } catch (_: Exception) {}

@@ -147,3 +147,84 @@ object NexiInvoiceReader {
         return Bitmap.createScaledBitmap(src, (w * r).toInt().coerceAtLeast(1), (h * r).toInt().coerceAtLeast(1), true)
     }
 }
+
+/** Buscar con foto: la IA reconoce el producto y Nexi lo busca en el inventario o lo deja listo para registrarlo. */
+object NexiProductPhoto {
+
+    data class Guess(val name: String, val category: String?, val price: Double?)
+
+    fun parse(raw: String): Guess? = try {
+        val s = raw.indexOf('{'); val e = raw.lastIndexOf('}')
+        if (s < 0 || e <= s) null else {
+            val o = JSONObject(raw.substring(s, e + 1))
+            val name = o.optString("name").trim()
+            if (name.isBlank() || name.equals("null", true)) null
+            else Guess(name.take(80), o.optString("category").trim().takeIf { it.isNotBlank() && !it.equals("null", true) },
+                o.optDouble("price", Double.NaN).takeIf { !it.isNaN() && it > 0 })
+        }
+    } catch (_: Exception) { null }
+
+    suspend fun identify(context: Context, bitmap: Bitmap): Guess? = withContext(Dispatchers.IO) {
+        val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap,
+            if (bitmap.width >= bitmap.height) 900 else (900f * bitmap.width / bitmap.height).toInt().coerceAtLeast(1),
+            if (bitmap.height > bitmap.width) 900 else (900f * bitmap.height / bitmap.width).toInt().coerceAtLeast(1), true)
+        val currency = CurrencyManager.format(0.0, context).replace(Regex("[0-9.,\\s]"), "").ifBlank { "S/" }
+        val prompt = """
+            Foto de un producto de una tienda. Responde SOLO un JSON válido, sin markdown:
+            {"name":"marca + producto + tamaño (ej: Inca Kola 500 ml)","category":"categoría corta","price":0.00}
+            "price" = precio de venta al público típico en $currency si lo sabes, si no null. Si no es un producto, name = null.
+        """.trimIndent()
+        val remote = AppRemoteConfigGuard.getNexiGeminiModel(context)
+        for (modelName in listOf(remote, "gemini-2.5-flash").filter { it.isNotBlank() }.distinct()) {
+            try {
+                val text = withTimeoutOrNull(20_000L) {
+                    Firebase.ai(backend = GenerativeBackend.agentPlatform("global"))
+                        .generativeModel(modelName = modelName, generationConfig = generationConfig { maxOutputTokens = 200 })
+                        .generateContent(content { image(scaled); text(prompt) }).text
+                }
+                parse(text.orEmpty())?.let { return@withContext it }
+            } catch (e: Exception) {
+                Log.w("NexiProductPhoto", "Falló con $modelName: ${e.message}")
+            }
+        }
+        null
+    }
+
+    suspend fun toResponse(context: Context, guess: Guess): NexiHotelBrain.NexiResponse = withContext(Dispatchers.IO) {
+        val products = AppDatabase.getDatabase(context).productDao().allProducts.filter { !it.isDeleted }
+        val match = NexiNameMatcher.match(guess.name, products) { it.nombre }
+        val found = match.unique ?: match.best?.takeIf { NexiNameMatcher.score(guess.name, it.nombre) >= 60 }
+        if (found != null) {
+            NexiHotelBrain.NexiResponse(
+                message = "📷 Es **${found.nombre}**: precio ${CurrencyManager.format(found.precioVenta, context)}, costo ${CurrencyManager.format(found.precioCosto, context)}, stock **${found.stock}**.",
+                soundType = NexiHotelBrain.SoundType.SUCCESS,
+                inlineActions = listOf(
+                    NexiInlineAction(label = "🛒 Vender 1", type = NexiInlineActionType.PRODUCTS_QUICK_SALE, style = NexiActionStyle.SUCCESS,
+                        entityId = found.id, entityName = found.nombre, quantity = 1, amount = found.precioVenta, requiresInlineForm = true),
+                    NexiInlineAction(label = "📦 Reponer", type = NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT, style = NexiActionStyle.PRIMARY,
+                        entityId = found.id, entityName = found.nombre, quantity = 1, requiresInlineForm = true)
+                ),
+                usedAi = true
+            )
+        } else {
+            val canCatalog = com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)
+            NexiHotelBrain.NexiResponse(
+                message = "📷 Parece **${guess.name}** y no está en tu inventario." +
+                    (guess.price?.let { " Suele venderse a unos ${CurrencyManager.format(it, context)}." } ?: "") +
+                    if (canCatalog) " Te dejo el formulario listo para registrarlo." else "",
+                soundType = NexiHotelBrain.SoundType.POP,
+                pendingInlineForm = if (canCatalog) NexiInlineAction(
+                    label = "🆕 Registrar ${guess.name.take(20)}",
+                    type = NexiInlineActionType.PRODUCTS_CREATE_PRODUCT,
+                    style = NexiActionStyle.PRIMARY,
+                    entityName = guess.name,
+                    amount = guess.price ?: 0.0,
+                    concept = guess.category,
+                    quantity = 0,
+                    requiresInlineForm = true
+                ) else null,
+                usedAi = true
+            )
+        }
+    }
+}
