@@ -115,14 +115,11 @@
         <activity android:name=".LoanDetailsActivity" android:exported="false" android:label="Detalles de Préstamo" />
 
         <activity android:name=".AsignadorDePreciosActivity" android:exported="false" android:label="@string/title_asignador_precios" />
-        <activity android:name=".HistorialActivity" android:exported="false" android:label="Historial" />
         <activity
             android:name=".VentasActivity"
             android:exported="false"
             android:label="Registro de Ventas"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ResumenActivity" android:exported="false" android:label="Rendimiento" />
-        <activity android:name=".InstruccionesActivity" android:exported="false" android:label="Instrucciones" />
         <activity android:name=".DeudoresActivity" android:exported="false" android:label="Control de Deudas" />
         <activity android:name=".GastosActivity" android:exported="false" android:label="Gastos del Local" />
         <activity android:name=".ProveedoresActivity" android:exported="false" android:label="Mis Proveedores" />
@@ -141,7 +138,6 @@
         <activity android:name=".NotificationSettingsActivity" android:exported="false" android:label="Ajustes de Notificaciones" />
         <activity android:name=".PdfViewerActivity" android:exported="false" android:label="Vista Previa PDF" />
 
-        <activity android:name=".FutureVisionActivity" android:exported="false" android:theme="@style/Theme.Gomezmart" />
         <activity android:name=".CustomersActivity" android:exported="false" android:label="Mis Clientes VIP" />
         <activity android:name=".SalesHistoryActivity" android:exported="false" android:label="Historial de Ventas" />
         <activity android:name=".MovementsActivity" android:exported="false" android:label="Historial de Movimientos" />

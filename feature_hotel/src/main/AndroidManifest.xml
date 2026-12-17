@@ -38,9 +38,6 @@
             android:name=".HotelManageRoomActivity"
             android:exported="false" />
         <activity
-            android:name=".HotelManageTeamActivity"
-            android:exported="false" />
-        <activity
             android:name=".HotelMapEditorActivity"
             android:exported="false" />
         <activity

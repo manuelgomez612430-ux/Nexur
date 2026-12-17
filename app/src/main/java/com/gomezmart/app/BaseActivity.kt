@@ -373,8 +373,6 @@ open class BaseActivity : AppCompatActivity() {
             "CollabAccountActivity",
             "MyBusinessesActivity",
             "TutorialActivity",
-            "InstruccionesActivity",
-            "FutureVisionActivity",
             "PdfViewerActivity",
             "AddLocationActivity",
             "ManageLocationsActivity",
@@ -391,7 +389,6 @@ open class BaseActivity : AppCompatActivity() {
             "ViewedHistoryActivity",
             "CartCheckoutActivity",
             "SearchUsersActivity",
-            "HotelManageTeamActivity",
             "HotelBookingRequestActivity"
         )
         if (excludedActivities.contains(name) ||
