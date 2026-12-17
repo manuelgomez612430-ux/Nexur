@@ -1328,7 +1328,7 @@ class MainActivity : BaseActivity() {
         if (this::binding.isInitialized) {
             binding.nexiHotelCompanionGlobal.saveCurrentPosition()
         }
-        sectionSwipeNavigator?.resetVisuals()
+        sectionSwipeNavigator?.abort()
         super.onPause()
     }
 
@@ -1367,18 +1367,79 @@ class MainActivity : BaseActivity() {
                     return sections.getOrNull(pos + direction)
                 }
 
-                override fun openSection(index: Int) {
+                override fun currentSectionView(): View? {
+                    val frag = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer) ?: return null
+                    swipeBaseFragment = frag
+                    return frag.view
+                }
+
+                override fun attachSection(index: Int): View? {
+                    detachSection()
+                    val frag = createSectionFragment(index) ?: return null
+                    return try {
+                        // Se agrega encima de la actual (sin reemplazarla) para que ambas se vean al arrastrar
+                        supportFragmentManager.beginTransaction()
+                            .setReorderingAllowed(true)
+                            .add(R.id.mainFragmentContainer, frag)
+                            .commitNowAllowingStateLoss()
+                        swipePeekFragment = frag
+                        frag.view
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "No se pudo abrir la sección al deslizar: ${e.message}")
+                        null
+                    }
+                }
+
+                override fun detachSection() {
+                    val peek = swipePeekFragment ?: return
+                    swipePeekFragment = null
+                    try {
+                        supportFragmentManager.beginTransaction().remove(peek).commitNowAllowingStateLoss()
+                    } catch (e: Exception) {
+                        supportFragmentManager.beginTransaction().remove(peek).commitAllowingStateLoss()
+                    }
+                    // La sección de al lado pudo cambiar a Nexi o la barra de estado: se devuelven a la actual
+                    swipeBaseFragment?.let { base ->
+                        refreshGlobalNexiVisibility(base)
+                        com.gomezmart.app.util.StatusBarAppearance.syncWithContent(window, binding.mainFragmentContainer)
+                    }
+                }
+
+                override fun commitSection(index: Int) {
+                    val newFrag = swipePeekFragment ?: return
+                    val old = swipeBaseFragment
+                    swipePeekFragment = null
+                    swipeBaseFragment = null
+                    if (old != null && old.isAdded) {
+                        try {
+                            supportFragmentManager.beginTransaction().remove(old).commitNowAllowingStateLoss()
+                        } catch (e: Exception) {
+                            supportFragmentManager.beginTransaction().remove(old).commitAllowingStateLoss()
+                        }
+                    }
                     hideFloatingInterfaceMenu(immediate = true)
                     lastActiveNavIndex = index
-                    when (index) {
-                        0 -> navigateToInicio()
-                        1 -> navigateToMensajes()
-                        2 -> navigateToStock()
-                        3 -> navigateToMetricas()
-                    }
+                    updateCustomNavUI(index)
+                    refreshGlobalNexiVisibility(newFrag)
+                    com.gomezmart.app.util.StatusBarAppearance.syncWithContent(window, binding.mainFragmentContainer)
                 }
             }
         ).also { sectionSwipeNavigator = it }
+    }
+
+    private var swipeBaseFragment: Fragment? = null
+    private var swipePeekFragment: Fragment? = null
+
+    /** La misma pantalla que abre cada botón de la barra inferior, según el sistema. */
+    private fun createSectionFragment(index: Int): Fragment? {
+        val bType = getEffectiveBusinessType()
+        return when (index) {
+            0 -> when (bType) { "HOTEL" -> HotelHomeFragment(); "LOANS" -> LoansHomeFragment(); else -> HomeFragment() }
+            1 -> com.gomezmart.app.fragment.BuyerChatsFragment()
+            2 -> when (bType) { "HOTEL" -> HotelRoomsFragment(); "LOANS" -> LoansClientsFragment(); else -> StockFragment() }
+            3 -> when (bType) { "HOTEL" -> HotelMetricsFragment(); "LOANS" -> LoansMetricsFragment(); else -> MetricasFragment() }
+            else -> null
+        }
     }
 
     /** Secciones de la barra inferior que este usuario ve (los colaboradores pueden no tener todas). */
