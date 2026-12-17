@@ -1304,7 +1304,7 @@ object NexiHotelBrain {
         val roomList = rooms.take(20).joinToString(", ") { it.number }
 
         val prompt = """
-            Eres el transcriptor de voz y asistente operativo de Nexi en el Hotel Nexur / GoMezMart.
+            Eres el transcriptor de voz y asistente operativo de Nexi en el Hotel GoMezMart.
             Escucha atentamente el audio adjunto grabado por el recepcionista o administrador.
             
             Habitaciones existentes en el hotel: [$roomList].

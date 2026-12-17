@@ -19,9 +19,9 @@ import java.util.Locale
 
 /**
  * Gestor centralizado de cuotas diarias de Nexi según el plan de suscripción del negocio:
- * - Plan Gratuito (FREE): 3 pruebas gratis totales para conocer a Nexi (después requiere plan).
- * - Plan Profesional (PRO_15): 10 peticiones diarias.
- * - Plan Empresarial (VIP_30): 50 peticiones diarias.
+ * Cuota diaria de tareas con IA (las respuestas sin IA no cuentan). Los límites vienen de
+ * `app_config/global` (nexi_limit_free, nexi_limit_pro_15, nexi_limit_vip_30); si nexi_limit_free es 0,
+ * el plan gratis tiene solo 3 pruebas en total. Pasada la cuota se pagan créditos (spendNexiCredit).
  *
  * El contador diario se reinicia automáticamente cada día a la medianoche local (yyyy-MM-dd).
  * Se respalda localmente en SharedPreferences y se sincroniza en Firebase Firestore.

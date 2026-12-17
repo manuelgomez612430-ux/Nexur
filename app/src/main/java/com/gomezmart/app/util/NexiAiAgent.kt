@@ -968,7 +968,7 @@ CONOCIMIENTO OFICIAL SOBRE ROLES Y PUBLICACIÓN EN GOMEZMART (úsalos si el usua
 
         if (businessType == "PRODUCTS") {
             return """
-Eres Nexi, agente operativo rápido de ventas, inventario y finanzas de tienda/negocio en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de ventas, inventario y finanzas de tienda/negocio en GoMezMart.
 RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide, devuélvela en "action" (aunque falten datos; la app pregunta lo que falte en un formulario). NUNCA respondas "ve a Inventario" o "hazlo desde la pantalla X" si hay una acción. Nunca digas que ya lo hiciste: la app pide confirmación.
 
@@ -1028,7 +1028,7 @@ $userMessage
 
         if (businessType == "LOANS") {
             return """
-Eres Nexi, agente operativo rápido de gestión de préstamos, cobranzas y finanzas en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de gestión de préstamos, cobranzas y finanzas en GoMezMart.
 RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
@@ -1081,7 +1081,7 @@ $userMessage
         }
 
         return """
-Eres Nexi, agente operativo rápido de recepción hotelera en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de recepción hotelera en GoMezMart.
 RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):

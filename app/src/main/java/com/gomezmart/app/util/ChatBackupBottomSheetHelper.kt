@@ -89,9 +89,10 @@ object ChatBackupBottomSheetHelper {
                 val est = ChatBackupManager.estimateBackup(activity, swMedia.isChecked)
                 if (!dialog.isShowing) return@launch
 
-                val planLabel = when (est.tier) {
-                    BillingManager.TIER_VIP_30 -> "Nube • Plan Empresarial VIP"
-                    BillingManager.TIER_PRO_15 -> "Nube • Plan Profesional"
+                val planLabel = when (BillingManager.normalizeTier(est.tier)) {
+                    BillingManager.TIER_VIP, BillingManager.TIER_BUSINESS -> "Nube • Plan Empresarial VIP"
+                    BillingManager.TIER_PRO -> "Nube • Plan Profesional"
+                    BillingManager.TIER_BASIC -> "Nube • Plan Básico"
                     else -> "Nube • Plan Gratis"
                 }
                 tvPlanTitle.text = planLabel
@@ -110,7 +111,7 @@ object ChatBackupBottomSheetHelper {
                 val tintColor = if (!est.fitsInQuota || pct >= 85) R.color.amber_600 else R.color.purple_600
                 pbQuota.progressTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, tintColor))
 
-                btnUpgrade.visibility = if (est.tier == BillingManager.TIER_VIP_30) View.GONE else View.VISIBLE
+                btnUpgrade.visibility = if (BillingManager.normalizeTier(est.tier) == BillingManager.TIER_VIP) View.GONE else View.VISIBLE
 
                 val appPrefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
                 val lastAt = appPrefs.getLong("chat_backup_updated_at", 0L)

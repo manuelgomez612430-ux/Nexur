@@ -2070,7 +2070,7 @@
     <string name="c_hola_soy_nexi_listo_para_continuar">¡Hola! 👋 Soy Nexi. ¿Listo para continuar?</string>
     <string name="c_hola_soy_nexi_te_dare_un">Hola, soy Nexi 👋 Te daré un recorrido rápido de 20 segundos para que domines el Mercado y sepas dónde descargar sistemas para emprender.</string>
     <string name="c_hola_soy_nexi_tienes_de_pruebas">¡Hola! Soy **Nexi**. Tienes **%1$s de %2$s pruebas gratis** de IA y acciones directas ilimitadas.\n\n%3$s</string>
-    <string name="c_hola_soy_nexi_tu_asesor_inteligente">¡Hola! Soy Nexi ✨, tu asesor inteligente en Nexur / GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?</string>
+    <string name="c_hola_soy_nexi_tu_asesor_inteligente">¡Hola! Soy Nexi ✨, tu asesor inteligente en GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?</string>
     <string name="c_hola_te_envio_el_documento_pdf">Hola *%1$s*, te envío el documento PDF de parte de GOMEZMART. 😊</string>
     <string name="c_hola_te_escribimos_de_recepcion_respecto">Hola %1$s, te escribimos de recepción respecto a tu estancia en %2$s.%3$s ¿Deseas registrar tu salida o extender tu estancia?</string>
     <string name="c_hola_te_recordamos_cordialmente_el_pago">Hola %1$s, te recordamos cordialmente el pago de %2$s por %3$s. Por favor avísanos cuando realices el abono. ¡Gracias!</string>
@@ -3388,7 +3388,7 @@
     <string name="c_puntaje_de_100">Puntaje %1$s de 100</string>
     <string name="c_punto_de_entrega">Punto de entrega</string>
     <string name="c_punto_marcado_en_el_mapa">✔ Punto marcado en el mapa</string>
-    <string name="c_purpura_nexur">💜 Púrpura Nexur</string>
+    <string name="c_purpura_nexur">💜 Púrpura GoMezMart</string>
     <string name="c_que_clientes_tienen_cuotas_vencidas_y">¿Qué clientes tienen cuotas vencidas y cuánta mora acumulan?</string>
     <string name="c_que_debe_cumplir_quien_solicita">Qué debe cumplir quien solicita</string>
     <string name="c_que_deseas_hacer_en_el_hotel">¿Qué deseas hacer en el hotel?</string>

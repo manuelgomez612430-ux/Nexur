@@ -755,9 +755,13 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         val status = NexiQuotaManager.getQuotaStatus(ctx)
 
         val isCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
-        val planName = when (status.tier) {
-            BillingManager.TIER_VIP_30 -> if (isCourtesy) "👑 Cortesía VIP" else "Plan Empresarial"
-            BillingManager.TIER_PRO_15 -> if (isCourtesy) "🎁 Cortesía Pro" else "Plan Profesional"
+        // El plan guardado puede venir como PRO, PRO_15, BUSINESS, VIP_30, etc.: se normaliza para no
+        // mostrar "Plan Gratuito" a quien sí paga.
+        val planName = when (BillingManager.normalizeTier(status.tier)) {
+            BillingManager.TIER_VIP -> if (isCourtesy) "👑 Cortesía VIP" else "Plan VIP"
+            BillingManager.TIER_BUSINESS -> if (isCourtesy) "👑 Cortesía VIP" else "Plan Empresarial"
+            BillingManager.TIER_PRO -> if (isCourtesy) "🎁 Cortesía Pro" else "Plan Profesional"
+            BillingManager.TIER_BASIC -> "Plan Básico"
             else -> "Plan Gratuito"
         }
 

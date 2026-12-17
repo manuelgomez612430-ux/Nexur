@@ -56,7 +56,7 @@ object GeminiHelper {
         userQuestion: String
     ): String = withContext(Dispatchers.IO) {
         val prompt = """
-            Actúa como Nexi ✨, el asistente inteligente y copiloto operativo del Hotel en Nexur / GoMezMart.
+            Actúa como Nexi ✨, el asistente inteligente y copiloto operativo del Hotel en GoMezMart.
             Responde en español de forma cálida, ejecutiva y concisa (máximo 2 a 3 oraciones).
             
             $hotelContext
@@ -81,7 +81,7 @@ object GeminiHelper {
         userQuestion: String
     ): String = withContext(Dispatchers.IO) {
         val prompt = """
-            Actúa como Nexi, el Asesor Financiero IA experto y copiloto de la aplicación GoMezMart / Nexur.
+            Actúa como Nexi, el Asesor Financiero IA experto y copiloto de la aplicación GoMezMart.
             Tienes acceso total a la información financiera y de todos los clientes del negocio.
             
             DATOS GENERALES DE LA CARTERA:
@@ -159,7 +159,7 @@ object GeminiHelper {
                 q.contains("quien eres") || q.contains("que eres") || q.contains("como te llamas") || q.contains("como estas")
 
         if (isGreeting) {
-            return "¡Hola! 👋 Soy **Nexi**, tu copiloto inteligente en **Nexur / GoMezMart** ✨.\n\n" +
+            return "¡Hola! 👋 Soy **Nexi**, tu copiloto inteligente en **GoMezMart** ✨.\n\n" +
                     "Estoy conectado en tiempo real a tus módulos de negocio para apoyarte en:\n\n" +
                     "• 📊 **Cobranzas y Préstamos:** Consultar cartera, saber a quién cobrar hoy y redactar mensajes.\n" +
                     "• 💰 **Rentabilidad y Caja:** Conocer ganancias netas, margen de retorno y control de egresos.\n" +
@@ -252,7 +252,7 @@ object GeminiHelper {
 
         if (isHotel) {
             return "🏨 **Módulo de Hotelería:**\n\n" +
-                    "Desde Nexur / GoMezMart puedes gestionar tu hotel de manera ágil:\n" +
+                    "Desde GoMezMart puedes gestionar tu hotel de manera ágil:\n" +
                     "• **Control de Habitaciones:** Monitorea habitaciones ocupadas, disponibles y en mantenimiento.\n" +
                     "• **Huéspedes:** Registra ingresos (check-in), salidas (check-out) y pagos por noche.\n" +
                     "• **Ocupación:** Revisa el porcentaje de ocupación diaria para proyectar ingresos.\n\n" +
