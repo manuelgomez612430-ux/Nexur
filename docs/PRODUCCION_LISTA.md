@@ -24,7 +24,7 @@ Revisión del 16-12-2026. Lo que ya estaba bien, lo que cambié y lo que necesit
 
 Hecho con tu OK: función de comunicados desplegada, copias diarias de Firestore (7 días),
 `delta_sync` encendida y políticas de Supabase Storage aplicadas (bucket privado creado).
-Falta: alerta de presupuesto (paso 1), limpieza de imágenes (paso 7) y App Check (paso 6, todavía no).
+Paso 1: ya existía un presupuesto mensual de S/ 25 con alertas al 50, 90 y 100 %. Paso 7: la limpieza ya borraba imágenes de más de 1 día (mejor que 7), se dejó así. Solo falta App Check (paso 6, todavía no).
 
 ## Pasos que necesitaban tu OK (en este orden)
 
