@@ -379,7 +379,6 @@ open class BaseActivity : AppCompatActivity() {
             "BusinessMapSelectorActivity",
             "OrderTrackingActivity",
             "OrderTrackingFullscreenActivity",
-            "StoreEditorActivity",
             "LoanStoreEditorActivity",
             "BuyerHomeActivity",
             "ProductDetailActivity",

@@ -199,7 +199,6 @@
                 <data android:scheme="gomezmart" android:host="tienda" />
             </intent-filter>
         </activity>
-        <activity android:name=".StoreEditorActivity" android:exported="false" android:label="Editor de Tienda" />
         <activity android:name=".LoanStoreProfileActivity" android:exported="false" android:label="Perfil de Financiera" />
         <activity android:name=".LoanStoreEditorActivity" android:exported="false" android:label="Editor de Financiera" />
         <activity android:name=".MyBusinessesActivity" android:exported="false" android:label="Mis Sistemas" />

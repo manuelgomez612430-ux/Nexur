@@ -234,7 +234,7 @@ object NexiSkillsMore {
         HowTo("team", Regex("""\b(equipo|colaborador|empleado|trabajador|invito|invitar)\b"""), "Sumar a alguien a tu equipo",
             "1. Abre **Equipo**.\n2. Toca **Invitar**, elige su rol y comparte el código.\n3. Cuando entre, puedes cambiar sus permisos (o pídemelo: \"que Ana no pueda ver la caja\").", "com.gomezmart.app.team.TeamManageActivity"),
         HowTo("market", Regex("""\b(mercado|tienda online|tienda virtual|publico|publicar|catalogo online)\b"""), "Vender en el Mercado",
-            "1. Abre **Mi Tienda** desde el inicio.\n2. Completa logo, horario y cómo entregas.\n3. Publica tus productos con foto.\nPara ocultar uno, dime \"oculta el cinturón del Mercado\".", "com.gomezmart.app.StoreEditorActivity"),
+            "1. Abre **Mi Tienda** desde el inicio.\n2. Completa logo, horario y cómo entregas.\n3. Publica tus productos con foto.\nPara ocultar uno, dime \"oculta el cinturón del Mercado\".", "store"),
         HowTo("orders", Regex("""\b(pedidos?|delivery|envios?|ordenes)\b"""), "Atender pedidos",
             "1. Los pedidos del Mercado llegan a **Delivery**.\n2. Acéptalo, prepáralo y márcalo listo o en camino.\nO dime \"¿tengo pedidos?\".", "com.gomezmart.app.DeliveriesActivity"),
         HowTo("currency", Regex("""\b(moneda|idioma)\b"""), "Cambiar idioma o moneda",
@@ -421,10 +421,23 @@ object NexiSkillsMore {
 
     // ------------------------------------------------------------------ aplicar lo confirmado
 
+    /** "store" es el editor en vivo de la tienda (el mismo que abre "Mi Tienda" en el inicio). */
+    private fun screenIntent(context: Context, target: String): Intent {
+        if (target != "store") return Intent().setClassName(context, target)
+        val prefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        return Intent(context, com.gomezmart.app.StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", uid)
+            putExtra("IS_OWNER", true)
+            putExtra("FORCE_RUBRO", "PRODUCTS")
+            putExtra("STORE_NAME", prefs.getString("PRODUCTS_name", prefs.getString("business_name", "Mi Tienda")) ?: "Mi Tienda")
+        }
+    }
+
     suspend fun apply(context: Context, spec: String): Pair<String, Intent?> = withContext(Dispatchers.IO) {
         val parts = spec.split(":", limit = 4)
         when (parts[0]) {
-            "screen" -> "📲 Listo, te llevé a esa pantalla." to Intent().setClassName(context, spec.removePrefix("screen:"))
+            "screen" -> "📲 Listo, te llevé a esa pantalla." to screenIntent(context, spec.removePrefix("screen:"))
             "backup" -> backupNow(context).message to null
             "market" -> {
                 val dao = AppDatabase.getDatabase(context).productDao()
