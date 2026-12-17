@@ -83,7 +83,9 @@ object NexiSkillsMore {
             if (range != null) return "biz:hours:$range"
         }
         // ¿Cómo hago…?
-        if (Regex("""\b(como (hago|puedo|se|registro|emito|agrego|creo|cambio|invito|abro|cierro|publico|vendo|cobro)|donde (esta|veo|se)|ensename|explicame|tutorial)\b""").containsMatchIn(q)) {
+        val asksHow = Regex("""\b(como|donde|ensename|explicame|tutorial|pasos para)\b""").containsMatchIn(q) &&
+            !Regex("""\bcomo (voy|vamos|me fue|me va|va|van|esta|estan|estoy|ando)\b""").containsMatchIn(q)
+        if (asksHow) {
             HOWTO.firstOrNull { it.match.containsMatchIn(q) }?.let { return "howto:${it.id}" }
         }
         if (Regex("""\b(importa\w*|carga\w*|sube\w*|registra\w*) (productos|mi lista|la lista|inventario) (desde|de|con) (una )?(foto|imagen|excel|lista)\b""").containsMatchIn(q)) return "howto:import"
@@ -225,7 +227,7 @@ object NexiSkillsMore {
             "1. Ve a **Productos** y toca **+**.\n2. Pon nombre, precio, costo y stock (la foto es opcional).\n3. Guarda. Si activas \"Mercado\", también se publica.\nO dime \"registra arroz a 3.50 con 20 unidades\".", "com.gomezmart.app.AddProductActivity"),
         HowTo("cash", Regex("""\bcaja\b"""), "Abrir y cerrar la caja",
             "1. Entra a **Caja** y ábrela con el efectivo inicial.\n2. Las ventas en efectivo se suman solas.\n3. Al final del día toca **Cerrar caja** y cuenta el dinero.\nO dime \"cierra la caja\" y te armo el arqueo.", "com.gomezmart.app.CajaActivity"),
-        HowTo("debt", Regex("""\b(fiado|fiar|deudor|deuda|credito)\b"""), "Vender al fiado y cobrar",
+        HowTo("debt", Regex("""\b(fiado|fiar|fio|fiarle|deudor\w*|deudas?|credito|cobro a)\b"""), "Vender al fiado y cobrar",
             "1. En la venta elige **Fiado** y el cliente.\n2. La deuda queda en **Deudores**.\n3. Cuando pague, abre su ficha y toca **Registrar pago**.\nO dime \"Juan me pagó 20\".", "com.gomezmart.app.DeudoresActivity"),
         HowTo("expense", Regex("""\bgastos?\b"""), "Anotar un gasto",
             "1. Entra a **Gastos** y toca **+**.\n2. Pon el monto y el concepto.\nO dime \"anota un gasto de 30 en luz\".", "com.gomezmart.app.GastosActivity"),
@@ -233,7 +235,7 @@ object NexiSkillsMore {
             "1. Abre **Equipo**.\n2. Toca **Invitar**, elige su rol y comparte el código.\n3. Cuando entre, puedes cambiar sus permisos (o pídemelo: \"que Ana no pueda ver la caja\").", "com.gomezmart.app.team.TeamManageActivity"),
         HowTo("market", Regex("""\b(mercado|tienda online|tienda virtual|publico|publicar|catalogo online)\b"""), "Vender en el Mercado",
             "1. Abre **Mi Tienda** desde el inicio.\n2. Completa logo, horario y cómo entregas.\n3. Publica tus productos con foto.\nPara ocultar uno, dime \"oculta el cinturón del Mercado\".", "com.gomezmart.app.StoreEditorActivity"),
-        HowTo("orders", Regex("""\b(pedidos?|delivery|envios?)\b"""), "Atender pedidos",
+        HowTo("orders", Regex("""\b(pedidos?|delivery|envios?|ordenes)\b"""), "Atender pedidos",
             "1. Los pedidos del Mercado llegan a **Delivery**.\n2. Acéptalo, prepáralo y márcalo listo o en camino.\nO dime \"¿tengo pedidos?\".", "com.gomezmart.app.DeliveriesActivity"),
         HowTo("currency", Regex("""\b(moneda|idioma)\b"""), "Cambiar idioma o moneda",
             "Dime \"pon la app en inglés\" o \"cambia la moneda a soles\", o hazlo en los ajustes de tu cuenta.", "com.gomezmart.app.AccountSettingsActivity"),
@@ -276,7 +278,7 @@ object NexiSkillsMore {
                 else {
                     val days = parts.getOrNull(2)?.toIntOrNull() ?: 0
                     reply("🏖️ Pongo tu tienda en pausa en el Mercado" + (if (days > 0) " por **$days día(s)**" else "") +
-                        ": se sigue viendo, pero los clientes no podrán pedir hasta que vuelvas." +
+                        ": los clientes la verán como **Pausado · Solo consulta**. Si alguien igual te pide, el pedido te llega como programado para cuando vuelvas." +
                         (if (days > 0) " El día que vuelves te aviso para reabrirla." else " Cuando regreses dime \"reabre la tienda\"."),
                         confirm("🏖️ Pausar la tienda", "vacation:on:$days"))
                 }
@@ -403,14 +405,18 @@ object NexiSkillsMore {
 
     // ------------------------------------------------------------------ recordatorios
 
-    fun scheduleReminder(context: Context, at: Long, text: String) {
+    private const val VACATION_WORK = "nexi_vacation_return"
+
+    fun scheduleReminder(context: Context, at: Long, text: String, uniqueName: String? = null) {
         val delay = (at - System.currentTimeMillis()).coerceAtLeast(5_000)
         val req = OneTimeWorkRequestBuilder<NexiReminderWorker>()
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setInputData(workDataOf("text" to text.take(200), "id" to (at % 100_000).toInt() + 6000))
             .addTag("nexi_reminder")
             .build()
-        WorkManager.getInstance(context).enqueue(req)
+        val wm = WorkManager.getInstance(context)
+        // El aviso de regreso de vacaciones es uno solo: se reemplaza al volver a pausar y se cancela al reabrir.
+        if (uniqueName != null) wm.enqueueUniqueWork(uniqueName, androidx.work.ExistingWorkPolicy.REPLACE, req) else wm.enqueue(req)
     }
 
     // ------------------------------------------------------------------ aplicar lo confirmado
@@ -418,7 +424,7 @@ object NexiSkillsMore {
     suspend fun apply(context: Context, spec: String): Pair<String, Intent?> = withContext(Dispatchers.IO) {
         val parts = spec.split(":", limit = 4)
         when (parts[0]) {
-            "screen" -> "📲 Abriendo…" to Intent().setClassName(context, spec.removePrefix("screen:"))
+            "screen" -> "📲 Listo, te llevé a esa pantalla." to Intent().setClassName(context, spec.removePrefix("screen:"))
             "backup" -> backupNow(context).message to null
             "market" -> {
                 val dao = AppDatabase.getDatabase(context).productDao()
@@ -500,11 +506,13 @@ object NexiSkillsMore {
                     "vacation_until" to until,
                     "vacation_prev_mode" to prev.ifBlank { com.gomezmart.app.data.ProductStoreConfig.AVAILABILITY_AUTO_SCHEDULE }
                 )), SetOptions.merge()).await()
-                if (until > 0) scheduleReminder(context, until - 2 * 60 * 60_000, "hoy vuelves de vacaciones: dime \"reabre la tienda\"")
+                if (until > 0) scheduleReminder(context, until - 2 * 60 * 60_000, "hoy vuelves de vacaciones: dime \"reabre la tienda\"", VACATION_WORK)
+                else WorkManager.getInstance(context).cancelUniqueWork(VACATION_WORK)
                 "🏖️ Tu tienda quedó en pausa en el Mercado" + (if (days > 0) " por $days día(s)." else ".") + " ¡Buen descanso!"
             } else {
                 val prev = cfg["vacation_prev_mode"]?.toString().orEmpty().ifBlank { com.gomezmart.app.data.ProductStoreConfig.AVAILABILITY_AUTO_SCHEDULE }
                 ref.set(mapOf("product_store_config" to mapOf("availability_mode" to prev, "vacation_until" to 0L)), SetOptions.merge()).await()
+                WorkManager.getInstance(context).cancelUniqueWork(VACATION_WORK)
                 "🏪 Tu tienda volvió a abrir en el Mercado."
             }
         } catch (e: Exception) { "No se pudo cambiar el estado de la tienda. Revisa tu internet." }

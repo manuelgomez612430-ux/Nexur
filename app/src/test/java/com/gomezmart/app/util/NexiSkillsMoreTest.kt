@@ -44,6 +44,12 @@ class NexiSkillsMoreTest {
         assertEquals("biz:hours:08:00-20:00", p("mi horario es de 8 a 8"))
         assertEquals("biz:hours:07:00-22:00", p("abro a las 7 y cierro a las 10 de la noche"))
         assertEquals("howto:receipt", p("¿cómo emito una boleta?"))
+        assertEquals("howto:expense", p("como anoto un gasto"))
+        assertEquals("howto:debt", p("como fio a un cliente"))
+        assertEquals("howto:orders", p("como atiendo los pedidos"))
+        assertEquals("howto:team", p("como invito a alguien a mi equipo"))
+        assertNull(p("como voy hoy"))
+        assertNull(p("como me fue esta semana"))
         assertNull(p("cuanto vendi hoy"))
         assertNull(p("cierra la caja"))
     }
