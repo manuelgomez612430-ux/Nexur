@@ -102,6 +102,24 @@ class NexiInlineFormController(
             NexiInlineActionType.PRODUCTS_MULTI_SALE -> bindMultiSaleForm(action)
             NexiInlineActionType.PRODUCTS_CLOSE_CASH -> bindCloseCashForm(action)
             NexiInlineActionType.HOTEL_CREATE_RESERVATION -> bindReservationForm(action)
+            NexiInlineActionType.GENERAL_SET_GOAL -> bindSimpleConfirmationForm(
+                title = "🎯 Meta del mes",
+                summary = if (action.amount > 0) "Meta: ${CurrencyManager.format(action.amount, context)} este mes. Nexi te dirá cada día cuánto falta." else "Se quita la meta de este mes.",
+                confirmLabel = if (action.amount > 0) "Guardar meta" else "Quitar meta",
+                action = action
+            )
+            NexiInlineActionType.PRODUCTS_SET_CLOSE_REMINDER -> bindSimpleConfirmationForm(
+                title = "⏰ Aviso para cerrar caja",
+                summary = if (action.quantity in 0..23) "Todos los días a las ${NexiCloseReminder.label(action.quantity, action.extraDays)}, si la caja sigue abierta, Nexi te avisa con el resumen listo." else "Se apaga el aviso diario.",
+                confirmLabel = if (action.quantity in 0..23) "Activar" else "Apagar",
+                action = action
+            )
+            NexiInlineActionType.PRODUCTS_ADVANCE_ORDER -> bindSimpleConfirmationForm(
+                title = "📦 Pedido de ${action.entityName ?: "Cliente"}",
+                summary = "Pasará a: ${action.concept ?: "siguiente paso"}. Se le avisa al comprador.",
+                confirmLabel = "Confirmar",
+                action = action
+            )
             NexiInlineActionType.HOTEL_MOVE_RESERVATION -> bindMoveReservationForm(action)
             NexiInlineActionType.HOTEL_CANCEL_RESERVATION -> bindSimpleConfirmationForm(
                 title = "🗑️ Cancelar reserva",

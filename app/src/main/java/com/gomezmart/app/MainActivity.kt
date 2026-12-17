@@ -158,14 +158,40 @@ class MainActivity : BaseActivity() {
             } catch (e: Exception) {}
         }
         handleCourtesyLaunchIntent(intent)
+        handleNexiQueryIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleCourtesyLaunchIntent(intent)
+        handleNexiQueryIntent(intent)
     }
 
+
+    /** Abre a Nexi con una pregunta ya escrita (avisos de la mañana, cierre de caja). */
+    private fun handleNexiQueryIntent(sourceIntent: Intent?) {
+        val query = sourceIntent?.getStringExtra(com.gomezmart.app.util.NexiNotifier.EXTRA_NEXI_QUERY)?.takeIf { it.isNotBlank() } ?: return
+        sourceIntent.removeExtra(com.gomezmart.app.util.NexiNotifier.EXTRA_NEXI_QUERY)
+        if (isGuestUser()) return
+        binding.mainContentRoot.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            (supportFragmentManager.findFragmentByTag("NexiHotelBottomSheet") as? androidx.fragment.app.DialogFragment)?.dismissAllowingStateLoss()
+            val dialog = com.gomezmart.app.util.NexiHotelBottomSheetDialog().apply {
+                initialQuery = query
+                onHideCompanionRequested = { refreshGlobalNexiVisibility() }
+                onActionCompleted = {
+                    binding.nexiHotelCompanionGlobal.playCelebrationAnimation()
+                    when (val current = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)) {
+                        is com.gomezmart.app.fragment.HotelHomeFragment -> current.updateDashboard()
+                        is com.gomezmart.app.fragment.HomeFragment -> current.refreshFromCopilot()
+                        is com.gomezmart.app.fragment.LoansHomeFragment -> current.refreshFromCopilot()
+                    }
+                }
+            }
+            dialog.show(supportFragmentManager, "NexiHotelBottomSheet")
+        }, 900L)
+    }
     private fun handleCourtesyLaunchIntent(sourceIntent: Intent?) {
         if (isGuestUser()) return
         val forceOpen = sourceIntent?.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false) == true

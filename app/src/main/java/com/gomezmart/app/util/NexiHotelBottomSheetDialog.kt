@@ -38,6 +38,10 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
     var onHideCompanionRequested: (() -> Unit)? = null
     var onActionCompleted: (() -> Unit)? = null
+    /** Pregunta que se envía sola al abrir (aviso de la mañana, cierre de caja). */
+    var initialQuery: String? = null
+    /** Manos libres: después de hablar, Nexi vuelve a escuchar solo. Se activa con pulsación larga en el micrófono. */
+    private var handsFree = false
 
     private var speechRecognizer: android.speech.SpeechRecognizer? = null
     private var isListeningVoice = false
@@ -175,6 +179,10 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         setupInlineFormController()
         setupQuickShortcuts(bType)
+        initialQuery?.takeIf { it.isNotBlank() }?.let { q ->
+            initialQuery = null
+            view.postDelayed({ if (_binding != null && isAdded) executeQuery(q) }, 700L)
+        }
         observePersistentAlerts()
 
         val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
@@ -1205,6 +1213,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                             if (_binding != null) {
                                 isTtsSpeaking = false
                                 updateSpeakingVisualState()
+                                if (handsFree && utteranceId == "nexi_reply") resumeHandsFreeListening()
                             }
                         }
                     }
@@ -1338,6 +1347,41 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
+
+    /** Manos libres: vuelve a escuchar después de que Nexi terminó de hablar. */
+    private fun resumeHandsFreeListening() {
+        val b = _binding ?: return
+        b.root.postDelayed({
+            val ctx = context ?: return@postDelayed
+            if (_binding == null || !handsFree || isListeningVoice || inlineFormIsOpen()) return@postDelayed
+            if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) return@postDelayed
+            if (!NexiQuotaManager.getQuotaStatus(ctx).canMakeQuery) { setHandsFree(false); return@postDelayed }
+            startVoiceListening()
+        }, 450L)
+    }
+
+    private fun inlineFormIsOpen(): Boolean = _binding?.cardNexiInlineForm?.visibility == View.VISIBLE
+
+    private fun setHandsFree(enabled: Boolean) {
+        val ctx = context ?: return
+        handsFree = enabled
+        if (enabled && !NexiSoundManager.isSoundEnabled(ctx)) {
+            NexiSoundManager.setSoundEnabled(ctx, true)
+            updateAudioUi(true)
+        }
+        Toast.makeText(
+            ctx,
+            if (enabled) "🎙️ Manos libres activado: Nexi vuelve a escucharte después de responder. Di \"listo\" para terminar."
+            else "Manos libres desactivado.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    /** Palabras para salir de manos libres. */
+    private fun isHandsFreeExit(text: String): Boolean =
+        NexiNameMatcher.normalize(text).trim() in setOf("listo", "gracias", "salir", "terminar", "termina", "chau", "adios", "eso es todo", "nada mas", "ya esta")
     private fun handleMicClick() {
         val ctx = context ?: return
         if (!AppRemoteConfigGuard.isFeatureEnabled(ctx, "nexi_voice_enabled", true)) {
@@ -1618,6 +1662,13 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         binding.btnSendNexiHotel.setOnClickListener { submitInput() }
 
         binding.cardVoiceButton.setOnClickListener { handleMicClick() }
+        val toggleHandsFree = View.OnLongClickListener {
+            setHandsFree(!handsFree)
+            if (handsFree && !isListeningVoice) handleMicClick()
+            true
+        }
+        binding.cardVoiceButton.setOnLongClickListener(toggleHandsFree)
+        binding.btnMicNexiHotel.setOnLongClickListener(toggleHandsFree)
         binding.btnMicNexiHotel.setOnClickListener { handleMicClick() }
 
         binding.etNexiHotelInput.setOnFocusChangeListener { _, hasFocus ->
@@ -1709,6 +1760,10 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun executeQuery(query: String) {
         val context = context ?: return
+        if (handsFree && isHandsFreeExit(query)) {
+            setHandsFree(false)
+            return
+        }
         val bType = resolveBusinessType(context)
 
         val status = NexiQuotaManager.getQuotaStatus(context)

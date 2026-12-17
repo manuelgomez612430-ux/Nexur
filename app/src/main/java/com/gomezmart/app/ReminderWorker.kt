@@ -34,6 +34,20 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         cal.set(Calendar.MINUTE, 59)
         val timeLimit = cal.timeInMillis
         
+        // 0. Nexi te habla primero: resumen de la mañana del negocio activo (sin IA).
+        var nexiBriefingShown = false
+        if (ReminderScheduler.isMorningRun(hour)) {
+            try {
+                val bType = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+                    .getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+                val text = com.gomezmart.app.util.NexiBriefing.build(context, bType)
+                if (text != null) {
+                    com.gomezmart.app.util.NexiNotifier.show(context, 5002, "☀️ Buen día, soy Nexi", text, "¿cómo voy hoy?")
+                    nexiBriefingShown = true
+                }
+            } catch (_: Exception) {}
+        }
+
         // 1. Deudores
         val pendingDebtors = database.debtorDao().getPendingCollections(timeLimit)
         if (pendingDebtors.isNotEmpty()) {
@@ -63,7 +77,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         val pendingLoans = database.loanDao().getPendingCollections(timeLimit)
         if (pendingLoans.isNotEmpty()) {
             val totalAmount = pendingLoans.sumOf { it.amount - it.amountPaid }
-            if (ReminderScheduler.isMorningRun(hour)) showMorningSummary(pendingLoans.size, totalAmount)
+            if (ReminderScheduler.isMorningRun(hour)) { if (!nexiBriefingShown) showMorningSummary(pendingLoans.size, totalAmount) }
             else showLoanNotification(pendingLoans.size, totalAmount)
         }
 

@@ -3,7 +3,9 @@ package com.gomezmart.app.util
 import android.content.Context
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.performance.LoansPerformanceEngine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -30,19 +32,26 @@ object NexiToolbox {
 - "habitacion" {"numero":"101"}: estado, huésped, salida, estancia, consumos, pagado y saldo exactos.
 - "ocupacion" {}: habitaciones libres, ocupadas, sucias, en mantenimiento y salidas vencidas o de hoy.
 - "buscar_huesped" {"texto":"nombre o documento"}: en qué habitación está y su saldo.
-- "resumen_dia" {}: cómo va el día: ocupación, llegadas, salidas y cobros pendientes.""".trimIndent()
+- "resumen_dia" {}: cómo va el día: ocupación, llegadas, salidas y cobros pendientes.
+- "consejos" {}: ocupación y noches por habitación de los últimos 30 días, tarifa promedio (para aconsejar precios o promociones).
+- "meta" {}: meta del mes y cuánto falta.""".trimIndent()
             "LOANS" -> """
 - "cliente" {"texto":"nombre del cliente"}: saldo pendiente, cuotas pendientes y vencidas, próxima cuota, mora diaria y mora acumulada.
 - "cobros" {"tipo":"hoy" | "vencidos"}: lista de cuotas a cobrar hoy o vencidas con monto exacto.
 - "cartera" {}: capital prestado, saldo por cobrar, ganancia por cobrar y ganancia neta (igual que la app).
-- "resumen_dia" {}: cómo va el día: cuotas de hoy, vencidas y saldo de la cartera.""".trimIndent()
+- "resumen_dia" {}: cómo va el día: cuotas de hoy, vencidas y saldo de la cartera.
+- "consejos" {}: clientes puntuales que más interés dejan y clientes con atraso (para decidir a quién prestar más o a quién no).
+- "meta" {}: meta del mes y cuánto falta.""".trimIndent()
             else -> """
 - "buscar_producto" {"texto":"nombre o código"}: precio, costo, stock y margen de los productos que coinciden.
 - "ventas" {"periodo":"hoy" | "ayer" | "semana" | "mes"}: ventas, utilidad, tickets, unidades, gastos de Tienda y productos más vendidos.
 - "deudor" {"texto":"nombre"}: saldo y fecha de cobro del deudor.
 - "deudores" {}: todos los deudores con saldo, ordenados de mayor a menor.
 - "stock_bajo" {}: productos agotados o con 5 unidades o menos.
-- "resumen_dia" {}: cómo va el día: ventas y utilidad de hoy comparadas con ayer, stock bajo y deudores.""".trimIndent()
+- "resumen_dia" {}: cómo va el día: ventas y utilidad de hoy comparadas con ayer, stock bajo y deudores.
+- "consejos" {}: más vendidos con su margen, productos sin ventas (dinero parado) y productos con margen bajo (para aconsejar precios, promociones o qué no reponer).
+- "meta" {}: meta del mes y cuánto falta.
+- "pedidos" {}: pedidos del Mercado pendientes o en curso.""".trimIndent()
         }
         return """
 ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide el usuario (incluido "hazlo tú"), devuélvela en "action" aunque falten datos; la app muestra un formulario para completar y confirmar. No lo mandes a otra pantalla si hay una acción.
@@ -52,6 +61,13 @@ Si la pregunta necesita un dato que NO aparece en el estado actual (un producto,
 {"tool":{"name":"<herramienta>","args":{...}}}
 $tools
 Cuando recibas RESULTADOS DE HERRAMIENTAS, responde con el JSON normal usando esas cifras tal cual (no las recalcules). Si la herramienta dice que no encontró algo, dilo.
+
+CONSEJOS: si pide un consejo ("¿qué precio le subo?", "¿qué no se vende?", "¿a quién le presto más?", "¿cómo mejoro?"), pide primero la herramienta "consejos" y responde con 2 o 3 recomendaciones concretas usando esas cifras (nombres, montos y porcentajes). Si recomiendas cambiar un precio, propón la acción para hacerlo (en Tienda, UPDATE_PRODUCT con el precio nuevo).
+
+ACCIONES DISPONIBLES EN TODOS LOS NEGOCIOS (además de las de la lista de abajo):
+- "SET_GOAL": poner o cambiar la meta del mes (amount = monto de la meta). Si dice "quita mi meta", amount = 0.
+- "SET_CLOSE_REMINDER": solo Tienda. Que Nexi le recuerde cerrar la caja todos los días a una hora (description = la hora, por ejemplo "21:00" o "9 pm"; "apágalo" o "ya no" = description "off").
+- "ADVANCE_ORDER": solo Tienda. Avanzar un pedido del Mercado al siguiente paso: aceptarlo, marcarlo listo o en camino, o entregado (clientName = nombre del comprador). Antes, si no sabes qué pedidos hay, usa la herramienta "pedidos".
 
 VARIAS ACCIONES EN UN MENSAJE:
 Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota un gasto de 10"), pon la primera en "action" y las demás, en orden, en "actions": [ {...}, {...} ] con el mismo formato que "action" (máximo 3 más). Cada una se confirmará por separado. En "reply" NO digas que ya las hiciste: di que las preparaste para confirmar.
@@ -76,9 +92,11 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
         )
         if (needsAi.containsMatchIn(q)) return null
         fun args(vararg kv: Pair<String, String>) = mapOf(*kv)
+        if (Regex("\\b(como voy|cuanto me falta|como va|ver)\\b.*\\bmeta\\b").containsMatchIn(q)) return "meta" to emptyMap()
         if (Regex("\\b(como me fue|como me va|como voy|como va (el|mi) (dia|negocio|hotel)|resumen del dia|resumen de hoy|como estuvo (el dia|hoy))").containsMatchIn(q)) {
             return "resumen_dia" to emptyMap()
         }
+        if (businessType == "PRODUCTS" && Regex("\\b((tengo|hay) pedidos|pedidos (nuevos|pendientes)|mis pedidos)\\b").containsMatchIn(q)) return "pedidos" to emptyMap()
         return when (businessType) {
             "HOTEL" -> when {
                 Regex("\\b(habitacion|hab|cuarto)\\s*(\\w*\\d\\w*)").find(q)?.let { m ->
@@ -130,7 +148,10 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "habitacion" -> habitacion(context, text)
             "ocupacion" -> ocupacion(context)
             "buscar_huesped" -> buscarHuesped(context, text)
-            "resumen_dia" -> resumenDia(context, businessType)
+            "resumen_dia" -> resumenDia(context, businessType) + (NexiGoals.progressLine(context, businessType)?.let { "\n$it" } ?: "")
+            "consejos" -> consejos(context, businessType)
+            "meta" -> meta(context, businessType)
+            "pedidos" -> pedidos(context)
             else -> "Herramienta desconocida: $name. Herramientas válidas para $businessType: ver lista."
         }
     } catch (e: Exception) {
@@ -263,6 +284,90 @@ Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota 
             "Resumen de hoy.\n" + ventas(context, "hoy") + "\n" + comp +
                 "\nStock: ${dao.getAgotados().size} agotados y ${dao.getPocoStock().size} con poco stock." +
                 "\nDeudores: ${debtors.size}, por cobrar ${money(context, debtors.sumOf { it.deudaTotal })}."
+        }
+    }
+
+    // ------------------------------------------------------------------ CONSEJOS, METAS Y PEDIDOS
+
+    /** Datos para aconsejar con números reales (la IA da la recomendación; esto solo calcula). */
+    private suspend fun consejos(context: Context, businessType: String): String = when (businessType) {
+        "LOANS" -> {
+            val dao = AppDatabase.getDatabase(context).loanDao()
+            val clients = dao.getAllClientsOnce().filter { !it.isDeleted }.associateBy { it.id }
+            val loans = dao.getAllLoansOnce().filter { !it.isDeleted }
+            val insts = dao.getAllInstallmentsOnce().filter { !it.isDeleted }.groupBy { it.loanId }
+            val now = System.currentTimeMillis()
+            data class Row(val name: String, val interest: Double, val late: Int, val maxDays: Long, val active: Boolean)
+            val rows = loans.groupBy { it.clientId }.mapNotNull { (cid, ls) ->
+                val name = clients[cid]?.name ?: return@mapNotNull null
+                var interest = 0.0; var late = 0; var maxDays = 0L
+                ls.forEach { l ->
+                    interest += (l.totalToPay - l.amount).coerceAtLeast(0.0)
+                    insts[l.id].orEmpty().filter { it.status != "PAID" && it.dueDate in 1 until now }.forEach { i ->
+                        late++
+                        maxDays = maxOf(maxDays, TimeUnit.MILLISECONDS.toDays(now - i.dueDate))
+                    }
+                }
+                Row(name, interest, late, maxDays, ls.any { it.status == "ACTIVE" || it.status == "OVERDUE" })
+            }
+            if (rows.isEmpty()) "No hay clientes con préstamos todavía." else {
+                val best = rows.filter { it.late == 0 }.sortedByDescending { it.interest }.take(5)
+                val risky = rows.filter { it.late > 0 }.sortedByDescending { it.maxDays }.take(5)
+                "Clientes puntuales que más interés dejan: " +
+                    best.joinToString("; ") { "${it.name} (interés pactado ${money(context, it.interest)})" }.ifBlank { "ninguno" } +
+                    "\nClientes con atraso: " +
+                    risky.joinToString("; ") { "${it.name} (${it.late} cuotas vencidas, hasta ${it.maxDays} días)" }.ifBlank { "ninguno" }
+            }
+        }
+        "HOTEL" -> {
+            val dao = AppDatabase.getDatabase(context).hotelDao()
+            val rooms = dao.getAllRoomsOnce().filter { !it.isDeleted }
+            val from = startOfDay(-30)
+            val bookings = dao.getAllBookingsOnce().filter { !it.isDeleted && it.status != "CANCELLED" && it.checkInDate >= from }
+            val nightsByRoom = bookings.groupBy { it.roomId }.mapValues { e ->
+                e.value.sumOf { b -> if (b.checkOutDate > b.checkInDate) ((b.checkOutDate - b.checkInDate) / (24L * 60 * 60 * 1000)).toInt().coerceAtLeast(1) else 1 }
+            }
+            val capacity = (rooms.size * 30).coerceAtLeast(1)
+            val occupied = nightsByRoom.values.sum()
+            val revenue = bookings.sumOf { it.totalAmount }
+            "Últimos 30 días: ocupación ${(occupied * 100 / capacity)} % ($occupied noches de $capacity posibles), estadías ${bookings.size}, " +
+                "ingresos pactados ${money(context, revenue)}, tarifa promedio por noche ${money(context, if (occupied > 0) revenue / occupied else 0.0)}.\n" +
+                "Por habitación (noches ocupadas · tarifa): " + rooms.sortedBy { nightsByRoom[it.id] ?: 0 }
+                    .joinToString("; ") { "${it.number}: ${nightsByRoom[it.id] ?: 0} · ${money(context, it.baseRate)}" }
+        }
+        else -> {
+            val db = AppDatabase.getDatabase(context)
+            val products = db.productDao().allProducts.filter { !it.isDeleted }
+            val last = db.saleDao().getLastSalePerProduct().associate { it.productId to it.lastSale }
+            val top = db.saleDao().getTopSellingProductIds(startOfDay(-30), 8)
+            val byId = products.associateBy { it.id }
+            val limit = startOfDay(-30)
+            val stuck = products.filter { it.stock > 0 && (last[it.id] ?: 0L) < limit }
+                .sortedByDescending { it.stock * it.precioCosto }.take(8)
+            val lowMargin = products.filter { it.precioVenta > 0 && (it.precioVenta - it.precioCosto) / it.precioVenta < 0.15 }
+                .sortedBy { (it.precioVenta - it.precioCosto) / it.precioVenta }.take(8)
+            fun margin(p: com.gomezmart.app.data.ProductEntity) = if (p.precioVenta > 0) ((p.precioVenta - p.precioCosto) / p.precioVenta * 100).toInt() else 0
+            "Más vendidos (30 días): " + top.mapNotNull { r -> byId[r.productId]?.let { "${it.nombre} ×${r.totalUnits} (margen ${margin(it)} %, precio ${money(context, it.precioVenta)})" } }
+                .joinToString("; ").ifBlank { "sin ventas" } +
+                "\nSin ventas en 30 días o más (dinero parado = stock × costo): " +
+                stuck.joinToString("; ") { "${it.nombre}: ${it.stock} u., ${money(context, it.stock * it.precioCosto)}" }.ifBlank { "ninguno" } +
+                "\nMargen menor a 15 %: " +
+                lowMargin.joinToString("; ") { "${it.nombre} (costo ${money(context, it.precioCosto)}, precio ${money(context, it.precioVenta)}, margen ${margin(it)} %)" }.ifBlank { "ninguno" }
+        }
+    }
+
+    private suspend fun meta(context: Context, businessType: String): String =
+        NexiGoals.progressLine(context, businessType) ?: "No hay una meta para este mes. Puedes ponerla diciendo, por ejemplo, \"mi meta es 3000 este mes\"."
+
+    /** Pedidos del Mercado del negocio (solo lectura). */
+    private suspend fun pedidos(context: Context): String = withContext(Dispatchers.IO) {
+        val list = NexiOrders.loadActive(context)
+            ?: return@withContext "No pude leer los pedidos ahora (sin conexión o sin permiso)."
+        if (list.isEmpty()) return@withContext "No tienes pedidos pendientes ni en curso."
+        list.take(MAX_ROWS).joinToString("\n") { o ->
+            "- ${o.buyerName.ifBlank { o.buyerNickname.ifBlank { "Cliente" } }}: ${NexiOrders.statusLabel(o.status)}, " +
+                "${o.items.size} producto(s), total ${money(context, o.totalAmount + o.deliveryFee)}" +
+                if (o.deliveryType == "PICKUP") ", recoge en tienda" else ", delivery"
         }
     }
     // ------------------------------------------------------------------ PRÉSTAMOS

@@ -988,7 +988,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1048,7 +1048,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1101,7 +1101,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1223,6 +1223,112 @@ $userMessage
         return if (v.isEmpty() || v.equals("null", ignoreCase = true)) null else v
     }
 
+    /** Acciones que valen en cualquier negocio: meta del mes, aviso de cierre de caja y pedidos del Mercado. */
+    private suspend fun generalAgentAction(
+        context: Context,
+        businessType: String,
+        action: AgentAction
+    ): NexiHotelBrain.NexiResponse? = when (action.type) {
+        "SET_GOAL" -> {
+            val amount = action.amount ?: 0.0
+            val current = NexiGoals.getGoal(context, businessType)
+            val what = when (businessType) {
+                "LOANS" -> "cobrar"
+                "HOTEL" -> "cobrar en hospedaje"
+                else -> "vender"
+            }
+            NexiHotelBrain.NexiResponse(
+                message = if (amount > 0) {
+                    "¿Pongo como meta $what **${CurrencyManager.format(amount, context)}** este mes?" +
+                        (current?.let { " (la meta actual es ${CurrencyManager.format(it, context)})" } ?: "")
+                } else "¿Quito la meta de este mes?",
+                soundType = NexiHotelBrain.SoundType.POP,
+                pendingInlineForm = NexiInlineAction(
+                    label = if (amount > 0) "🎯 Guardar meta" else "Quitar meta",
+                    type = NexiInlineActionType.GENERAL_SET_GOAL,
+                    style = NexiActionStyle.PRIMARY,
+                    amount = amount.coerceAtLeast(0.0),
+                    concept = businessType,
+                    requiresInlineForm = true
+                )
+            )
+        }
+        "SET_CLOSE_REMINDER" -> {
+            if (businessType != "PRODUCTS") {
+                NexiHotelBrain.NexiResponse(message = "El aviso de cierre de caja es para la Tienda.", soundType = NexiHotelBrain.SoundType.POP)
+            } else {
+                val raw = action.description.orEmpty()
+                val off = NexiNameMatcher.normalize(raw).let { it == "off" || it.startsWith("apag") || it.startsWith("ya no") || it.startsWith("quita") }
+                val time = if (off) null else NexiCloseReminder.parseTime(raw)
+                if (!off && time == null) {
+                    NexiHotelBrain.NexiResponse(message = "¿A qué hora te recuerdo cerrar la caja? Por ejemplo: \"a las 9 pm\".", soundType = NexiHotelBrain.SoundType.POP)
+                } else {
+                    NexiHotelBrain.NexiResponse(
+                        message = if (off) "¿Apago el aviso diario para cerrar la caja?"
+                        else "Todos los días a las **${NexiCloseReminder.label(time!!.first, time.second)}** te aviso para cerrar la caja con el resumen hecho. ¿Lo activo?",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = if (off) "Apagar aviso" else "⏰ Activar aviso",
+                            type = NexiInlineActionType.PRODUCTS_SET_CLOSE_REMINDER,
+                            style = NexiActionStyle.PRIMARY,
+                            quantity = time?.first ?: -1,
+                            extraDays = time?.second ?: 0,
+                            requiresInlineForm = true
+                        )
+                    )
+                }
+            }
+        }
+        "ADVANCE_ORDER" -> {
+            if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender), soundType = NexiHotelBrain.SoundType.ALERT)
+            } else {
+                val orders = NexiOrders.loadActive(context)
+                when {
+                    orders == null -> NexiHotelBrain.NexiResponse(message = "No pude leer los pedidos ahora. Revisa tu conexión.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    orders.isEmpty() -> NexiHotelBrain.NexiResponse(message = "No tienes pedidos pendientes ni en curso.", soundType = NexiHotelBrain.SoundType.POP)
+                    else -> {
+                        val name = action.clientName ?: action.description
+                        val outcome = NexiNameMatcher.match(name.orEmpty(), orders) { it.buyerName.ifBlank { it.buyerNickname } }
+                        val order = when {
+                            !name.isNullOrBlank() -> outcome.unique
+                            orders.size == 1 -> orders.first()
+                            else -> null
+                        }
+                        if (order == null) {
+                            NexiHotelBrain.NexiResponse(
+                                message = "¿Cuál pedido? " + orders.take(6).joinToString("; ") {
+                                    "${it.buyerName.ifBlank { it.buyerNickname.ifBlank { "Cliente" } }} (${NexiOrders.statusLabel(it.status)})"
+                                },
+                                soundType = NexiHotelBrain.SoundType.POP
+                            )
+                        } else {
+                            val next = NexiOrders.nextStatus(order)
+                            val who = order.buyerName.ifBlank { order.buyerNickname.ifBlank { "Cliente" } }
+                            NexiHotelBrain.NexiResponse(
+                                message = "Pedido de **$who** (${order.items.size} producto(s), ${CurrencyManager.format(order.totalAmount + order.deliveryFee, context)}): " +
+                                    "está ${NexiOrders.statusLabel(order.status)}." + (next?.let { " ¿Lo paso a **${NexiOrders.statusLabel(it)}**?" } ?: ""),
+                                soundType = NexiHotelBrain.SoundType.POP,
+                                pendingInlineForm = next?.let {
+                                    NexiInlineAction(
+                                        label = "📦 Pasar a: ${NexiOrders.statusLabel(it)}",
+                                        type = NexiInlineActionType.PRODUCTS_ADVANCE_ORDER,
+                                        style = NexiActionStyle.PRIMARY,
+                                        entityId = order.id,
+                                        entityName = who,
+                                        concept = NexiOrders.statusLabel(it),
+                                        requiresInlineForm = true
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        else -> null
+    }
+
     private suspend fun executeAgentAction(
         context: Context,
         businessType: String,
@@ -1236,6 +1342,7 @@ $userMessage
 
         val action = output.action
         val db = AppDatabase.getDatabase(context)
+        generalAgentAction(context, businessType, action)?.let { return it }
 
         if (businessType == "PRODUCTS") {
             return when (action.type) {

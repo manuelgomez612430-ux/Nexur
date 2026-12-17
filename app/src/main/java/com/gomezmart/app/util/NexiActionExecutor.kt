@@ -447,6 +447,46 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.GENERAL_SET_GOAL -> {
+                val bType = action.concept ?: "PRODUCTS"
+                val before = NexiGoals.getGoal(context, bType)
+                if (action.amount > 0) NexiGoals.setGoal(context, bType, action.amount) else NexiGoals.clearGoal(context, bType)
+                val progress = if (action.amount > 0) NexiGoals.progressLine(context, bType) else null
+                NexiActionOutcome(
+                    success = true,
+                    message = progress ?: "Meta del mes quitada.",
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    undoToken = registerUndo {
+                        if (before != null) NexiGoals.setGoal(context, bType, before) else NexiGoals.clearGoal(context, bType)
+                        "↩️ Meta restaurada."
+                    }
+                )
+            }
+
+            NexiInlineActionType.PRODUCTS_SET_CLOSE_REMINDER -> {
+                if (action.quantity in 0..23) {
+                    NexiCloseReminder.set(context, action.quantity, action.extraDays.coerceIn(0, 59))
+                    NexiActionOutcome(
+                        success = true,
+                        message = "⏰ Listo: todos los días a las **${NexiCloseReminder.label(action.quantity, action.extraDays)}** te aviso para cerrar la caja.",
+                        soundType = NexiHotelBrain.SoundType.SUCCESS
+                    )
+                } else {
+                    NexiCloseReminder.disable(context)
+                    NexiActionOutcome(success = true, message = "Aviso de cierre de caja apagado.", soundType = NexiHotelBrain.SoundType.POP)
+                }
+            }
+
+            NexiInlineActionType.PRODUCTS_ADVANCE_ORDER -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender))
+                }
+                val orderId = action.entityId ?: return@withContext failure("No encontré ese pedido.")
+                val res = NexiOrders.advance(context, orderId)
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(success = true, message = res.message, soundType = NexiHotelBrain.SoundType.SUCCESS, dataChanged = true)
+            }
+
             NexiInlineActionType.HOTEL_CANCEL_RESERVATION, NexiInlineActionType.HOTEL_MOVE_RESERVATION -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
                     !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
