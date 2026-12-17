@@ -288,7 +288,7 @@ class NexiChatActivity : BaseActivity() {
     private fun onActionTapped(action: NexiInlineAction) {
         if (busy) return
         NexiSoundManager.playPop(this)
-        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH || action.type == NexiInlineActionType.GENERAL_OPEN_CHAT) {
+        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH || action.type == NexiInlineActionType.PRODUCTS_PHOTO_LIST || action.type == NexiInlineActionType.GENERAL_OPEN_CHAT) {
             Toast.makeText(this, "Eso se hace desde el panel de Nexi.", Toast.LENGTH_SHORT).show()
             return
         }

@@ -199,6 +199,8 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             }
 
             BusinessRealtimeSyncEngine.notifyLocalUploadCompleted()
+            if (!hasPendingPhotoRetry) applicationContext.getSharedPreferences("SyncStatus", Context.MODE_PRIVATE).edit()
+                .putLong(com.gomezmart.app.util.NexiSkillsMore.KEY_LAST_UPLOAD, System.currentTimeMillis()).apply()
             Log.d("SyncWorker", "Sincronización finalizada en $pass pasada(s).")
             if (hasPendingPhotoRetry) Result.retry() else Result.success()
         } catch (e: CancellationException) {

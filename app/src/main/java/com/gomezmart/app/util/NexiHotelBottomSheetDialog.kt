@@ -401,6 +401,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     label = "📷 Buscar con foto",
                     type = NexiInlineActionType.PRODUCTS_PHOTO_SEARCH,
                     style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "📋 Foto de lista",
+                    type = NexiInlineActionType.PRODUCTS_PHOTO_LIST,
+                    style = NexiActionStyle.SECONDARY
                 )
             )
         }
@@ -594,6 +599,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     private var pendingInvoiceFile: java.io.File? = null
     /** true: la foto es de un producto para buscarlo; false: es una factura del proveedor. */
     private var photoSearchMode = false
+    /** true: la foto es una lista de productos para registrarlos. */
+    private var photoListMode = false
 
     private val invoiceGalleryLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -639,8 +646,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             return
         }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
-            .setTitle(if (photoSearchMode) "📷 Buscar un producto con foto" else "🧾 Foto de la factura del proveedor")
-            .setMessage(if (photoSearchMode) "Toma la foto del producto donde se vea la marca. Nexi lo busca en tu inventario o te deja listo el registro. Usa 1 tarea de IA." else "Nexi lee los productos y el total, y te prepara la reposición y el gasto para que los confirmes. Usa 1 tarea de IA.")
+            .setTitle(if (photoListMode) "📋 Foto de tu lista de productos" else if (photoSearchMode) "📷 Buscar un producto con foto" else "🧾 Foto de la factura del proveedor")
+            .setMessage(if (photoListMode) "Toma la foto de tu cuaderno, pizarra o lista con nombres y precios. Nexi te deja cada producto listo para registrar. Usa 1 tarea de IA." else if (photoSearchMode) "Toma la foto del producto donde se vea la marca. Nexi lo busca en tu inventario o te deja listo el registro. Usa 1 tarea de IA." else "Nexi lee los productos y el total, y te prepara la reposición y el gasto para que los confirmes. Usa 1 tarea de IA.")
             .setPositiveButton("📷 Cámara") { _, _ -> launchInvoiceCamera() }
             .setNeutralButton("🖼️ Galería") { _, _ ->
                 try { invoiceGalleryLauncher.launch("image/*") } catch (_: Exception) {}
@@ -690,11 +697,22 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         inlineFormController?.hide()
         pendingFormQueue.clear()
         val searching = photoSearchMode
-        appendSessionEntry(NexiChatEntry(isUser = true, text = if (searching) "📷 Buscar con foto" else "🧾 Foto de factura"))
+        val listing = photoListMode
+        appendSessionEntry(NexiChatEntry(isUser = true, text = if (listing) "📋 Foto de lista" else if (searching) "📷 Buscar con foto" else "🧾 Foto de factura"))
         characterAnimator?.setThinkingMode(true)
         binding.progressNexiThinking.visibility = View.VISIBLE
-        setFormattedResponse(if (searching) "Reconociendo el producto..." else "Leyendo la factura...")
+        setFormattedResponse(if (listing) "Leyendo tu lista..." else if (searching) "Reconociendo el producto..." else "Leyendo la factura...")
         viewLifecycleOwner.lifecycleScope.launch {
+            if (listing) {
+                val items = NexiProductList.read(ctx, bitmap)
+                val r = if (items.isEmpty()) NexiHotelBrain.NexiResponse(
+                    message = "No pude leer la lista. Prueba con una foto más cerca, derecha y con buena luz.",
+                    soundType = NexiHotelBrain.SoundType.ALERT
+                ) else NexiProductList.toResponse(ctx, items)
+                if (!isAdded || _binding == null) return@launch
+                handleAgentResponse(ctx, bType, r, payWithCredit)
+                return@launch
+            }
             if (searching) {
                 val guess = NexiProductPhoto.identify(ctx, bitmap)
                 val r = guess?.let { NexiProductPhoto.toResponse(ctx, it) } ?: NexiHotelBrain.NexiResponse(
@@ -723,8 +741,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             dismissAllowingStateLoss()
             return
         }
-        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH) {
+        if (action.type == NexiInlineActionType.PRODUCTS_SCAN_INVOICE || action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH || action.type == NexiInlineActionType.PRODUCTS_PHOTO_LIST) {
             photoSearchMode = action.type == NexiInlineActionType.PRODUCTS_PHOTO_SEARCH
+            photoListMode = action.type == NexiInlineActionType.PRODUCTS_PHOTO_LIST
             askInvoiceSource()
             return
         }

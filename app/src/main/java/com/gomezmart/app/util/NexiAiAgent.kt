@@ -256,6 +256,13 @@ object NexiAiAgent {
                 return@withContext r.copy(usedAi = false)
             }
         }
+        NexiSkillsMore.parse(NexiNameMatcher.normalize(userMessage))?.let { spec ->
+            NexiSkillsMore.respond(context, spec)?.let { r ->
+                Log.i(TAG, "🧰 Habilidad local sin IA $spec")
+                appendTurn(context, resolveBusinessType(context), userMessage, r.message)
+                return@withContext r.copy(usedAi = false)
+            }
+        }
         val businessType = resolveBusinessType(context)
         // Órdenes sencillas (cerrar caja, recordar a los que deben, reporte…): se preparan sin IA.
         NexiIntentMatcher.matchAction(businessType, NexiNameMatcher.normalize(userMessage))?.let { (type, desc) ->

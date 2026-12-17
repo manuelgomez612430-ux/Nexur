@@ -228,3 +228,83 @@ object NexiProductPhoto {
         }
     }
 }
+
+/** Foto de una lista de productos (cuaderno, pizarra o lista impresa): Nexi deja cada registro listo. */
+object NexiProductList {
+
+    data class Item(val name: String, val price: Double?, val cost: Double?, val stock: Int?)
+
+    fun parse(raw: String): List<Item> = try {
+        val s = raw.indexOf('{'); val e = raw.lastIndexOf('}')
+        if (s < 0 || e <= s) emptyList() else {
+            val arr = JSONObject(raw.substring(s, e + 1)).optJSONArray("items")
+            (0 until minOf(arr?.length() ?: 0, 40)).mapNotNull { i ->
+                val o = arr?.optJSONObject(i) ?: return@mapNotNull null
+                val name = o.optString("name").trim()
+                if (name.isBlank() || name.equals("null", true)) null
+                else Item(name.take(80),
+                    o.optDouble("price", Double.NaN).takeIf { !it.isNaN() && it > 0 },
+                    o.optDouble("cost", Double.NaN).takeIf { !it.isNaN() && it > 0 },
+                    o.optDouble("stock", Double.NaN).takeIf { !it.isNaN() && it >= 0 }?.toInt())
+            }
+        }
+    } catch (_: Exception) { emptyList() }
+
+    suspend fun read(context: Context, bitmap: Bitmap): List<Item> = withContext(Dispatchers.IO) {
+        val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap,
+            if (bitmap.width >= bitmap.height) 1400 else (1400f * bitmap.width / bitmap.height).toInt().coerceAtLeast(1),
+            if (bitmap.height > bitmap.width) 1400 else (1400f * bitmap.height / bitmap.width).toInt().coerceAtLeast(1), true)
+        val prompt = """
+            Foto de una LISTA de productos de una tienda (cuaderno, pizarra, hoja o lista impresa).
+            Responde SOLO un JSON válido, sin markdown:
+            {"items":[{"name":"producto","price":0.00,"cost":0.00,"stock":0}]}
+            "price" = precio de venta, "cost" = costo, "stock" = cantidad. Si algo no aparece usa null. No inventes productos.
+        """.trimIndent()
+        val remote = AppRemoteConfigGuard.getNexiGeminiModel(context)
+        for (modelName in listOf(remote, "gemini-2.5-flash").filter { it.isNotBlank() }.distinct()) {
+            try {
+                val text = withTimeoutOrNull(30_000L) {
+                    Firebase.ai(backend = GenerativeBackend.agentPlatform("global"))
+                        .generativeModel(modelName = modelName, generationConfig = generationConfig { maxOutputTokens = 2000 })
+                        .generateContent(content { image(scaled); text(prompt) }).text
+                }
+                val items = parse(text.orEmpty())
+                if (items.isNotEmpty()) return@withContext items
+            } catch (e: Exception) {
+                Log.w("NexiProductList", "Falló con $modelName: ${e.message}")
+            }
+        }
+        emptyList()
+    }
+
+    suspend fun toResponse(context: Context, items: List<Item>): NexiHotelBrain.NexiResponse = withContext(Dispatchers.IO) {
+        val products = AppDatabase.getDatabase(context).productDao().allProducts.filter { !it.isDeleted }
+        val existing = mutableListOf<String>()
+        val forms = items.mapNotNull { item ->
+            if (NexiNameMatcher.match(item.name, products) { it.nombre }.unique?.let { NexiNameMatcher.score(item.name, it.nombre) >= 80 } == true) {
+                existing += item.name; null
+            } else NexiInlineAction(
+                label = "🆕 ${item.name.take(22)}",
+                type = NexiInlineActionType.PRODUCTS_CREATE_PRODUCT,
+                style = NexiActionStyle.PRIMARY,
+                entityName = item.name,
+                amount = item.price ?: 0.0,
+                baseRate = item.cost ?: 0.0,
+                quantity = item.stock ?: 0,
+                requiresInlineForm = true
+            )
+        }
+        val msg = buildString {
+            append("📋 Leí **${items.size}** producto(s) de tu lista. ")
+            if (forms.isNotEmpty()) append("Te dejo ${forms.size} registro(s) listos: revisa el precio de cada uno y confirma. ")
+            if (existing.isNotEmpty()) append("Ya tenías: ").append(existing.take(6).joinToString(", ")).append(".")
+        }
+        NexiHotelBrain.NexiResponse(
+            message = msg,
+            soundType = if (forms.isEmpty()) NexiHotelBrain.SoundType.POP else NexiHotelBrain.SoundType.SUCCESS,
+            pendingInlineForm = forms.firstOrNull(),
+            queuedInlineForms = forms.drop(1),
+            usedAi = true
+        )
+    }
+}

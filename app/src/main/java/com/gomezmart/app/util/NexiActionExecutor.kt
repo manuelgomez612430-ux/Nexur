@@ -462,7 +462,8 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.GENERAL_APPLY_SETTING -> {
-                val (msg, restart) = NexiSettings.apply(context, action.concept.orEmpty())
+                val spec = action.concept.orEmpty()
+                val (msg, restart) = if (spec.startsWith("lang:") || spec.startsWith("cur:")) NexiSettings.apply(context, spec) else NexiSkillsMore.apply(context, spec)
                 NexiActionOutcome(success = true, message = msg, soundType = NexiHotelBrain.SoundType.SUCCESS, openIntent = restart)
             }
 
