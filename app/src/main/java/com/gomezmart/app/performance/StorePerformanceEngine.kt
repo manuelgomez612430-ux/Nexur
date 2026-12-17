@@ -4,6 +4,7 @@ import com.gomezmart.app.data.DebtorEntity
 import com.gomezmart.app.data.ExpenseEntity
 import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.data.SaleEntity
+import com.gomezmart.app.util.CurrencyManager
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -350,5 +351,5 @@ object StorePerformanceEngine {
     }
 
     /** Formato corto para textos del motor; la pantalla usa CurrencyManager. */
-    var money: (Double) -> String = { "S/ " + String.format(Locale.US, "%,.0f", it) }
+    var money: (Double) -> String = { CurrencyManager.format(it, CurrencyManager.lastSymbol) }
 }

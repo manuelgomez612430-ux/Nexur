@@ -841,7 +841,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val name = prefs.getString("business_name", "Mi Negocio")
         val phone = prefs.getString("business_phone", "")
-        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
 
         val sb = StringBuilder()
         sb.append("$name\n")

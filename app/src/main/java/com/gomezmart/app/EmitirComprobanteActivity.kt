@@ -177,7 +177,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
     private fun loadInitialState() {
         val bizPrefs = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        currencySymbol = bizPrefs.getString("currency_symbol", "S/")?.takeIf { it.isNotBlank() } ?: "S/"
+        currencySymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
 
         val config = ComprobantePdfGenerator.loadConfig(this)
         selectedPaperFormat = config.paperFormat

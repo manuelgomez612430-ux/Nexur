@@ -103,7 +103,7 @@ class DebtorPdfGenerator(private val context: Context) {
         canvas.drawText(totalLabel, 75f, 305f, boldPaint)
         
         boldPaint.textSize = 32f; boldPaint.color = if (isProfessional) Color.parseColor("#DC2626") else Color.BLACK
-        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(context)
         canvas.drawText(CurrencyManager.format(debtor.deudaTotal, currency), 75f, 340f, boldPaint)
 
         // --- 5. MENSAJE ---

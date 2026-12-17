@@ -263,7 +263,7 @@ class CommitmentsActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            val currency = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("currency_symbol", "S/")
+            val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(this@CommitmentsActivity)
             
             with(holder.b) {
                 tvCommitmentDesc.text = item.description

@@ -108,6 +108,7 @@ ACCIONES DISPONIBLES EN TODOS LOS NEGOCIOS (además de las de la lista de abajo)
 - "PRICE_FIX": solo Tienda. Revisar y corregir los precios que dejan muy poco margen (sin producto concreto; si nombra un producto y precio, usa UPDATE_PRODUCT).
 - "PROMOTE_IDLE": solo Tienda. Armar ofertas para lo que no se vende y compartir la promo.
 - "INVITE_CLIENTS": invitar a volver a los clientes frecuentes que dejaron de venir (en Préstamos: ofrecer otro préstamo a los buenos pagadores).
+- "CHANGE_SETTING": cambiar un ajuste de la app. En "description" pon EXACTO uno de: "lang:es" | "lang:en" | "lang:pt" | "lang:it" (idioma), "cur:CODIGO:PAIS" (moneda, ej. "cur:PEN:PE", "cur:USD:US", "cur:MXN:MX"), "sound:on" | "sound:off" (sonidos de Nexi), "open:notifications" | "open:account" | "open:settings" (abrir pantallas).
 - "SET_CLOSE_REMINDER": solo Tienda. Que Nexi le recuerde cerrar la caja todos los días a una hora (description = la hora, por ejemplo "21:00" o "9 pm"; "apágalo" o "ya no" = description "off").
 - "ADVANCE_ORDER": solo Tienda. Avanzar un pedido del Mercado al siguiente paso: aceptarlo, marcarlo listo o en camino, o entregado (clientName = nombre del comprador). Antes, si no sabes qué pedidos hay, usa la herramienta "pedidos".
 

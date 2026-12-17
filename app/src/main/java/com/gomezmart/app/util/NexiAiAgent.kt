@@ -249,6 +249,13 @@ object NexiAiAgent {
      * ocupación…), la responde la app con NexiToolbox. Gratis, instantáneo y funciona sin internet.
      */
     suspend fun tryLocalAnswer(context: Context, userMessage: String): NexiHotelBrain.NexiResponse? = withContext(Dispatchers.IO) {
+        // Ajustes de la app (idioma, moneda, sonidos): sin IA y para cualquier negocio.
+        NexiSettings.parse(NexiNameMatcher.normalize(userMessage))?.let { spec ->
+            NexiSettings.respond(context, spec)?.let { r ->
+                Log.i(TAG, "⚙️ Ajuste local sin IA $spec")
+                return@withContext r.copy(usedAi = false)
+            }
+        }
         val businessType = resolveBusinessType(context)
         // Órdenes sencillas (cerrar caja, recordar a los que deben, reporte…): se preparan sin IA.
         NexiIntentMatcher.matchAction(businessType, NexiNameMatcher.normalize(userMessage))?.let { (type, desc) ->
@@ -1080,7 +1087,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET | SUPPLIER_ORDER | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | PRICE_FIX | PROMOTE_IDLE | INVITE_CLIENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | SHARE_LAST_RECEIPT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS | SET_GOAL | SET_CLOSE_REMINDER | ADVANCE_ORDER | REMEMBER | FORGET | SUPPLIER_ORDER | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | PRICE_FIX | PROMOTE_IDLE | INVITE_CLIENTS | CHANGE_SETTING",
     "amount": null,
     "description": null,
     "productName": null,
@@ -1140,7 +1147,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS | SET_GOAL | REMEMBER | FORGET | REMIND_DEBTORS | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS | CHANGE_SETTING",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1193,7 +1200,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | CANCEL_RESERVATION | MOVE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE | SET_GOAL | REMEMBER | FORGET | TEAM_TASK | MONTH_REPORT | REPLY_CUSTOMER | SET_ALERTS | INVITE_CLIENTS | CHANGE_SETTING",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1389,6 +1396,13 @@ $userMessage
                     ) + idle.take(6).mapNotNull { p -> priceEdit(context, p.id, p.promoPrice, "🏷️ ${p.name.take(16)} a ${CurrencyManager.format(p.promoPrice, context)}") }
                 )
             }
+        }
+        "CHANGE_SETTING" -> {
+            val spec = action.description.orEmpty().trim().lowercase().let { s -> if (s.startsWith("cur:")) s.uppercase().replaceFirst("CUR:", "cur:") else s }
+            NexiSettings.respond(context, spec) ?: NexiHotelBrain.NexiResponse(
+                message = "Puedo cambiar el idioma, la moneda o mis sonidos. Dime, por ejemplo: \"pon la app en inglés\" o \"cambia la moneda a soles\".",
+                soundType = NexiHotelBrain.SoundType.POP
+            )
         }
         "INVITE_CLIENTS" -> {
             val list = NexiSkillsPlus.awayClients(context, businessType)

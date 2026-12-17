@@ -142,7 +142,7 @@ class BusinessDebtsActivity : BaseActivity() {
 
     private fun loadDebts() {
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val currency = prefs.getString("currency_symbol", "S/")
+        val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
         
         lifecycleScope.launch(Dispatchers.IO) {
             val debts = database.businessDebtDao().getPendingDebts()
@@ -205,7 +205,7 @@ class BusinessDebtsActivity : BaseActivity() {
         val dialog = AlertDialog.Builder(this, R.style.Theme_Gomezmart_Dialog).setView(db.root).create()
         
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val currency = prefs.getString("currency_symbol", "S/")
+        val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
         db.layoutDebtMontoTotal.prefixText = currency
         db.layoutDebtMontoCuota.prefixText = currency
         
@@ -413,7 +413,7 @@ class BusinessDebtsActivity : BaseActivity() {
         
         val isService = debt.categoria == "SERVICIOS"
         val remaining = if (isService) debt.montoCuota else debt.montoTotal - debt.montoPagado
-        val currency = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("currency_symbol", "S/")
+        val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
         
         val layout = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -555,7 +555,7 @@ class BusinessDebtsActivity : BaseActivity() {
         }
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val d = list[position]
-            val currency = holder.itemView.context.getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("currency_symbol", "S/")
+            val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(holder.itemView.context)
             
             holder.b.tvDebtCreditor.text = d.acreedor
             holder.b.tvDebtConcept.text = d.concepto

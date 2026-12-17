@@ -110,8 +110,29 @@ object CurrencyManager {
     /**
      * Símbolo actual (ej. "$", "€", "S/")
      */
+    /** Último símbolo leído, para textos armados sin Context (por ejemplo, el motor de métricas). */
+    @Volatile var lastSymbol: String = "S/"
+
+    /**
+     * Algunas pantallas antiguas guardaban solo el símbolo ("S/") sin tocar el código de moneda, y
+     * quedaban soles en unas partes y dólares en otras. Al abrir la app se alinea todo con el código.
+     */
+    fun healStoredSymbol(context: Context) {
+        try {
+            val config = getCurrency(context)
+            lastSymbol = config.symbol
+            val biz = context.getSharedPreferences(PREFS_BUSINESS, Context.MODE_PRIVATE)
+            val app = context.getSharedPreferences(PREFS_APP, Context.MODE_PRIVATE)
+            val bType = biz.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+            if (biz.getString(KEY_CURRENCY_SYMBOL, null) != config.symbol || biz.getString("${bType}_currency", null) != config.symbol) {
+                biz.edit().putString(KEY_CURRENCY_SYMBOL, config.symbol).putString("${bType}_currency", config.symbol).putString("currency", config.symbol).apply()
+            }
+            if (app.getString(KEY_CURRENCY_SYMBOL, null) != config.symbol) app.edit().putString(KEY_CURRENCY_SYMBOL, config.symbol).apply()
+        } catch (_: Exception) {}
+    }
+
     fun getSymbol(context: Context): String {
-        return getCurrency(context).symbol
+        return getCurrency(context).symbol.also { lastSymbol = it }
     }
 
     /**

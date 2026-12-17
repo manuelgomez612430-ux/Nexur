@@ -784,7 +784,7 @@ class LoansHomeFragment : Fragment() {
         val ctx = context ?: return
         val dbInstance = database ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val currency = prefs.getString("currency_symbol", "S/")
+        val currency: String? = com.gomezmart.app.util.CurrencyManager.getSymbol(ctx)
         loadTodayCollections(dbInstance, currency ?: "S/")
 
         dashboardJob = viewLifecycleOwner.lifecycleScope.launch {

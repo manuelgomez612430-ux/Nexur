@@ -58,7 +58,7 @@ object SocialShareHelper {
         val cardExternal = sheetView.findViewById<MaterialCardView>(R.id.cardShareExternal)
         val cardInternal = sheetView.findViewById<MaterialCardView>(R.id.cardShareInternalFriend)
 
-        tvPreview?.text = "$productName • ${CurrencyManager.format(productPrice, "S/")}"
+        tvPreview?.text = "$productName • ${CurrencyManager.format(productPrice, activity)}"
 
         cardExternal?.setOnClickListener {
             dialog.dismiss()

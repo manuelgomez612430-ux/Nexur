@@ -49,7 +49,7 @@ class BusinessDebtPdfGenerator(private val context: Context) {
         canvas.drawText("MONTO PENDIENTE", 70f, 250f, boldPaint)
         
         boldPaint.textSize = 24f; boldPaint.color = Color.parseColor("#475569")
-        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(context)
         canvas.drawText(CurrencyManager.format(debt.montoTotal - debt.montoPagado, currency), 70f, 280f, boldPaint)
 
         // 4. Footer

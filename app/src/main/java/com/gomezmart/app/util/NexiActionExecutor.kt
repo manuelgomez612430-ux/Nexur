@@ -461,6 +461,11 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.GENERAL_APPLY_SETTING -> {
+                val (msg, restart) = NexiSettings.apply(context, action.concept.orEmpty())
+                NexiActionOutcome(success = true, message = msg, soundType = NexiHotelBrain.SoundType.SUCCESS, openIntent = restart)
+            }
+
             NexiInlineActionType.GENERAL_WHATSAPP_MESSAGE -> {
                 val text = action.concept?.trim().orEmpty()
                 if (text.isEmpty()) return@withContext failure("El mensaje está vacío.")

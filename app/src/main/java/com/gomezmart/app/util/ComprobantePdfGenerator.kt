@@ -195,7 +195,7 @@ class ComprobantePdfGenerator(private val context: Context) {
         val showAddress = prefs.getBoolean("${bType}_show_address", true)
         val showPhone = prefs.getBoolean("${bType}_show_phone", true)
 
-        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(context)
 
         // Banner superior discreto solo en modo simulación
         if (isSimulation) {

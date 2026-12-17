@@ -128,6 +128,8 @@ class GomezmartApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.gomezmart.app.util.CurrencyViewFixer.install(this)
+        com.gomezmart.app.util.CurrencyManager.healStoredSymbol(this)
         // Al arrancar el proceso no hay ningún chat abierto. Si la app se cerró con un chat en pantalla, la
         // marca podía quedar guardada y ese chat dejaba de avisar (y sus mensajes llegaban como leídos).
         try {

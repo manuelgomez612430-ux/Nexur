@@ -551,7 +551,7 @@ class HomeFragment : Fragment() {
             homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel ?: tr(com.gomezmart.app.R.string.c_panel_de_control)
         }
         
-        val currency = bizPrefs.getString("currency_symbol", "S/") ?: "S/"
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(requireContext())
         val capital = com.gomezmart.app.util.SafePrefs.float(bizPrefs, "business_capital", 0f)
 
         lifecycleScope.launch(Dispatchers.Main) {
