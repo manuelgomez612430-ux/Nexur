@@ -260,9 +260,10 @@ class OrderConfirmActivity : BaseActivity() {
             }
             if (!stillValid) st.choice = defaultChoice(opt, profile.address != null)
             st.view?.let { v ->
-                v.chipStorePickup.isEnabled = opt?.pickup == true
-                v.chipStoreDelivery.isEnabled = opt?.delivery == true
-                v.chipStoreShipping.isEnabled = opt?.shipping == true
+                val open = !isPaused(st)
+                v.chipStorePickup.isEnabled = open && opt?.pickup == true
+                v.chipStoreDelivery.isEnabled = open && opt?.delivery == true
+                v.chipStoreShipping.isEnabled = open && opt?.shipping == true
                 v.chipStorePickup.visibility = if (opt?.offersPickup == true) View.VISIBLE else View.GONE
                 v.chipStoreDelivery.visibility = if (opt?.offersDelivery == true) View.VISIBLE else View.GONE
                 v.chipStoreShipping.visibility = if (opt?.offersShipping == true) View.VISIBLE else View.GONE
@@ -278,7 +279,12 @@ class OrderConfirmActivity : BaseActivity() {
         render()
     }
 
+    /** Tienda en pausa (vacaciones o "Pausado" en su editor): no recibe pedidos; el servidor también lo rechaza. */
+    private fun isPaused(st: StoreState): Boolean =
+        st.config?.availabilityMode == ProductStoreConfig.AVAILABILITY_PAUSED
+
     private fun storeHint(st: StoreState): String {
+        if (isPaused(st)) return tr(R.string.c_esta_tienda_en_pausa_no_recibe)
         val opt = st.options ?: return if (loaded) tr(R.string.c_no_pudimos_ver_como_entrega_esta) else ""
         val lines = mutableListOf<String>()
         if (!opt.anyAllowed) {
@@ -314,7 +320,7 @@ class OrderConfirmActivity : BaseActivity() {
         return lines.joinToString("\n")
     }
 
-    private fun sendable(): List<StoreState> = stores.filter { !it.sent && it.choice.isNotEmpty() }
+    private fun sendable(): List<StoreState> = stores.filter { !it.sent && it.choice.isNotEmpty() && !isPaused(it) }
 
     private fun render() {
         if (!binding_ready) return
@@ -352,8 +358,14 @@ class OrderConfirmActivity : BaseActivity() {
                 else -> "—"
             }
             v.tvStoreOrderTotal.text = CurrencyManager.format(sub + fee, this)
-            v.root.alpha = if (st.sent) 0.5f else 1f
-            if (st.choice.isNotEmpty() && !st.sent) {
+            val paused = isPaused(st)
+            v.root.alpha = if (st.sent || paused) 0.5f else 1f
+            if (paused) {
+                v.chipStorePickup.isEnabled = false
+                v.chipStoreDelivery.isEnabled = false
+                v.chipStoreShipping.isEnabled = false
+            }
+            if (st.choice.isNotEmpty() && !st.sent && !paused) {
                 subtotal += sub
                 fees += fee
                 if (st.choice == SHIPPING) shippingToCoordinate = true

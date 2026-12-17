@@ -1673,6 +1673,7 @@
     <string name="c_esta_solicitud_fue_rechazada">Esta solicitud fue rechazada</string>
     <string name="c_esta_tienda_esta_actualizando_su_inventa">Esta tienda está actualizando su inventario. Vuelve pronto ✨</string>
     <string name="c_esta_tienda_no_entrega_en_tu">⚠️ Esta tienda no entrega en tu ciudad y no tiene retiro. No se enviará este pedido.</string>
+    <string name="c_esta_tienda_en_pausa_no_recibe">⛔ Esta tienda está en pausa y por ahora no recibe pedidos. No se enviará este pedido.</string>
     <string name="c_esta_tienda_no_esta_disponible_actualmen">Esta tienda no está disponible actualmente 🛡️</string>
     <string name="c_esta_tienda_no_esta_disponible_temporalm">Esta tienda no está disponible temporalmente.</string>
     <string name="c_esta_tienda_solo_envia_dentro_de">Esta tienda solo envía dentro de su país.</string>

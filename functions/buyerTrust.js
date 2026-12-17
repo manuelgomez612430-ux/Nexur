@@ -193,6 +193,12 @@ function looksLikeRealName(part) {
  * Qué formas de entrega ofrece la tienda (desde users/{tienda}/settings/PRODUCTS). Pura.
  * Mismos campos que el índice del Mercado (functions/marketplaceIndex.js).
  */
+/** Tienda en pausa (modo vacaciones o "Pausado" en el editor): se ve en el Mercado pero no recibe pedidos. */
+function isStorePaused(settings) {
+  const cfg = settings && typeof settings.product_store_config === "object" ? settings.product_store_config : null;
+  return !!cfg && String(cfg.availability_mode || "").toUpperCase() === "PAUSED";
+}
+
 function storeDeliveryProfile(settings) {
   const st = settings || {};
   const cfg = st.product_store_config && typeof st.product_store_config === "object" ? st.product_store_config : null;
@@ -630,6 +636,13 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
     if (blockedSnap.exists) {
       throw new TrustError("permission-denied", "Este negocio no recibe pedidos de tu cuenta.", { reason: "BLOCKED_BY_STORE" });
     }
+    if (isStorePaused(dataOf(storeSettingsSnap))) {
+      throw new TrustError(
+        "failed-precondition",
+        "Esta tienda está en pausa y por ahora no recibe pedidos. Puedes seguirla para saber cuándo vuelve.",
+        { reason: "STORE_PAUSED" }
+      );
+    }
     const address = buyer.address || null;
     if (deliveryType !== "PICKUP" && (!address || !address.street || !address.district)) {
       throw new TrustError("failed-precondition", "Agrega tu dirección para pedir con envío.", { reason: "ADDRESS_MISSING" });
@@ -796,9 +809,11 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       storeIds.map(async (storeId) => {
         const snap = await users().doc(storeId).collection("settings").doc("PRODUCTS").get();
         const store = storeDeliveryProfile(dataOf(snap));
+        const paused = isStorePaused(dataOf(snap));
         const allowed = allowedDeliveryTypes(store, address);
         return {
           storeId,
+          paused,
           allowed,
           offers: { PICKUP: store.offersPickup, DELIVERY: store.offersDelivery, SHIPPING: store.offersShipping },
           shipsGlobal: store.shipsGlobal,
@@ -859,6 +874,7 @@ module.exports = {
   hasVerifiedContact,
   looksLikeRealName,
   storeDeliveryProfile,
+  isStorePaused,
   allowedDeliveryTypes,
   deliveryFeeFor,
   maskEmail,

@@ -278,7 +278,7 @@ object NexiSkillsMore {
                 else {
                     val days = parts.getOrNull(2)?.toIntOrNull() ?: 0
                     reply("🏖️ Pongo tu tienda en pausa en el Mercado" + (if (days > 0) " por **$days día(s)**" else "") +
-                        ": los clientes la verán como **Pausado · Solo consulta**. Si alguien igual te pide, el pedido te llega como programado para cuando vuelvas." +
+                        ": los clientes la verán como **Pausado · Solo consulta** y no podrán hacerte pedidos hasta que la reabras." +
                         (if (days > 0) " El día que vuelves te aviso para reabrirla." else " Cuando regreses dime \"reabre la tienda\"."),
                         confirm("🏖️ Pausar la tienda", "vacation:on:$days"))
                 }

@@ -588,3 +588,18 @@ test("envío internacional marcado en la logística de la tienda", () => {
   const national = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_national_shipping: true }));
   assert.equal(bt.allowedDeliveryTypes(national, chile).SHIPPING, false);
 });
+
+test("placeOrder: una tienda en pausa no recibe pedidos y getOrderOptions lo avisa", async () => {
+  const ctx = setup();
+  await readyBuyer(ctx);
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS({ availability_mode: "PAUSED" }));
+  await rejects(ctx.svc.placeOrder("buyer1", ORDER()), "failed-precondition", /pausa/);
+  const opts = await ctx.svc.orderOptions("buyer1", { storeIds: ["store1"] });
+  assert.equal(opts.stores[0].paused, true);
+
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS({ availability_mode: "AUTO_SCHEDULE" }));
+  const r = await ctx.svc.placeOrder("buyer1", ORDER());
+  assert.equal(r.duplicate, false);
+  assert.equal((await ctx.svc.orderOptions("buyer1", { storeIds: ["store1"] })).stores[0].paused, false);
+  assert.equal(bt.isStorePaused({}), false);
+});

@@ -3194,6 +3194,7 @@
     <string name="c_esta_semana_deben_entrar_en_cuotas" formatted="false">This week %1$s in installments should come in.</string>
     <string name="c_esta_tienda_esta_actualizando_su_inventa">This store is updating its inventory. Come back soon ✨</string>
     <string name="c_esta_tienda_no_entrega_en_tu">⚠️ This store doesn\'t deliver to your city and has no pickup. This order won\'t be sent.</string>
+    <string name="c_esta_tienda_en_pausa_no_recibe">⛔ This store is paused and isn\'t taking orders right now. This order won\'t be sent.</string>
     <string name="c_esta_tienda_no_esta_disponible_temporalm">This store is temporarily unavailable.</string>
     <string name="c_esta_tienda_solo_envia_dentro_de">This store only ships within its country.</string>
     <string name="c_esta_tienda_todavia_no_configuro_como">⚠️ This store hasn\'t set up how it delivers yet. This order won\'t be sent.</string>
